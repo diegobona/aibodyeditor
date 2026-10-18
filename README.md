@@ -1,179 +1,120 @@
-# TinyShip
+# AI Body Editor
 
-**中文** | [English](./README_EN.md)
+An online photo editor for adjusting body shape and proportions. Upload a portrait, choose an editing mode, adjust the intensity, and generate an edited photo. Use optional instructions for specific changes such as a slimmer waist, broader shoulders, or longer-looking legs.
 
-![Build Status](https://github.com/vikingmute/tinyship/actions/workflows/ci.yml/badge.svg)
+**[Open AI Body Editor](https://aibodyeditor.net)**
 
-🚀 一个现代化、功能齐全的 Monorepo 启动模板，专为构建支持国内和国际市场的 SaaS 应用而设计。
+## Features
 
-## 📑 目录
+- **Four editing modes:** Slim, Muscle, Proportions, and Breast, with adjustable intensity from 1 to 100.
+- **Custom instructions:** Describe targeted changes alongside the selected mode and intensity.
+- **10 interactive examples:** Compare original photos with saved editor results and load an example's photo and settings into the editor.
+- **Side-by-side workspace:** View the input and generated result separately, download the output, or continue editing it as the next input.
+- **Optional outline preview:** A visual guide for the selected settings. Generating an edit does not depend on outline detection.
+- **My Works:** Signed-in users can revisit, download, continue editing, and delete their saved results.
+- **Focused tools:** Body Editor, Skinny Filter, Breast Expansion, Muscle Generator, Leg Lengthener, and Waist Slimmer share the same editor with relevant defaults and examples.
+- **Responsive interface:** Desktop and mobile layouts with server-rendered public pages.
 
-- [🚀 快速开始](#-快速开始)
-- [✨ 核心特性](#-核心特性)
-  - [🏗️ 现代化架构](#️-现代化架构)
-  - [🔐 完善的身份认证](#-完善的身份认证)
-  - [🌐 全球化支持](#-全球化支持)
-  - [📱 通讯服务](#-通讯服务)
-  - [🎨 现代化 UI/UX](#-现代化-uiux)
-  - [💪 核心功能](#-核心功能)
-  - [🤖 AI 集成](#-ai-集成)
-  - [🧠 AI 开发就绪](#-ai-开发就绪)
-- [📦 技术栈](#-技术栈)
-- [🌟 为什么选择 TinyShip？](#-为什么选择-tinyship)
+Changing settings does not generate a new image automatically. Select **Edit Photo** to apply the current settings. Results vary by photo.
 
-## 🚀 快速开始
+## Current MVP
 
-详细的安装说明和配置指南，请参阅我们的[开始指南](./docs/user-guide/overview.md)。
-更推荐直接阅读我们的在线文档 [https://docs.tinyship.cn/](https://docs.tinyship.cn/)
+- Guests receive one free edit.
+- An account receives a one-time grant of **10 welcome credits**. Each edit costs **10 credits**; welcome credits can also be used to continue editing a result.
+- Failed edits preserve the guest opportunity or refund the charged credits, subject to retry limits.
+- Email and password registration and sign-in are available. Social login and password-reset emails are deferred.
+- Credit-pack checkout is not available yet.
+- Generated results are stored privately for **30 days**, with scheduled expiry cleanup and individual deletion from My Works.
 
-## ✨ 核心特性
+Read the [Privacy Policy](https://aibodyeditor.net/privacy), [Terms of Service](https://aibodyeditor.net/terms), and [Image Deletion and Retention](https://aibodyeditor.net/deletion) pages for details.
 
-### 🏗️ 现代化架构
-- **灵活的 Monorepo 结构**：使用 `libs` 共享代码的简化架构，而非复杂的 packages 结构
-- **三框架支持**： 
-  - Next.js 适合 React 爱好者
-  - Nuxt.js 适合 Vue 爱好者
-  - TanStack Start 适合追求轻量级 React 方案的开发者
-  - 选择你喜欢的框架，同时保持强大的后端功能
-- **文档站点 (docs-app)**：
-  - 基于 [Fumadocs](https://fumadocs.dev) 构建的静态文档站点
-  - 支持文档、博客和静态页面
-  - 内置多语言支持和全文搜索
-  - 静态导出，可部署到任何 CDN
+## Technology
 
-### 🔐 完善的身份认证
-- **[Better-Auth](https://www.better-auth.com/) 集成**：
-  - 邮箱/密码认证
-  - 手机号验证和 OTP
-  - 多因素认证（2FA）
-  - 会话管理
-  - 账号关联
-- **多种 OAuth 提供商**：
-  - Google
-  - GitHub
-  - 微信登录
-  - 易于扩展更多提供商
+| Area | Stack |
+| --- | --- |
+| Application | TanStack Start, TanStack Router, React, TypeScript, Vite |
+| Interface | Tailwind CSS, Radix UI, shared React components |
+| Authentication | Better Auth |
+| Database | PostgreSQL and Drizzle ORM; Cloudflare Hyperdrive in production |
+| Hosting | Cloudflare Workers and static assets |
+| Result storage | Private Cloudflare R2 bucket; local filesystem during Node development |
+| Image editing | Server-side image-edit gateway integration |
+| Tooling | pnpm workspaces, Turborepo, Vitest, Playwright |
 
-### 🌐 全球化支持
-- **国际化支持**：
-  - 内置 i18n 支持
-  - 多语言 UI 和邮件模板
-  - 特定区域集成
-- **支付解决方案**：
-  - Stripe 用于全球支付
-  - PayPal 用于全球支付与订阅
-  - 微信支付用于中国市场
-  - 支付宝用于中国市场
-  - Creem 支付集成
-  - **双重付费模式**：传统订阅 + AI 时代积分系统
-  - 完整的积分消耗追踪和交易记录
+## Repository Structure
 
-### 📱 通讯服务
-- **邮件服务**：
-  - 支持多个提供商（Resend、SendGrid、SMTP）
-  - 模板化邮件
-  - 本地化内容
-- **短信集成**：
-  - 全球提供商（Twilio）
-  - 中国特定提供商（阿里云）
-  - OTP 和通知支持
+```text
+apps/tanstack-app/   Web application, routes, editor UI, and Worker entry point
+libs/               Shared AI, authentication, credits, database, and storage logic
+libs/react-shared/  Shared React components and hooks
+config/             Editing modes, topic defaults, credits, and service configuration
+tests/              Unit, API, and browser tests
+scripts/            Development and verification utilities
+docs/               Implementation notes and deployment guides
+```
 
-### 📦 存储服务
-- **统一存储接口**：
-  - 阿里云 OSS
-  - AWS S3
-  - Cloudflare R2
-  - 轻松切换不同服务商
-- **完整功能支持**：
-  - 文件上传/下载
-  - 签名 URL 生成
-  - 元数据管理
-  - 目录列表
+This repository contains one application: `apps/tanstack-app`.
 
-### 🎨 现代化 UI/UX
-- **丰富的组件库**：
-  - [shadcn/ui](https://ui.shadcn.com/) 用于 Next.js 和 TanStack Start
-  - [Magic UI](https://www.magicui.design/) 用于 Nuxt.js
-- **样式系统**：
-  - Tailwind CSS 实用优先的样式
-  - 一致的设计系统
-- **内置管理面板**：
-  - 用户管理
-  - 内容管理
-  - 分析仪表板
+## Local Development
 
-### 💪 核心功能
-- **Zod 类型安全验证**：
-  - 应用程序全面的基于模式验证
-  - TypeScript 集成的运行时类型检查
-  - API 请求/响应验证
-  - 详细错误消息的表单验证
-  - 自定义验证规则
-  - 自动 TypeScript 类型推断
-- **高级授权**：
-  - 基于角色的访问控制（RBAC）
-  - 细粒度权限
-  - 动态策略管理
-  - 资源级访问控制
-  - 使用 CASL 的灵活权限规则
+Requirements: **Node.js 22+**, **pnpm 9.4.0** through Corepack, a development PostgreSQL database, and credentials for the configured image-edit gateway.
 
-### 🤖 AI 集成
-- **AI 服务**：
-  - Vercel AI SDK 集成
-  - 支持多个 AI 提供商
-  - 易于扩展自定义 AI 功能
+```bash
+git clone https://github.com/diegobona/aibodyeditor.git
+cd aibodyeditor
+corepack pnpm install --frozen-lockfile
+cp env.example .env
+```
 
-### 🧠 AI 开发就绪
-- **Agent Skills 支持**：
-  - 7 个专属 Agent Skills，支持 67+ AI 编辑器（Cursor、Claude Code、Codex、OpenCode 等）
-  - 一键安装：`npx skills add TinyshipCN/tinyship-skills`
-  - AI 引导式项目设置、品牌定制、支付配置、部署等
-- **Cursor 集成**：
-  - 内置 Cursor 规则支持 AI 辅助开发
-  - 智能代码导航和补全
-  - 上下文感知的 AI 建议
-- **AI 优先开发**：
-  - 结构化代码库便于 AI 理解
-  - 为 AI 工具提供全面文档
-  - 现成的提示和模板
-- **增强的开发体验**：
-  - 借助 AI 快速理解项目
-  - 更快的功能开发
-  - 智能代码重构
+Set these values in the root `.env` file:
 
-## 📦 技术栈
+| Variable | Purpose |
+| --- | --- |
+| `APP_BASE_URL` | Local application origin, usually `http://localhost:7001` |
+| `BETTER_AUTH_URL` | Same local origin |
+| `BETTER_AUTH_SECRET` | A private random signing secret of at least 32 characters |
+| `DB_DIALECT` | `pg` |
+| `DATABASE_URL` | Connection string for your development PostgreSQL database |
+| `OPENAI_API_KEY` | API key for the configured image-edit gateway |
+| `OPENAI_BASE_URL` | Compatible gateway origin or base URL ending in `/v1` |
 
-### 前端
-- Next.js / Nuxt.js / TanStack Start
-- TypeScript
-- Tailwind CSS
-- shadcn/ui & Magic UI
-- [Zod](https://zod.dev/) 端到端类型安全
+The image-edit model and request limits are configured in [`config/body-editor.ts`](config/body-editor.ts). The configured gateway must support that model and the image-edit endpoint. Keep credentials out of version control.
 
-### 文档
-- [Fumadocs](https://fumadocs.dev) 文档框架
-- MDX 内容编写
-- Orama 静态搜索
+Initialize your development database and start the application:
 
-### 后端
-- Better-Auth
-- CASL 权限管理
-- PostgreSQL
-- Drizzle ORM
+```bash
+corepack pnpm db:push
+corepack pnpm dev
+```
 
-### 服务
-- 邮件（Resend/SendGrid/SMTP）
-- 短信（阿里云/Twilio）
-- 支付（Stripe/PayPal/微信支付/支付宝/Creem）
-- 积分系统（支持固定/动态消耗模式）
-- 存储（阿里云 OSS/AWS S3/Cloudflare R2）
-- AI 集成
+Open [localhost:7001](http://localhost:7001). Local generated results are stored under `data/body-edits/`.
 
-## 🌟 为什么选择 TinyShip？
+## Verification
 
-1. **快速启动**：几分钟而非几天内启动并运行你的 SaaS
-2. **最佳实践**：使用现代工具和模式构建
-3. **全球化 + 本地化**：同时支持国际和中国市场需求
-4. **框架自由**：在 React (Next.js / TanStack Start) 和 Vue (Nuxt.js) 之间选择，同时保留所有强大功能
-5. **生产就绪**：内置企业级安全性和可扩展性
-6. **AI 驱动开发**：借助 Cursor 和 AI 工具增强开发体验
+```bash
+corepack pnpm typecheck
+corepack pnpm build
+corepack pnpm exec vitest run tests/unit/ai/body-edit.test.ts tests/unit/ai/body-edit-result.test.ts
+```
+
+Browser tests require a running app and their test dependencies. See [`tests/e2e/TEST-CATALOG.md`](tests/e2e/TEST-CATALOG.md) for scenarios and [`tests/e2e/AGENTS.md`](tests/e2e/AGENTS.md) for setup.
+
+## Deployment
+
+The live site runs on Cloudflare Workers at **https://aibodyeditor.net**. Production uses PostgreSQL through Hyperdrive and a private R2 bucket for generated results. An hourly scheduled task removes expired results.
+
+Deployment configuration is in [`apps/tanstack-app/wrangler.jsonc`](apps/tanstack-app/wrangler.jsonc). Configure your own Cloudflare account, domain, database connection, bucket bindings, and Worker secrets before deploying a separate instance.
+
+```bash
+corepack pnpm build
+cd apps/tanstack-app
+corepack pnpm exec wrangler deploy
+```
+
+See the [deployment guide](docs/user-guide/deployment/cloudflare-workers.md) and [Workers compatibility notes](apps/tanstack-app/CF-NOTES.md).
+
+## Contact
+
+Operated by **AI Body Editor**. For support, privacy, or deletion requests: **zw83716@gmail.com**.
+
+The project was built on the TinyShip foundation and customized for AI Body Editor.
