@@ -33,8 +33,8 @@ export const creditsConfig = {
     /** Credits deducted per photo edit. null = not decided yet. */
     creditsPerEdit: BODY_EDIT_CREDIT_COST as number | null,
     packs: [
-      { key: 'starter', planId: null as string | null },
-      { key: 'pro', planId: null as string | null },
+      { key: 'starter', planId: 'bodyStarter' as string | null },
+      { key: 'pro', planId: 'bodyPro' as string | null },
     ],
   },
 

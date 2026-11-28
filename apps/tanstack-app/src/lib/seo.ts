@@ -27,7 +27,7 @@ import type { ToolKey } from '@/lib/tools'
 
 export const SITE_URL = 'https://aibodyeditor.net'
 export const SITE_NAME = config.app.name
-export const DEFAULT_OG_IMAGE = `${SITE_URL}/android-chrome-512x512.png`
+export const DEFAULT_OG_IMAGE = `${SITE_URL}/ai-body-editor-og.jpg`
 
 const OG_LOCALES: Record<string, string> = {
   en: 'en_US',
@@ -183,12 +183,6 @@ const PAGES = {
       faqPageJsonLd(t.home.faq.items),
     ],
   },
-  bodyEditor: {
-    path: '/body-editor',
-    indexable: true,
-    meta: (t) => t.toolPages.bodyEditor.metadata,
-    jsonLd: toolPageJsonLd('bodyEditor'),
-  },
   skinnyFilter: {
     path: '/skinny-filter',
     indexable: true,
@@ -249,7 +243,7 @@ type HeadMatch = { globalNotFound?: boolean; status?: string }
 
 /**
  * Route `head` factory — use this in every route instead of calling seo() directly:
- *   head: routeHead('bodyEditor')
+ *   head: routeHead('skinnyFilter')
  *
  * When the request ends in a 404 (e.g. `/body-editor/extra` fuzzy-matches the
  * /body-editor route), the matched page must NOT emit its own title/canonical/
@@ -334,6 +328,16 @@ export function seo(page: PageId, options: SeoOptions = {}): SeoHead {
   ]
 
   const links: SeoHead['links'] = [{ rel: 'canonical', href: url }]
+
+  if (ogImage === DEFAULT_OG_IMAGE) {
+    meta.push(
+      { property: 'og:image:width', content: '1200' },
+      { property: 'og:image:height', content: '630' },
+      { property: 'og:image:type', content: 'image/jpeg' },
+      { property: 'og:image:alt', content: t.home.metadata.imageAlt },
+      { name: 'twitter:image:alt', content: t.home.metadata.imageAlt },
+    )
+  }
 
   if (def.indexable) {
     meta.push({ name: 'robots', content: 'index, follow, max-image-preview:large' })

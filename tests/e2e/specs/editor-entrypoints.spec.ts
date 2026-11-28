@@ -7,11 +7,11 @@ import { TIMEOUTS } from '../helpers/constants';
 const SITE_URL = 'https://aibodyeditor.net';
 const EDITOR_ID = `${SITE_URL}#editor`;
 const TOOLS = [
-  { path: '/body-editor', name: 'Body Editor' },
+  { path: '/', name: 'Body Editor' },
   { path: '/skinny-filter', name: 'Skinny Filter' },
   { path: '/breast-expansion', name: 'AI Breast Expansion' },
 ] as const;
-const INDEXABLE_PAGES = [{ path: '/', name: 'AI Body Editor' }, ...TOOLS];
+const INDEXABLE_PAGES = [{ path: '/', name: 'AI Body Editor' }, ...TOOLS.filter(tool => tool.path !== '/')];
 const AVAILABILITY = 'Choose a mode and intensity. Your first guest edit is free without signing in.';
 const SHARED_EDITOR_INTRO = 'Every guide uses the same AI Body Editor with Slim, Muscle, Proportions and Breast modes, plus a continuous intensity slider.';
 const PREVIEW_NOTICE = 'Sign in to continue with account credits. Your selected photo will stay here.';
@@ -56,7 +56,7 @@ test.describe('One editor, homepage and topic entry points', () => {
           await summary.click();
           await details.getByRole('link', { name: tool.name, exact: true }).click();
           await expect(page).toHaveURL(new RegExp(`${tool.path}$`));
-          await expect(page.getByRole('heading', { level: 1 })).toHaveText(tool.name);
+          await expect(page.getByRole('heading', { level: 1 })).toHaveText(tool.path === '/' ? 'AI Body Editor' : tool.name);
           await expect(details).toHaveJSProperty('open', false);
         }
       });
@@ -83,8 +83,8 @@ test.describe('One editor, homepage and topic entry points', () => {
     await summary.press('Tab');
     await expect(bodyEditor).toBeFocused();
     await bodyEditor.press('Enter');
-    await expect(page).toHaveURL(/\/body-editor$/);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Body Editor');
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('AI Body Editor');
     await expect(details).toHaveJSProperty('open', false);
   });
 
@@ -104,8 +104,8 @@ test.describe('One editor, homepage and topic entry points', () => {
       await expect(link).toHaveAttribute('href', tool.path);
     }
     await navigation.getByRole('link', { name: 'Body Editor', exact: true }).click();
-    await expect(page).toHaveURL(/\/body-editor$/);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Body Editor');
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('AI Body Editor');
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await expect(header.getByRole('navigation')).toHaveCount(0);
   });
@@ -163,28 +163,23 @@ test.describe('One editor, homepage and topic entry points', () => {
     });
   }
 
-  test('the homepage is an overview and Body Editor is a substantial guide to the same editor', async ({ page }) => {
+  test('the retired Body Editor guide redirects to the homepage', async ({ page, request }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await visit(page, '/');
     await expect(page.locator('#features h2')).toHaveText('Choose what to edit');
     await expect(page.locator('#pricing h2')).toBeVisible();
     const homeTitle = await page.title();
 
+    const response = await request.get('/body-editor', { maxRedirects: 0 });
+    expect(response.status()).toBe(301);
     await visit(page, '/body-editor');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Body Editor');
-    expect(await page.title()).not.toBe(homeTitle);
-    await expect(page.locator('#try').getByText(SHARED_EDITOR_INTRO, { exact: true })).toBeVisible();
-    await expect(page.locator('#what h2')).toHaveText('What is a body editor?');
-    await expect(page.locator('#how-to h2')).toHaveText('How to edit a body photo');
-    await expect(page.locator('#tips h2')).toHaveText('Body editor photo tips');
-    await expect(page.locator('#faq h2')).toHaveText('Body editor FAQ');
-    const guideText = (await page.locator('#what, #how-to, #tips, #faq').allTextContents()).join(' ');
-    expect(guideText.trim().split(/\s+/).length).toBeGreaterThanOrEqual(400);
-    await expect(page.locator('#what').getByRole('link', { name: 'AI body editor', exact: true })).toHaveAttribute('href', '/');
-    await page.screenshot({ path: 'test-results/editor-entrypoints/body-editor-desktop.png' });
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('AI Body Editor');
+    await expect(page).toHaveTitle(homeTitle);
+    await expect(page.locator('#what')).toHaveCount(0);
   });
 
-  test('all four pages preserve SSR content, keyword links and one application identity', async ({ page, request }) => {
+  test('published pages preserve SSR content, keyword links and one application identity', async ({ page, request }) => {
     const titles = new Set<string>();
     for (const entry of INDEXABLE_PAGES) {
       await test.step(`SSR ${entry.path}`, async () => {
@@ -240,9 +235,6 @@ test.describe('One editor, homepage and topic entry points', () => {
           expect(rendered.intro).toContain(SHARED_EDITOR_INTRO);
           const topic = rendered.jsonLd.find((item) => item['@type'] === 'WebPage');
           expect(topic).toMatchObject({ name: entry.name, url: canonical, about: { '@id': EDITOR_ID } });
-          if (entry.path === '/body-editor') {
-            expect(rendered.guideText.trim().split(/\s+/).length).toBeGreaterThanOrEqual(400);
-          }
         }
       });
     }

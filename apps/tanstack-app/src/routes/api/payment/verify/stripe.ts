@@ -1,31 +1,19 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { withCfDb } from '@/lib/with-request-db'
-import { config } from '@config'
 
 export const Route = createFileRoute('/api/payment/verify/stripe')({
-  server: {
-    handlers: {
-      GET: withCfDb(async ({ request }) => {
-        try {
-          const Stripe = (await import('stripe')).default
-          const stripe = new Stripe(config.payment.providers.stripe.secretKey, {
-            apiVersion: '2025-04-30.basil',
-          })
-
-          const url = new URL(request.url)
-          const sessionId = url.searchParams.get('session_id')
-          if (!sessionId) return Response.json({ error: 'Session ID is required' }, { status: 400 })
-
-          const session = await stripe.checkout.sessions.retrieve(sessionId)
-          if (!session || !session.payment_status) return Response.json({ error: 'Invalid session' }, { status: 400 })
-          if (session.payment_status !== 'paid') return Response.json({ error: 'Payment not completed' }, { status: 400 })
-
-          return Response.json({ success: true })
-        } catch (error) {
-          console.error('Session verification failed:', error)
-          return Response.json({ error: 'Session verification failed' }, { status: 500 })
-        }
-      }),
-    },
-  },
+  server: { handlers: { GET: withCfDb(async ({ request }) => {
+    const { auth } = await import('@libs/auth')
+    const session = await auth.api.getSession({ headers: new Headers(request.headers) })
+    if (!session?.user?.id) return Response.json({ error: 'UNAUTHORIZED' }, { status: 401 })
+    const { verifyStripeCheckout, CheckoutError } = await import('@libs/payment/checkout-service')
+    try {
+      const result = await verifyStripeCheckout(session.user.id, new URL(request.url).searchParams.get('session_id'))
+      return Response.json(result, { headers: { 'Cache-Control': 'no-store' } })
+    } catch (error) {
+      if (error instanceof CheckoutError) return Response.json({ error: error.code }, { status: error.status })
+      console.error('[Stripe] Verification failed', error instanceof Error ? error.name : 'UnknownError')
+      return Response.json({ error: 'VERIFICATION_UNAVAILABLE' }, { status: 503 })
+    }
+  }) } },
 })

@@ -10,14 +10,14 @@ export const Route = createFileRoute('/api/payment/webhook/stripe')({
         if (!signature) return Response.json({ error: 'No signature' }, { status: 400 })
 
         try {
-          const { createPaymentProvider } = await import('@libs/payment')
-          const stripeProvider = createPaymentProvider('stripe')
+          const { StripeProvider } = await import('@libs/payment/providers/stripe')
+          const stripeProvider = new StripeProvider()
           const verification = await stripeProvider.handleWebhook(body, signature)
           if (!verification.success) return Response.json({ error: 'Webhook verification failed' }, { status: 400 })
           return Response.json({ received: true })
         } catch (err) {
-          console.error('Stripe webhook error:', err)
-          return Response.json({ error: 'Webhook handler failed' }, { status: 400 })
+          console.error('[Stripe] Webhook processing failed', err instanceof Error ? err.name : 'UnknownError')
+          return Response.json({ error: 'Webhook handler failed' }, { status: 500 })
         }
       }),
     },

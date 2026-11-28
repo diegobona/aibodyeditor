@@ -245,6 +245,7 @@ export function SignupForm({
           {onSignin ? <button type="button" className="text-primary underline underline-offset-4" onClick={onSignin}>{t.auth.signup.signinLink}</button> : <Link
             to="/{-$lang}/signin"
             params={{ lang: langParam }}
+            search={true}
             className="text-primary underline underline-offset-4 hover:underline"
           >
             {t.auth.signup.signinLink}

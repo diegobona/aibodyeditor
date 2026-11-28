@@ -1,5 +1,96 @@
 # E2E 测试流程目录
 
+## OG image and crawl metadata audit (2026-11-11)
+
+- Default OG/Twitter image uses `/ai-body-editor-og.jpg`, a 1200×630 JPEG built directly from the existing actual muscle comparison with one text line; check asset response and decoded dimensions, image metadata and descriptive alt.
+- Every sitemap page returns one absolute canonical on `https://aibodyeditor.net` without queries/trailing slash; query variants retain the clean canonical.
+- robots.txt allows all sitemap pages, the OG image and retired `/body-editor` (so crawlers can observe its 301); only private/admin/API/auth paths are blocked.
+- Sitemap is an explicit whitelist, not automatic route discovery. No `lastmod` is emitted; do not fabricate dates from request/build time. Local sitemap has 9 URLs; live still has 10 until deployment, including retired `/body-editor`.
+- Verification: final typecheck and Cloudflare build passed using installed local binaries. `og-crawl-metadata.spec.ts`: 3 passed on 2026-11-11, covering the decoded JPEG (1200×630, 137311 bytes), all 9 public pages and robots/sitemap consistency. Live crawl confirmed absolute canonical and old icon OG on all 10 sitemap pages; live sign-in/sign-up canonical URLs are absolute, and forgot-password redirects to sign-in with its absolute canonical. Local auth-route checks require unavailable PostgreSQL; no auth behavior changed. Final image preserves the original source photo with deterministic crop/scale/text compositing; the generative preview was rejected because it changed the original image. Production OG replacement remains pending deployment.
+
+## AI muscle generator content (2026-11-11)
+
+- Exact requested Title; one H1 containing AI Muscle Generator; a 60–100-word introduction explaining edits, one free guest edit and no sign up.
+- Three steps: upload, choose muscle areas using existing Extra instructions and intensity, then generate/review/download. No new product controls or generation behavior.
+- One static before/after pair using the existing actual muscle result, descriptive separate alt texts, and a caption explaining the example and variable outcomes.
+- Four FAQ items cover free use, adjustment range, supported portraits/body types and storage. Visible FAQ matches FAQPage JSON-LD.
+- All copy, steps and image alt text appear in server HTML without JavaScript. Existing Muscle defaults and three interactive examples remain unchanged. Final typecheck and Cloudflare build passed using installed local binaries (pnpm launcher limitation documented below). Title: 58 characters; introduction: 78 words; description: 149 characters. Local Wrangler preview returned 200; desktop/mobile and side-by-side example screenshots reviewed. Muscle content plus prior homepage SEO/card-link specs: 9 passed on 2026-11-11. Auth/guest availability mocked only for browser regression tests; no generation or credit charges. Live source still has the old title and lacks the new example section/FAQ; production deployment remains pending clarification of unrelated workspace changes.
+
+## Consolidate Body Editor into homepage (2026-11-10)
+
+- `/body-editor`, its trailing-slash and `/en` aliases return a direct 301 to the homepage for GET and HEAD, preserving query parameters. Redirect response contains no independent title or H1; homepage remains 200 with its existing SEO copy.
+- Sitemap returns 200, includes the homepage once and excludes `/body-editor`. All sitemap pages have no anchors targeting the retired URL; former links resolve directly to home.
+- Client-side navigation to the legacy route also redirects; unknown nested paths and disabled language paths remain 404.
+- Baseline production crawl: 30 anchors across 10 sitemap pages (28 excluding the retired page itself; 4 on homepage). Final typecheck and Cloudflare build passed using installed local binaries. Local HTTPS Workers preview: curl HEAD returned 301 to home; redirect responses have no title/H1; GET/HEAD aliases preserve query strings and bypass intermediate redirects; invalid descendants/languages remain 404. Sitemap returned 200 with one homepage and no retired URL, and all 9 listed pages had zero retired links. `body-editor-redirect.spec.ts`: 3 passed (2026-11-10), including browser-followed navigation without JavaScript. Production deployment remains pending clarification of unrelated existing workspace changes.
+
+## Homepage mode card links (2026-11-10)
+
+- Each Slim/Muscle/Proportions/Breast card retains its existing `#try` mode switch and adds a separate bottom anchor, respectively: `/waist-slimmer` (waist slimmer), `/ai-muscle-generator` (AI muscle generator), `/leg-lengthener` (leg lengthener), `/breast-expansion` (breast expansion).
+- All four anchors and exact texts are present in raw homepage SSR HTML, work without JavaScript, and navigate to real pages with HTTP 200. Existing mode switches still select the intended mode.
+- Production target GET checks: all four returned 200 with expected H1 on 2026-11-10. Typecheck and Cloudflare build passed using installed local binaries (same pnpm launcher limitation documented below). Local Cloudflare preview: all four anchors found in SSR HTML; no-JavaScript clicks reached the correct pages with 200; all four original mode switches worked; desktop/mobile screenshots reviewed. Card-link and previous SEO specs: 7 passed. Auth and guest availability endpoints mocked for browser tests because local PostgreSQL is unavailable. Production homepage deployment remains pending clarification of pre-existing workspace changes.
+
+## Recover a missing outline preview — acceptance scenarios (2026-10-24)
+
+- Keep a lightweight preparing-outline status visible while local analysis runs; the selected photo, intensity controls and explicit generation remain usable.
+- If person recognition or model loading fails, explain the outline state and offer Retry outline. Retrying analyzes the same local photo again without uploading or generating it, and restores the purple target when analysis succeeds.
+- Intensity and mode changes reuse successful analysis. Replacing a photo cancels the previous attempt; late results cannot overwrite the current photo, including after retry.
+- Verify the reported photo on the production site without provider calls; do not commit the private photo as a fixture. Walk the new UI, then update focused contour E2E cases and run typecheck, build and Workers preview checks.
+- Scope: the sole active TanStack app and its shared React preview. Deployed and verified (2026-10-24).
+- Verification: typecheck passed (35.4s), Cloudflare production build passed (1m20.4s; existing large-chunk warnings), and all 9 focused contour E2E cases passed against the built Workers preview (25.6s). The supplied photo also recovered through a real worker after one injected loading failure, with live intensity changes, no page errors and zero generation requests. The existing production site retained working contours in all four modes on this photo; the original browser's underlying failure was not captured, so this change repairs status visibility and recovery rather than claiming to identify that runtime failure.
+- Earlier development-server runs hit an existing SSR/client disabled-button hydration mismatch before upload. Production-preview tests passed without increasing timeouts or adding blanket retries. Evidence: `test-results/contour-recovery-{typecheck,build,e2e,cf-preview}.log`, `contour-recovery-walkthrough.json`, `contour-production-check.json`, and `contour-recovery-{failed,restored}.png`. Local verification added no private photo to source fixtures and performed no provider jobs, credit debits or production deployment.
+- Deployment: after explicit approval, deployed the validated build with existing variables retained to Worker `aibodyeditor`, version `17d2d498-b369-492f-aace-fa8bc2a58a3e`. The production browser recovered from an injected loading failure through Retry outline using the real local model, retained purple contours and intensity changes in all four modes, and fit the 390px mobile viewport with no page errors or generation requests. Analytics and app API calls were intercepted during verification. Evidence: `test-results/contour-recovery-deploy{-dry-run,}.log`, `contour-recovery-production-smoke.log`, `contour-recovery-production-walkthrough.json`, and `contour-recovery-production-{failed,restored,mobile}.png`.
+- Independent live HTTP verification: `/`, `/body-editor` and `/privacy` returned 200 with one SSR H1 and the intended canonical; the deployed contour client chunk matched the validated local build's SHA-256. Report: `test-results/contour-recovery-production-http.json`.
+
+## Plausible Cloud analytics — deployed and verified (2026-10-23)
+
+- Create a separate `aibodyeditor.net` site in the existing Plausible account, matching Pixal3D's Shanghai reporting timezone and enhanced measurements.
+- Use only this site's official public script URL. Load once in the production root head; client navigation must not install duplicate trackers. Missing configuration, development, localhost and preview hosts do not collect.
+- Preserve PostHog and the existing `?analytics=off/on` browser preference. Excluded browsers and WebDriver sessions do not send Plausible events. Keep photos, prompts, account/guest identifiers, private query values and referrer paths out of Plausible payloads.
+- SSR homepage, privacy and public tool content continue rendering. Privacy disclosures in EN/ZH explain Plausible's cookie-free EU analytics alongside PostHog.
+- Walk the real page, then write focused Playwright checks with ingestion intercepted. Run typecheck, Cloudflare build/preview, related analytics E2E and deployment dry-run; deploy with existing variables preserved and verify using Plausible's official installation checker.
+- Scope: the sole active TanStack app. Next/Nuxt are removed.
+- Verification: typecheck passed (23.3s), Cloudflare build passed (1m19.9s), deployment dry-run passed, 6 actual-tracker Plausible E2E scenarios passed (11.8s), and all 8 existing PostHog regression scenarios passed (26.9s). All test ingestion was intercepted. Missing/invalid tracker URLs were also verified disabled. Existing bundle-size warnings remain.
+- Browser walkthrough used CUA because agent-browser is unavailable. A first unmocked preview triggered the placeholder local PostgreSQL connection and exited; restarting and intercepting app APIs let the complete analytics suites pass without database access or provider work. Tests identified and fixed the restore-preference race; the vendor's engagement transport also honors cross-tab exclusion. Test teardown now waits for forwarded lazy assets to finish before closing the browser context.
+- Deployed the existing `aibodyeditor` Worker with `--keep-vars`, version `fa523e9c-15df-4df9-a45c-5911b7dd8682`. Plausible's official installation checker displayed **Tracking is active on your site** and **Visitors are being counted correctly**. Homepage, `/privacy` and `/body-editor` returned 200 with one bootstrap and the correct public script URL. Live browser exclusion/reload smoke passed with no page errors, collector requests or provider jobs. The new Plausible dashboard initially showed zero visitors; historical traffic is not backfilled.
+- Evidence: `test-results/plausible-{typecheck,build,dry-run,e2e,posthog-regression,deploy,production-smoke}.log`, `test-results/plausible-live-ssr.json`, and `plausible-aibodyeditor-live.png` in this chat's visualizations folder. Source edits remain in the existing checkout; no Git commit or push.
+
+## Reliable anonymous visitor analytics — verified (2026-10-19)
+
+- Count only the production origin; retain PostHog's known-bot filtering and suppress WebDriver visits before SDK initialization. No duration threshold, country exclusion or login requirement is used as a proxy for a real visitor.
+- An explicit `?analytics=off` link excludes this browser persistently before the first event, removes the control parameter and displays an English notice. `?analytics=on` restores anonymous reporting; existing tabs honor the stored preference. Exclusion does not change authentication, guest allowance or browser identity.
+- Record anonymous `$pageview` on page loads and real pathname changes, plus `$pageleave` for duration. Do not count query/hash-only changes as new pages. Keep automatic click tracking and recording disabled; allow only these two event types, sanitize current/previous/referrer URLs and exclude editor/account/guest data.
+- Preserve IP-derived country/region/city enrichment, without requesting GPS or recording uploaded media or prompts. Verify existing event geography in the domain-filtered PostHog dashboard; do not change other websites sharing this project.
+- Real-SDK browser tests intercept ingestion and app APIs: verify SPA navigation, departure duration, stable ID, internal opt-out/reload/restore, cross-tab suppression, bots, localhost and preview exclusion, URL privacy and SSR disclosure. Production automated smoke must intercept all PostHog traffic and never bypass bot filtering or create live synthetic visitors.
+- Verification: typecheck passed (28.6s), Cloudflare build passed (1m24.8s, existing large-chunk warning), 6 real-SDK E2E scenarios passed (21.4s). Workers preview served the app with no SSR errors and API fixtures avoided the placeholder database. Packaging dry-run completed successfully; its CLI stayed open after the completion message and was stopped after verification.
+- Deployed Worker version `df66fe26-9c81-4707-942a-ffc6124e85b1` to the existing aibodyeditor.net custom domain with variables preserved. The first direct connection failed; using the machine's configured HTTP proxy completed the upload and deployment. Live homepage/privacy returned 200, exclusion persisted through reload with no PostHog requests or browser errors, and no live synthetic events or provider jobs were created.
+- Verified existing country and state/province data in PostHog. Saved domain-scoped preset `aibodyeditor.net · Regions` (ID `8TGP3ZzB`). The owner's current Edge profile was excluded using the production control link, with the English confirmation visibly present. Historical records were retained; no shared-project/global filters or other sites were changed.
+- Evidence: `test-results/analytics-clean-{typecheck,build,e2e,dry-run-verified,deploy,production}.log`, `posthog-production-smoke.json`, `analytics-owner-excluded.png`, `analytics-region-preset.png`. Exclusion must be set separately in each browser/profile; browser-storage clearing removes it. Known-bot filtering does not guarantee every remaining visitor is human.
+- Attribution recheck: all 8 scenarios passed (28.1s), adding independent ChatGPT referrer-only and UTM-only cases. Production analytics entry JS matched the tested build byte for byte. No production configuration changed and no fake AI visits were ingested. Outgoing fields are verified; a real ChatGPT-referred backend AI session has not been used as acceptance evidence. The SDK lifecycle test now signals pagehide before document destruction: trace showed Chromium aborting a routed departure beacon (`net::ERR_ABORTED`), so interception cannot guarantee real unload delivery. Evidence: `test-results/analytics-ai-recheck-e2e.log`.
+
+## Brand favicon consistency — verified (2026-10-18)
+
+- Browser favicon, Apple touch icon and Android/install icons use the exact existing purple body-editor-mark.svg logo, replacing the old template boat icon.
+- Existing favicon URLs remain supported; versioned head links refresh cached browser icons. Homepage still renders one SSR H1 and the working editor.
+- Check generated image sizes/ICO entries, typecheck, build, browser smoke and deployed asset responses. Scope is the actual aibodyeditor.net app only; Google Sites remains unchanged.
+- Verification: typecheck passed (22.7s), Cloudflare build passed (1m35.6s, existing chunk-size warning), deployment dry-run passed. Local Workers and production browser smoke both passed: SSR H1 and header logo intact, versioned PNG favicon link present, all six icon assets returned 200 and matched generated files byte-for-byte, correct PNG sizes and four ICO entries (16/32/48/256), no page errors or provider jobs. Deployed Worker version `a0a7d8c5-2624-4bf5-8bc0-4a3551e60393`. Evidence: `test-results/favicon-{typecheck,build,dry-run,deploy}.log`, `favicon-{preview,production}.json`.
+
+## PostHog visits and referral analytics — verified (2026-10-18)
+
+- Reuse US project 666244 and filter Host = aibodyeditor.net, matching zombie-couple-video.net. No project/plan/billing changes.
+- Production page loads send one anonymous $pageview each, preserving AI referrer domain and campaign UTM. Reload retains the browser identifier; clicks and SPA History changes do not add events.
+- Remove private URL query parameters/fragments and referrer paths/queries. Never send photos, filenames, editing instructions, generated image URLs, account identities or guest identifiers. Disable recordings, autocapture, flags, surveys and error/performance capture.
+- localhost and preview origins send no analytics. Missing token disables initialization. SSR privacy text explains anonymous browser storage, referral statistics and US processing.
+- Verify with the real SDK while intercepting ingestion and editor/auth status calls. No image generation, credit charges, database cleanup or fabricated live AI referrals. Run typecheck, Cloudflare build/preview, focused E2E, deployment dry-run, production direct-visit ingestion and PostHog domain view.
+- Results: typecheck passed (22.3s), Cloudflare build passed (1m11s; existing chunk-size warnings), Workers SSR/browser walkthrough passed, 2 focused real-SDK E2E tests passed (6.3s), deployment dry-run passed. Fixed test-route precedence so preview app API requests are mocked before proxying; local preview uses `--local-upstream localhost` because the configured production route otherwise triggers HTTPS redirects. Browser walkthrough used a local API fixture proxy, avoiding the placeholder local PostgreSQL binding.
+- Deployed Worker version `3a98c82a-9234-4521-8734-2e01c500f86f`. Live homepage and `/privacy` returned 200 with SSR content; `$pageview` for `$host=aibodyeditor.net` was accepted (HTTP 200, `{"status":"Ok"}`). Domain-filtered PostHog Web Analytics displayed 1 visitor / 1 page view. This was a single Direct installation check, no AI referral or provider job. Evidence: `test-results/posthog-{typecheck,build,e2e,dry-run,deploy}.log`, `posthog-production-smoke.json`.
+
+## First Cloudflare deployment — acceptance scenarios (2026-10-18)
+
+- Deploy the existing MVP to the owner's Cloudflare account and apex domain, with the real Hyperdrive database, private result storage, production secrets and hourly retention cleanup.
+- The owner chose email/password for launch: hide social login and password-reset entry points until their providers are configured. Existing registration, login and welcome credits must still work.
+- Verify public SSR pages/assets, guest availability, account authentication and history access on production. Do not expose private result storage or publish credentials.
+- Verified: deployed version `7387a0b9-2f22-4419-9824-cdedf2ca26af` serves `https://aibodyeditor.net`. Two related guest/welcome-credit browser scenarios passed (7.5s), typecheck passed (15.9s), build passed (38.2s), generated binding types and deploy dry-run passed. Live browser signup/sign-in, guest allowance, once-only 10-credit grant, My works, desktop/mobile and saved-case loading passed; the disposable account was removed. HTTP/www 301 redirects and production SEO audit passed. Migrated all 17 referenced local results to private R2 with matching SHA-256. No provider generation or credit debit was performed during deployment.
+
 ## Wider, aligned topic copy — acceptance scenarios (2026-10-18)
 
 - Case-gallery headings and short descriptions use the gallery's available width rather than a narrow inner column.
@@ -1670,3 +1761,67 @@ _每次测试运行后更新此表。_
 | 日期 | 应用 | 通过 | 失败 | 跳过 | 范围 |
 | --- | --- | ---: | ---: | ---: | --- |
 | 2026-10-15 | TanStack | 5 | 0 | 0 | More editing concepts 生活场景对比增强；类型检查、fresh CF build、Workers SSR/资产和桌面/手机走查通过 |
+
+### 2026-10-18：Workers 生成请求兼容修复
+
+验收：生成与结果下载在 workerd 中均可发出请求；3xx 不跟随跳转、不转发照片或密钥；游客生成失败仍保留免费次数，成功后正常展示结果。
+
+
+验证完成：139 provider/result 单元测试、4项实际 workerd mock场景、typecheck和CF build通过；游客失败重试E2E通过，游客下载用例初次按钮等待超时，独立重跑通过（6.1s）。生产版本 b3ec26cb-e43d-4c2d-9f15-2d27de1d963b 已发布。没有真实付费生成。
+### 2026-11-27：PVUV 访问统计
+
+- 在正式域名访问首页时，加载一次 PVUV 脚本，站点 ID 为 DBh8b4QP，采集端为 https://in.pvuv.ai，AdGuard 模式为 strict。
+- 脚本被浏览器拦截时，仍可从首页进入隐私政策；每个新文档只加载一次脚本。
+- 排除本浏览器后刷新页面，脚本仍不加载；重新启用后恢复。预览域名不加载脚本。
+
+验证通过：TanStack 类型检查、Cloudflare 生产构建及两项 Edge E2E 均通过。发布版本 `62862267-143e-47ad-a079-824b45256924` 后，Edge 实测正式首页返回 200，脚本仅一个且返回 200，PVUV 采集 POST 返回 204。记录见 `test-results/pvuv-live.json`。
+
+# Homepage SEO copy (2026-11-10)
+
+- Acceptance: `/` returns HTTP 200; raw server HTML contains the exact requested title (at most 60 characters) and description (at most 155 characters).
+- Acceptance: the only H1 remains `AI Body Editor`; its following paragraph contains 40–80 English words including free, online, no sign up and no app.
+- Acceptance: FAQ includes `Is this AI body editor free? Do I need to sign up?`, with a three-sentence answer explaining the free guest edit, no account/app and direct download; FAQPage JSON-LD matches the visible answer.
+- Acceptance: existing editor behavior and styles remain unchanged; the introduction appears only on the homepage.
+- Status: typecheck and Cloudflare production build passed using installed local `tsc --noEmit` and `CF_DEPLOY=1 NODE_OPTIONS=--max-old-space-size=4096 vite build` (pnpm's pre-script dependency check failed with EPERM). Local Wrangler preview returned 200; desktop/mobile screenshots and JavaScript-disabled SSR checked. `home-seo-copy.spec.ts`: 2 passed (2026-11-10); authentication session mocked as signed out because local PostgreSQL is unavailable, database cleanup skipped. Title 53 characters, description 115 characters, intro 53 words. Production still serves old copy; deployment and production source verification pending clarification of pre-existing workspace changes.
+
+# Stripe live integration — 2026-11-28
+
+- Purchase a configured AI Body Editor credit pack from the public offer; sign-in is required and the correct pack survives the sign-in return.
+- Verify Checkout amount/currency and success/cancel URLs match the public offer and current origin.
+- Confirm unpaid/delayed payments display processing, with no credit grant until Stripe confirms payment.
+- Confirm the success page is visible only to the purchaser, and waits for callback delivery before announcing credits.
+- Verify failed/expired payment, invalid signature and mismatched order/session cannot grant credits.
+- Deliver successful callbacks repeatedly/concurrently and retry after a transient fulfillment failure: the credit balance and purchase ledger increase exactly once.
+- Use Microsoft Edge only. Real live charging is not automated; sandbox payment completion needs sandbox credentials.
+- Status: deployed to `https://aibodyeditor.net`, Worker version `daaf7e2d-4332-419e-b8d7-90a7688a5741`. Shared payment tests 48/48 passed; final typecheck and Cloudflare build passed. Microsoft Edge UI E2E 6/6 passed against local workerd (20.5s) and production (24.9s), including sign-in/sign-up return preservation, price/edit counts, checkout failure, fulfillment polling and verification authentication. Payment-state UI cases use API mocks; production live smoke separately created both real Checkout sessions, verified USD totals and saved credit quantities, and observed actual Stripe expiry callbacks cancel both unpaid orders without granting credits. Invalid signatures are rejected. No card payment was submitted; successful paid fulfillment and duplicate/retry cases were verified with signed fixtures and unit tests.
+- Full-document navigation from the local homepage stalled in Edge; the new purchase button now uses TanStack routing for the internal sign-in transition. External Stripe Checkout still uses full navigation. No auth permission bypass was introduced.
+- Receipts, deployment log, test results and Checkout screenshots: ignored `test-results/stripe/`. Test users/customers are cleaned up by `scripts/manual/stripe-live-smoke.mjs`; unpaid Stripe Checkout records remain as audit history. Only the existing TanStack app applies; retired Next/Nuxt apps were not tested.
+
+| Date | Scope | Passed | Failed | Notes |
+| --- | --- | ---: | ---: | --- |
+| 2026-11-28 | Shared payment | 48 | 0 | Correlation, paid gating, signature, snapshot, retries and duplicate fulfillment |
+| 2026-11-28 | TanStack / Edge local | 6 | 0 | Fresh Cloudflare build and local workerd preview |
+| 2026-11-28 | TanStack / Edge production | 6 | 0 | Deployed pricing, authentication transitions and payment status UI |
+
+## Header pricing entry — 2026-11-28
+
+- Desktop shows Pricing as a primary navigation link. Mobile shows Pricing beside the menu button even when the menu is closed.
+- Both links target the localized homepage `#pricing`, including from feature and account pages; selecting it closes open navigation.
+- User requested no detailed/payment testing. This small navigation change uses typecheck/build and source inspection; no payment test runs or Checkout sessions.
+- Typecheck and Cloudflare build passed. Released as Worker version `259e260f-213e-4c90-ae27-5c5f801b591c`. Broader menu reorganization remains a design proposal for the user.
+
+## Google login — 2026-11-28
+
+- Sign-in and sign-up show one full-width Google action with email/password as the alternative; unconfigured GitHub/WeChat are not enabled.
+- OAuth uses the canonical `/api/auth/callback/google`, preserves safe same-origin return paths (including purchase query/hash), and recovers the button after initiation errors.
+- Existing accounts may link only through a provider-verified matching email. User credentials remain in ignored `.env.google.local` and Cloudflare secrets.
+- User requested minimal verification and no further payment tests. Limit work to typecheck/build, review, public sign-in rendering and checking the OAuth initiation response; the user completes Google account authorization personally.
+- Released as `1d718a7e-50e1-4bca-97eb-7532a2a6be9a`: typecheck/build passed; `/signin` and `/signup` return 200 with one Google button and email form; OAuth initiation returns the configured client and exact canonical callback with email/profile/openid scopes. Safe local return checks passed. No real Google account authorization or payment tests were performed.
+
+## Header credit balance — 2026-11-28
+
+- Signed-in users see their actual credit balance in the top-right header on desktop/mobile, including zero. Anonymous visitors do not see a fabricated balance.
+- Loading and failure are distinct from zero; failed balance reads can be retried. Balance links to the public pricing section.
+- Editor debit/refund, account refresh, confirmed purchase and returning to the tab update the same per-account state. Switching users clears the previous visible balance; late reads cannot override newer local balances.
+- Existing one-time welcome-credit rules and account balances remain unchanged. Typecheck/build and a small UI inspection only, per the user's request to avoid detailed/payment testing.
+- Released as Worker version `b7ee5a53-ffb3-4c97-9826-22523d476c28`. Typecheck/build passed; a brief Microsoft Edge inspection of the deployed header at 1280/390/320 px confirmed zero balance and the pricing destination using mocked account responses. Screenshots: ignored `test-results/header-credits/`. No payment or generation tests; browser closed afterward.

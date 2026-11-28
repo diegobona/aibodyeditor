@@ -11,6 +11,9 @@ import {
 import { config } from '@config'
 import { getPublicFeatureFlags } from '@/lib/feature-flags'
 import { localeFromPath } from '@/lib/i18n-path'
+import { plausibleHeadScript, startAnalytics } from '@/lib/analytics'
+import { useTranslation } from '@/hooks/use-translation'
+import { toast } from 'sonner'
 import { NotFound } from '@/components/not-found'
 import { ThemeProvider } from '@libs/react-shared/hooks/use-theme'
 import { ThemeScript } from '@libs/react-shared/components/theme-script'
@@ -26,9 +29,9 @@ export const Route = createRootRoute({
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
     ],
     links: [
-      { rel: 'icon', href: '/favicon.ico' },
-      { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicon-32x32.png' },
-      { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
+      { rel: 'icon', href: '/favicon.ico?v=20261018' },
+      { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicon-32x32.png?v=20261018' },
+      { rel: 'apple-touch-icon', href: '/apple-touch-icon.png?v=20261018' },
       { rel: 'manifest', href: '/site.webmanifest' },
     ],
   }),
@@ -62,7 +65,15 @@ function useReferralCapture() {
 }
 
 function RootComponent() {
+  const { t } = useTranslation()
   useReferralCapture()
+  useEffect(() => {
+    const preference = startAnalytics()
+    if (preference) toast(preference.excluded ? t.analytics.excluded : t.analytics.enabled, {
+      id: 'analytics-preference', duration: Infinity, closeButton: true,
+      description: preference.persistent ? undefined : t.analytics.storageUnavailable,
+    })
+  }, [t.analytics])
   return (
     <RootDocument>
       <Outlet />
@@ -83,6 +94,7 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
       <head>
         <HeadContent />
         <ThemeScript />
+        {plausibleHeadScript && <script id="plausible-init" dangerouslySetInnerHTML={{ __html: plausibleHeadScript }} />}
       </head>
       <body className="antialiased">
         <ThemeProvider>

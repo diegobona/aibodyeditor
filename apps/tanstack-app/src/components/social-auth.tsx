@@ -5,7 +5,10 @@ import {
 } from "@libs/react-shared/ui/social-button";
 import { cn } from "@libs/ui/utils/cn";
 import { authClientReact } from "@libs/auth/authClient";
+import { safeAuthReturnTo } from "@libs/auth/redirect";
 import { useTranslation } from "@/hooks/use-translation";
+import { localizedPath } from "@/lib/i18n-path";
+import { config } from "@config";
 import { toast } from "sonner";
 
 interface SocialAuthProps extends React.HTMLAttributes<HTMLDivElement> {
@@ -14,8 +17,8 @@ interface SocialAuthProps extends React.HTMLAttributes<HTMLDivElement> {
 
 // WeChat / phone (China-only) login pages were removed for the US/EU audience.
 const defaultProviders: SocialProvider[] = [
-  "google",
-  "github",
+  ...(config.auth.socialProviders.google.enabled ? ["google" as const] : []),
+  ...(config.auth.socialProviders.github.enabled ? ["github" as const] : []),
 ];
 
 export function SocialAuth({
@@ -23,7 +26,8 @@ export function SocialAuth({
   providers = defaultProviders,
   ...props
 }: SocialAuthProps) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
+  const enabledProviders = providers.filter((provider) => defaultProviders.includes(provider));
   const [loadingProvider, setLoadingProvider] = useState<SocialProvider | null>(
     null
   );
@@ -37,28 +41,37 @@ export function SocialAuth({
     setLoadingProvider(provider);
 
     try {
-      const callbackURL = returnTo
-        ? `${window.location.origin}${returnTo}`
-        : undefined;
+      const callbackURL = new URL(
+        safeAuthReturnTo(returnTo, window.location.origin, localizedPath("/", locale)),
+        window.location.origin,
+      ).href;
       const { error } = await authClientReact.signIn.social({
         provider,
-        ...(callbackURL && { callbackURL }),
+        callbackURL,
       });
 
       if (error) {
-        console.error("Social login error:", error);
-        toast.error(error.message || t.common.unexpectedError);
+        const message = error.code
+          ? t.auth.authErrors[error.code as keyof typeof t.auth.authErrors]
+          : undefined;
+        toast.error(message || t.common.unexpectedError);
       }
+    } catch {
+      toast.error(t.common.unexpectedError);
     } finally {
       setLoadingProvider(null);
     }
   };
 
+  if (!config.auth.socialLoginEnabled || enabledProviders.length === 0) return null;
+
   return (
-    <div className={cn("grid grid-cols-2 gap-3", className)} {...props}>
-      {providers.map((provider) => (
+    <div className={cn("grid gap-3", enabledProviders.length > 1 ? "grid-cols-2" : "grid-cols-1", className)} {...props}>
+      {enabledProviders.map((provider) => (
         <SocialButton
           key={provider}
+          type="button"
+          className="h-11"
           provider={provider}
           onClick={() => handleProviderClick(provider)}
           loading={loadingProvider === provider}

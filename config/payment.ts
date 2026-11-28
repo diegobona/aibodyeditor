@@ -2,6 +2,7 @@
  * Payment Configuration
  */
 import { getEnv, getEnvForService, requireEnvForService } from './utils';
+import { bodyCreditPlans } from './body-credit-packs';
 
 export const paymentConfig = {
   /**
@@ -223,6 +224,7 @@ export const paymentConfig = {
    * Subscription Plans
    */
   plans: {
+    ...bodyCreditPlans,
     monthlyWechat: {
       provider: 'wechat',
       id: 'monthlyWechat',

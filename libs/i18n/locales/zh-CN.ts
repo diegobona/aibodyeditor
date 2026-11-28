@@ -2,6 +2,11 @@ import type { Locale } from './types'
 import { zhEditingTopics } from './zh-editing-topics'
 
 export const zhCN: Locale = {
+  analytics: {
+    excluded: "此浏览器已排除在网站访问统计之外。",
+    enabled: "此浏览器已启用匿名网站访问统计。",
+    storageUnavailable: "浏览器存储不可用，此设置在页面重新加载后失效。",
+  },
   imageDetails: { label: "图片规格", format: "{width} × {height} 像素 · {format} · {size}", downloadOriginal: "下载生成的原始文件" },
   legal: {
     acceptTerms: "继续操作即表示你同意", acknowledgePrivacy: "并已阅读",
@@ -12,6 +17,9 @@ export const zhCN: Locale = {
       title: "隐私政策", metadata: { title: "隐私政策 | AI Body Editor", description: "了解 AI Body Editor 如何处理上传照片、使用服务提供商、保存生成图片及处理隐私请求。" },
       intro: "本政策说明 aibodyeditor.net 的运营者 {operator} 在你使用网站及照片编辑功能时如何处理信息。",
       sections: [
+        { title: "PVUV 访问统计", paragraphs: ["我们使用 PVUV 统计页面浏览量和访客数。打开 https://aibodyeditor.net/?analytics=off 可将此浏览器排除在统计之外。"] },
+        { title: "访问与来源统计", paragraphs: ["我们使用 PostHog 统计基本访问量与来源，包括来自 AI 助手的访问。页面浏览与离开事件包含页面网址、来源网站、推广标签、浏览器和设备信息，以及估算访问时长所需的时间信息。PostHog 使用浏览器存储中的匿名标识估算访客数；其美国区域服务会处理统计请求，并通过 IP 信息估算国家、地区和城市。我们不会请求 GPS 定位。", "我们不会向 PostHog 发送上传照片、文件名、编辑说明、生成图片链接、账户资料或游客标识。会话录屏与自动点击采集均已关闭。页面网址会移除无关查询参数和片段，来源网址只保留协议与域名。已启用已知机器人过滤。打开 https://aibodyeditor.net/?analytics=off 可将此浏览器排除在访问统计之外，打开 https://aibodyeditor.net/?analytics=on 可重新启用。浏览器存储可用时会保存此选择。"] },
+        { title: "Plausible 访问统计", paragraphs: ["我们同时使用托管在欧盟的 Plausible Analytics 统计页面访问、来源网站、大致地区、设备类型、外链点击、文件下载与表单提交。Plausible 不使用 Cookie，也不在浏览器存储中保存持久访客标识。我们不会发送照片、编辑说明、表单填写内容、账户资料或私人结果链接。无关的网址参数与片段会被移除，来源网址仅保留来源站点。上文的浏览器统计排除设置同样适用于 Plausible。"] },
         { title: "照片与编辑说明", paragraphs: ["选择照片后，浏览器会创建本地预览。点击“编辑照片”时，原图、所选模式、强度及你实际输入的说明，会经由我们的服务器发送给图像处理服务。我们不会将原图归档到图片存储或“我的作品”。", "我们保存生成结果及任务信息，包括账户或游客标识、模式、强度、时间、状态和请求指纹。请求指纹用于识别重复提交，并不是原图的归档副本。"] },
         { title: "账户、技术和使用信息", paragraphs: ["注册账户后，我们会处理邮箱、显示名称、认证记录和积分交易等信息，以提供登录、保护账户及记录使用情况。使用已支持的外部登录方式时，我们会接收相应提供商为完成认证而提供的信息。", "托管和安全服务可能处理 IP 地址、浏览器信息、请求时间及诊断日志。为限制游客试用滥用，应用会保存根据网络地址计算的带密钥哈希及游客标识。"] },
         { title: "服务提供商与跨境处理", paragraphs: ["我们使用 Cloudflare 提供托管和私有图片存储，使用 Neon/PostgreSQL 保存账户和任务记录，并使用邮件提供商发送账户邮件。图像编辑目前经由 Rabbit API 网关（api.tu-zi.com）及其上游图像处理提供商完成。各提供商会收到履行其职责所需的数据。", "本站的保存期限仅描述由本站控制的存储，不代表网关及其上游提供商的保存期限或模型训练政策。我们不承诺这些提供商零保存或不用于训练。提供商可能在你所在国家之外处理信息。"] },
@@ -193,8 +201,8 @@ export const zhCN: Locale = {
     signin: {
       title: "登录您的账户",
       welcomeBack: "欢迎回来",
-      socialLogin: "使用您喜欢的社交账号登录",
-      continueWith: "或继续使用",
+      socialLogin: "使用 Google 或邮箱登录",
+      continueWith: "或使用邮箱继续",
       email: "邮箱",
       emailPlaceholder: "请输入邮箱地址",
       password: "密码",
@@ -208,7 +216,7 @@ export const zhCN: Locale = {
       termsOfService: "服务条款",
       privacyPolicy: "隐私政策",
       socialProviders: {
-        google: "Google",
+        google: "使用 Google 继续",
         github: "GitHub",
         apple: "Apple",
         wechat: "微信",
@@ -237,8 +245,8 @@ export const zhCN: Locale = {
     signup: {
       title: "注册 TinyShip",
       createAccount: "创建账户",
-      socialSignup: "使用您喜欢的社交账号注册",
-      continueWith: "或继续使用",
+      socialSignup: "使用 Google 或邮箱创建账号",
+      continueWith: "或使用邮箱继续",
       name: "姓名",
       namePlaceholder: "请输入您的姓名",
       email: "邮箱",
@@ -1164,6 +1172,21 @@ export const zhCN: Locale = {
     }
   },
   payment: {
+    checkout: {
+      buy: "购买积分",
+      opening: "正在打开安全支付页面…",
+      unavailable: "支付暂时不可用，请稍后重试。",
+      edits: "{edits} 次照片编辑",
+      processingTitle: "正在处理付款",
+      processingDescription: "正在等待付款确认和积分到账。部分支付方式需要更长时间，你可以在此重新查询，或在账户中查看余额。",
+      retry: "重新查询",
+      errorTitle: "暂时无法确认付款",
+      errorDescription: "请重新查询或检查订单后，再决定是否重新付款。",
+      failedTitle: "付款未完成",
+      failedDescription: "此付款已失败、过期或退款。请查看订单详情。",
+      viewCredits: "查看我的积分",
+      confirmed: "付款已确认，积分已到账，可以开始使用。",
+    },
     metadata: {
       success: {
         title: "TinyShip - 支付成功",
@@ -1848,16 +1871,19 @@ export const zhCN: Locale = {
   home: {
     metadata: {
       title: "AI Body Editor | 在线照片体型与比例编辑",
+      imageAlt: "AI Body Editor 编辑前后对比：穿绿色 T 恤的男子在增肌编辑后肩部更宽、手臂更饱满",
       description: "使用瘦身、增肌、比例调整或胸部调整编辑穿着衣物的人像。选择强度，生成 AI 编辑结果，比较并下载照片。"
     },
     nav: {
       tryFree: "编辑照片",
+      pricing: "定价",
       tools: "工具",
       toolsDescription: "照片编辑指南"
     },
     hero: {
       badge: "AI 照片编辑",
       title: "AI Body Editor",
+      seoIntro: "使用 AI Body Editor 在线编辑照片，收窄腰部、增加肌肉线条或调整身体比例。首次编辑免费，无需注册，也无需安装 App。选择照片和编辑设置，生成后与原图比较，即可直接下载到设备。",
       subtitle: "选择照片、编辑模式与强度。生成结果，与原图比较，再下载照片。",
       note: "仅限穿着衣物的成年人照片 · 首次游客编辑免费 · 结果私有存储"
     },
@@ -2045,9 +2071,9 @@ export const zhCN: Locale = {
       preparation: {
         title: "选择清晰的原始照片",
         description: "使用穿着衣物的成年人照片，光线均匀，并在人物周围留出空间。",
-        linkBefore: "关于照片选择的建议，请阅读 ",
-        linkText: "Body Editor",
-        linkAfter: " 指南。"
+        linkBefore: "准备好编辑了吗？打开首页的 ",
+        linkText: "AI body editor",
+        linkAfter: " 开始使用。"
       },
       privacy: {
         title: "照片处理与私有结果",
@@ -2089,6 +2115,10 @@ export const zhCN: Locale = {
       instructionsHint: "修改说明在生成时生效，轮廓预览仅反映模式和强度。",
       instructionsCounter: "{count}/{max} 字符",
       contourPreview: {
+        loading: "正在准备轮廓…",
+        noPerson: "未找到清晰的人体轮廓。请换一张更清晰的照片，或继续编辑。",
+        unavailable: "轮廓预览无法加载。请重试，或继续编辑。",
+        retry: "重试轮廓预览",
         chestUnclear: "胸部大致作用区域；遮挡处无法预测轮廓。可通过“校准”调整位置。",
         area: "胸部区域",
         original: "原始轮廓",
@@ -2141,7 +2171,7 @@ export const zhCN: Locale = {
       creditsTitle: "获取积分，继续编辑",
       creditsDescription: "每次重新生成使用 {credits} 积分，继续编辑已有结果也适用。",
       packsUnavailable: "积分包暂未开放购买。你仍可下载结果，当前照片和设置也会保留。",
-      packTerms: "积分包将采用一次性购买，不设订阅。",
+      packTerms: "一次性购买，积分永不过期，无需订阅。",
       backToEditor: "返回编辑器",
       signinTitle: "登录以继续编辑",
       signinDescription: "登录或创建账户后可获赠 10 积分，每个账户仅一次。可用于新照片或继续编辑，足够免费编辑一次。登录时会保留你选择的照片。",
@@ -2184,6 +2214,12 @@ export const zhCN: Locale = {
     },
     modeGuide: {
       cta: "使用{mode}模式",
+      guideLinks: {
+        slim: "瘦腰工具",
+        muscle: "AI 增肌工具",
+        proportions: "长腿比例工具",
+        breast: "胸部调整工具"
+      },
       descriptions: {
         slim: "收窄腰部、腹部、上臂和大腿轮廓。",
         muscle: "增强肩部、手臂与胸部的肌肉线条。",
@@ -2315,6 +2351,10 @@ export const zhCN: Locale = {
         {
           question: "如何编辑照片？",
           answer: "选择不超过 10 MB 的 JPG、PNG 或 WebP 照片，选择瘦身、增肌、比例调整或胸部调整，再设置强度。首次免登录免费生成编辑结果，即可比较和下载。"
+        },
+        {
+          question: "这个 AI 体型编辑器免费吗？需要注册吗？",
+          answer: "是的，每个浏览器可免费体验一次游客编辑，无需注册。直接在线使用，无需安装 App，生成后即可下载照片。继续编辑需要账户和积分。"
         },
         {
           question: "想让轮廓更纤细，该选哪个模式？",
@@ -2820,6 +2860,13 @@ export const zhCN: Locale = {
     thailand: "泰国"
   },
   header: {
+    credits: {
+      balance: "{credits} 积分",
+      label: "积分余额",
+      loading: "正在加载积分",
+      retry: "重新加载积分",
+      buy: "购买积分"
+    },
     navigation: {
       ai: "AI 功能演示",
       premiumFeatures: "高级会员功能",

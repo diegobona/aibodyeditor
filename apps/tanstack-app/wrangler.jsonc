@@ -1,6 +1,11 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "aibodyeditor",
+	"account_id": "c686d583b6d595875de1b8b73462fe42",
+	"workers_dev": true,
+	"routes": [
+		{ "pattern": "aibodyeditor.net", "custom_domain": true }
+	],
 	"compatibility_date": "2026-03-17",
 	"compatibility_flags": [
 		"nodejs_compat"
@@ -8,24 +13,28 @@
 	"main": "src/server.ts",
 	"triggers": { "crons": ["17 * * * *"] },
 	"observability": {
-		"enabled": true
+		"enabled": true,
+		"traces": { "enabled": true }
 	},
-	// PostgreSQL via Hyperdrive.
-	// TODO before first deploy: `npx wrangler hyperdrive create aibodyeditor-db --connection-string="postgres://..."`
-	// and replace `id` below with your own Hyperdrive config id (the current one is the scaffold's sample).
+	// Production PostgreSQL proxy. Query caching is disabled for auth/credit consistency.
 	"hyperdrive": [
 		{
 			"binding": "HYPERDRIVE",
-			"id": "d811cfad030643698c9c92f88f47ee34",
+			"id": "f9eca1aab4d94242b91d55e75130658a",
 			"localConnectionString": "postgresql://username:password@localhost:5432/aibodyeditor"
 		}
 	],
 	// Non-sensitive environment variables
 	"vars": {
 		"DB_DIALECT": "pg",
+		"PRICING_MODE": "static",
+		"STRIPE_PRICE_BODY_STARTER": "price_1UgcsiGelOOAaEaPZoUeAKLu",
+		"STRIPE_PRICE_BODY_PRO": "price_1UgcsjGelOOAaEaPeORIqSKL",
 		// Canonical origin: https, apex domain, no www.
 		"APP_BASE_URL": "https://aibodyeditor.net",
 		"BETTER_AUTH_URL": "https://aibodyeditor.net",
+		"STORAGE_PROVIDER": "r2",
+		"AI_PROVIDER": "openai",
 		"VITE_STORAGE_PROVIDER": "r2"
 	},
 	"r2_buckets": [

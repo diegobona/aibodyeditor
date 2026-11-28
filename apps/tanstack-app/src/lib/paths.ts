@@ -8,4 +8,4 @@
  * The scaffold's /pricing page was removed during cleanup; CTAs land on the home
  * page until a real pricing page is built. Change this one line when it exists.
  */
-export const PLANS_PATH = '/'
+export const PLANS_PATH = '/#pricing'

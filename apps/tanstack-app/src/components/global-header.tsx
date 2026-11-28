@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from "react";
 import { Menu, X, Check, Globe, ChevronDown } from "lucide-react";
 import { Button } from "@libs/react-shared/ui/button";
 import { authClientReact } from "@libs/auth/authClient";
+import { useBodyEditAccount } from "@libs/react-shared/hooks/use-body-edit-account";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -26,6 +27,7 @@ import { getLocaleLabel, type RoutableLocale } from "@libs/i18n";
 import { useTranslation } from "@/hooks/use-translation";
 import { localizedPath } from "@/lib/i18n-path";
 import { TOOL_PAGES } from "@/lib/tools";
+import { HeaderCreditBalance } from "@/components/header-credit-balance";
 
 interface HeaderProps {
   className?: string;
@@ -112,6 +114,7 @@ export default function Header({ className }: HeaderProps) {
 
   const { data: session, isPending } = authClientReact.useSession();
   const user = session?.user;
+  const wallet = useBodyEditAccount(user?.id, isPending);
 
   const handleSignOut = async () => {
     await authClientReact.signOut();
@@ -124,18 +127,19 @@ export default function Header({ className }: HeaderProps) {
   return (
     <header className={`sticky top-0 z-40 w-full border-b border-border/60 bg-background/85 backdrop-blur-md ${className ?? ""}`}>
       <div className="mx-auto w-full max-w-[1600px] px-3 sm:px-6">
-        <div className="flex h-14 items-center justify-between gap-4">
+        <div className="flex h-14 items-center justify-between gap-2 sm:gap-4">
           <Link
             to="/{-$lang}"
             params={{ lang: langParam }}
+            aria-label={t.toolPages.common.homeName}
             className="inline-flex shrink-0 items-center gap-2.5 rounded-lg text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
           >
             <img data-brand-logo src="/body-editor-mark.svg" alt="" aria-hidden="true" width={36} height={36} className="size-9 shrink-0" />
-            <span className="font-sans text-lg font-bold tracking-[-0.035em] sm:text-[19px]">{t.toolPages.common.homeName}</span>
+            <span className={`font-sans text-lg font-bold tracking-[-0.035em] sm:text-[19px] ${user ? 'hidden min-[480px]:inline' : ''}`}>{t.toolPages.common.homeName}</span>
           </Link>
 
           {/* Native disclosure keeps every keyword link in the server HTML. */}
-          <nav aria-label={t.home.footer.siteNavLabel} className="hidden items-center md:flex">
+          <nav aria-label={t.home.footer.siteNavLabel} className="hidden items-center gap-1 lg:flex">
             <details
               ref={toolsMenuRef}
               className="group relative"
@@ -169,11 +173,21 @@ export default function Header({ className }: HeaderProps) {
                 </ul>
               </div>
             </details>
+            <Link
+              to="/{-$lang}"
+              params={{ lang: langParam }}
+              hash="pricing"
+              onClick={() => { if (toolsMenuRef.current) toolsMenuRef.current.open = false; }}
+              className={`${navLinkClass} rounded-full px-4 py-3 hover:bg-muted`}
+            >
+              {t.home.nav.pricing}
+            </Link>
           </nav>
 
-          <div className="hidden items-center gap-2 md:flex">
+          <div className="hidden items-center gap-2 lg:flex">
             <LanguageMenu />
             {user && <a href={localizedPath('/my-works', currentLocale)} className="rounded-full px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground">{t.myWorks.title}</a>}
+            {user && <HeaderCreditBalance wallet={wallet} onNavigate={() => { if (toolsMenuRef.current) toolsMenuRef.current.open = false; }} />}
             {isPending ? (
               <div className="h-9 w-9 animate-pulse rounded-full bg-muted" />
             ) : user ? (
@@ -220,20 +234,32 @@ export default function Header({ className }: HeaderProps) {
             <TryFreeCta className="h-11 rounded-full bg-foreground px-5 text-[15px] text-background hover:bg-foreground/90" />
           </div>
 
-          <button
-            type="button"
-            onClick={() => setIsMenuOpen(!isMenuOpen)}
-            aria-expanded={isMenuOpen}
-            className="inline-flex size-11 items-center justify-center rounded-full text-foreground hover:bg-muted md:hidden"
-          >
-            <span className="sr-only">{t.header.mobile.openMenu}</span>
-            {isMenuOpen ? <X className="size-6" aria-hidden="true" /> : <Menu className="size-6" aria-hidden="true" />}
-          </button>
+          <div className="flex shrink-0 items-center gap-1 lg:hidden">
+            {user && <HeaderCreditBalance wallet={wallet} compact onNavigate={() => setIsMenuOpen(false)} />}
+            <Link
+              to="/{-$lang}"
+              params={{ lang: langParam }}
+              hash="pricing"
+              onClick={() => setIsMenuOpen(false)}
+              className="rounded-full px-2 py-3 text-sm font-medium text-foreground hover:bg-muted"
+            >
+              {t.home.nav.pricing}
+            </Link>
+            <button
+              type="button"
+              onClick={() => setIsMenuOpen(!isMenuOpen)}
+              aria-expanded={isMenuOpen}
+              className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-foreground hover:bg-muted"
+            >
+              <span className="sr-only">{t.header.mobile.openMenu}</span>
+              {isMenuOpen ? <X className="size-6" aria-hidden="true" /> : <Menu className="size-6" aria-hidden="true" />}
+            </button>
+          </div>
         </div>
       </div>
 
       {isMenuOpen && (
-        <div className="border-t border-border bg-background md:hidden">
+        <div className="border-t border-border bg-background lg:hidden">
           <nav aria-label={t.home.footer.siteNavLabel} className="container flex flex-col gap-1 px-4 py-3">
             <p className="px-3 pt-1 text-base font-semibold">{t.home.nav.tools}</p>
             <p className="px-3 pb-2 text-sm text-muted-foreground">{t.home.nav.toolsDescription}</p>

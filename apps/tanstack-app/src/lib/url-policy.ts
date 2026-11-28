@@ -43,6 +43,7 @@ export function isNoindexPath(pathname: string): boolean {
  * - `http://` or `www.` on the production domain -> https://aibodyeditor.net
  * - trailing slash -> stripped (`/foo/` -> `/foo`)
  * - default-locale prefix -> stripped (`/en/foo` -> `/foo`, `/en` -> `/`)
+ * - retired `/body-editor` guide -> homepage, without an intermediate redirect
  *
  * Other hosts (localhost, preview URLs) only get the path rules.
  */
@@ -62,6 +63,9 @@ export function getCanonicalRedirect(input: {
   const first = pathname.split('/')[1] ?? ''
   if (first === defaultLocale) {
     pathname = pathname.slice(first.length + 1) || '/'
+  }
+  if (stripLocalePrefix(pathname) === '/body-editor') {
+    pathname = pathname.slice(0, -'/body-editor'.length) || '/'
   }
 
   const needsHostFix = isProdHost && (host !== CANONICAL_HOST || input.proto !== 'https')

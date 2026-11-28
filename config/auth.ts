@@ -5,6 +5,9 @@ import { getEnvForService } from './utils';
 
 export const authConfig = {
   requireEmailVerification: false,
+  // Social providers are enabled individually; email/password remains available.
+  socialLoginEnabled: true,
+  passwordResetEnabled: false,
 
   /**
    * Social Login Providers Configuration
@@ -14,6 +17,7 @@ export const authConfig = {
      * Google OAuth Configuration
      */
     google: {
+      enabled: true,
       get clientId() {
         return getEnvForService('GOOGLE_CLIENT_ID', 'Google Auth');
       },
@@ -26,6 +30,7 @@ export const authConfig = {
      * GitHub OAuth Configuration
      */
     github: {
+      enabled: false,
       get clientId() {
         return getEnvForService('GITHUB_CLIENT_ID', 'GitHub Auth');
       },
@@ -38,6 +43,7 @@ export const authConfig = {
      * WeChat OAuth Configuration
      */
     wechat: {
+      enabled: false,
       get appId() {
         return getEnvForService('NEXT_PUBLIC_WECHAT_APP_ID', 'WeChat Auth');
       },

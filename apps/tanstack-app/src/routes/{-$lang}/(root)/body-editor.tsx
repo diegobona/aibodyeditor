@@ -1,16 +1,15 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { routeHead } from '@/lib/seo'
-import { ToolPage } from '@/components/tool-page'
+import { createFileRoute, redirect } from '@tanstack/react-router'
+import { localizedPath } from '@/lib/i18n-path'
 
 /**
- * /body-editor — core keyword: "body editor" (title first + the only <h1>).
- * Copy: libs/i18n en.ts `toolPages.bodyEditor` (original to this page).
+ * Legacy client-navigation fallback. HTTP GET/HEAD redirects are handled by
+ * url-policy.ts through start.ts before any page HTML is rendered.
  */
 export const Route = createFileRoute('/{-$lang}/(root)/body-editor')({
-  head: routeHead('bodyEditor'),
-  component: BodyEditorPage,
+  beforeLoad: ({ params, location }) => {
+    // Do not turn unmatched descendants into soft redirects.
+    if (location.pathname.replace(/\/+$/, '') === localizedPath('/body-editor', params.lang)) {
+      throw redirect({ href: localizedPath('/', params.lang) + location.searchStr + location.hash, statusCode: 301 })
+    }
+  },
 })
-
-function BodyEditorPage() {
-  return <ToolPage toolKey="bodyEditor" />
-}

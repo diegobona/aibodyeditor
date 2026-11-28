@@ -1,11 +1,15 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
-import { Eye, EyeOff, Move, RotateCcw } from 'lucide-react';
+import { Eye, EyeOff, LoaderCircle, Move, RotateCcw } from 'lucide-react';
 import type { BodyEditMode } from '../../../config/body-editor';
 import { buildBodyContourPreview } from '../../body-preview/geometry';
 import type { BodyPhotoAnalysis, PreviewRegion } from '../../body-preview/types';
 import { cn } from '../../ui/utils/cn';
 
 export interface BodyContourPreviewCopy {
+  loading: string;
+  noPerson: string;
+  unavailable: string;
+  retry: string;
   chestUnclear: string;
   area: string;
   original: string;
@@ -22,10 +26,10 @@ export interface BodyContourPreviewCopy {
   alignmentHandle: string;
 }
 
-type AnalysisState = { file: Blob; analysis?: BodyPhotoAnalysis };
+type AnalysisState = { file: Blob; analysis?: BodyPhotoAnalysis; error?: 'NO_PERSON' | 'UNAVAILABLE' };
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
 
-/** Local, non-destructive outline guide. Only changing the source runs inference. */
+/** Local, non-destructive guide. Photo changes and explicit retries run inference. */
 export function BodyContourPreview({ file, previewUrl, mode, intensity, disabled, alt, copy, className, frameClassName }: {
   file: Blob;
   previewUrl: string;
@@ -38,6 +42,7 @@ export function BodyContourPreview({ file, previewUrl, mode, intensity, disabled
   frameClassName?: string;
 }) {
   const [state, setState] = useState<AnalysisState>();
+  const [attempt, setAttempt] = useState(0);
   const [visible, setVisible] = useState(true);
   const [adjusting, setAdjusting] = useState(false);
   const [adjustment, setAdjustment] = useState<{ file: Blob; mode: BodyEditMode; region: PreviewRegion }>();
@@ -53,14 +58,15 @@ export function BodyContourPreview({ file, previewUrl, mode, intensity, disabled
     void import('../../body-preview/analyze')
       .then(({ analyzeBodyPhoto }) => analyzeBodyPhoto(file, controller.signal))
       .then(analysis => { if (!controller.signal.aborted) setState({ file, analysis }); })
-      .catch(() => {
-        // This optional guide fails silently; photo editing never waits for it.
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) setState({ file, error: error instanceof Error && 'code' in error && error.code === 'NO_PERSON' ? 'NO_PERSON' : 'UNAVAILABLE' });
       });
     return () => controller.abort();
-  }, [file]);
+  }, [file, attempt]);
 
   useEffect(() => { setAdjusting(false); dragRef.current = undefined; }, [mode]);
   const analysis = state?.file === file ? state.analysis : undefined;
+  const analysisError = state?.file === file ? state.error : undefined;
   const region = adjustment?.file === file && adjustment.mode === mode ? adjustment.region : undefined;
   const contour = useMemo(() => analysis ? buildBodyContourPreview(analysis, mode, intensity, region) : undefined,
     [analysis, mode, intensity, region]);
@@ -133,6 +139,18 @@ export function BodyContourPreview({ file, previewUrl, mode, intensity, disabled
           </svg>
         )}
       </div>
+      {!analysis && (
+        <div className="flex min-h-20 items-center gap-2 border-t border-border bg-card px-3 py-2 text-xs text-muted-foreground" data-contour-status>
+          {!analysisError && <LoaderCircle className="size-3.5 shrink-0 animate-spin" aria-hidden="true" />}
+          <p className="min-w-0 flex-1 leading-relaxed" role="status">
+            {analysisError === 'NO_PERSON' ? copy.noPerson : analysisError ? copy.unavailable : copy.loading}
+          </p>
+          {analysisError && <button type="button" disabled={disabled} onClick={() => { setState({ file }); setAttempt(value => value + 1); }}
+            className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg px-1 font-medium text-primary focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50">
+            <RotateCcw className="size-3.5" aria-hidden="true" />{copy.retry}
+          </button>}
+        </div>
+      )}
       {analysis && contour && (
         <div className="border-t border-border bg-card px-3 py-1.5">
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">

@@ -138,7 +138,7 @@ export function LoginForm({
           <div className="grid gap-2">
             <div className="flex items-center">
               <Label htmlFor="password">{t.auth.signin.password}</Label>
-              <Link
+              {config.auth.passwordResetEnabled && <Link
                 to="/{-$lang}/forgot-password"
                 params={{ lang: langParam }}
                 target={onSuccess ? "_blank" : undefined}
@@ -146,7 +146,7 @@ export function LoginForm({
                 className="ml-auto text-sm underline-offset-4 hover:underline"
               >
                 {t.auth.signin.forgotPassword}
-              </Link>
+              </Link>}
             </div>
             <div className="relative">
               <Input
@@ -203,6 +203,7 @@ export function LoginForm({
           {onSignup ? <button type="button" className="underline underline-offset-4" onClick={onSignup}>{t.auth.signin.signupLink}</button> : <Link
             to="/{-$lang}/signup"
             params={{ lang: langParam }}
+            search={true}
             target={onSuccess ? "_blank" : undefined}
             rel={onSuccess ? "noopener noreferrer" : undefined}
             className="underline underline-offset-4"

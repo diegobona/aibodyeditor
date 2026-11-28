@@ -1,5 +1,7 @@
 /**
- * PUBLISHED tool pages only. A tool is added here the day its page ships with
+ * Published navigation destinations. The legacy bodyEditor entry points to
+ * home so existing header, footer and in-body links bypass its retired URL.
+ * A tool is added here the day its page ships with
  * full content (never as an empty shell) — every link to tools (homepage
  * features, "More AI Photo Tools", footer, Related Tools) is generated from
  * this list, so no link ever points at a page that doesn't exist yet.
@@ -11,7 +13,7 @@
  * /virtual-try-on is out of scope — never add it.
  */
 export const TOOL_PAGES = [
-  { key: 'bodyEditor', to: '/{-$lang}/body-editor' },
+  { key: 'bodyEditor', to: '/{-$lang}' },
   { key: 'skinnyFilter', to: '/{-$lang}/skinny-filter' },
   { key: 'breastExpansion', to: '/{-$lang}/breast-expansion' },
   { key: 'muscleGenerator', to: '/{-$lang}/ai-muscle-generator' },
@@ -27,9 +29,10 @@ export type ToolRoute = (typeof TOOL_PAGES)[number]['to']
  * Only rendered when that tool is published (in TOOL_PAGES).
  */
 const FEATURE_TOOL: Record<string, string> = {
-  slim: 'skinnyFilter',
+  slim: 'waistSlimmer',
   muscle: 'muscleGenerator',
   proportions: 'legLengthener',
+  breast: 'breastExpansion',
   batch: 'bodyEditor',
 }
 

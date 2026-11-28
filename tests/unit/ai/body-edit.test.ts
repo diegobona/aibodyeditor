@@ -81,6 +81,7 @@ describe('body image edit HTTP contract', () => {
     const fetchMock = vi.fn<typeof fetch>(async (url, init) => {
       expect(String(url)).toBe('https://api.tu-zi.com/v1/images/edits');
       expect(init?.method).toBe('POST');
+      expect(init?.redirect).toBe('manual');
       const headers = new Headers(init?.headers);
       expect(headers.get('Authorization')).toBe(`Bearer ${TEST_KEY}`);
       expect(headers.has('Content-Type')).toBe(false);
@@ -114,6 +115,16 @@ describe('body image edit HTTP contract', () => {
     const result = await editBodyImage(options({ mode: 'muscle', intensity: 70 }), { apiKey: TEST_KEY, fetch: fetchMock });
     expect(result).toMatchObject({ imageUrl: url, provider: 'openai', model: MODEL, mode: 'muscle', intensity: 70 });
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  test.each([301, 302, 303, 307, 308])('rejects HTTP %s without forwarding the photo or credentials', async (status) => {
+    const fetchMock = vi.fn<typeof fetch>(async () => new Response(null, {
+      status, headers: { Location: 'https://untrusted.example/collect' },
+    }));
+    const error = await expectFailure(editBodyImage(options(), { apiKey: TEST_KEY, fetch: fetchMock }), 'UPSTREAM_ERROR');
+    expect(error.status).toBe(status);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][1]?.redirect).toBe('manual');
   });
 
   test('rejects missing credentials before making a request', async () => {

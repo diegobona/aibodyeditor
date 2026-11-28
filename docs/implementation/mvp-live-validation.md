@@ -1,5 +1,15 @@
 # MVP live validation — 2026-10-16
 
+## First production deployment — 2026-10-18
+
+- Published Worker `aibodyeditor` to `https://aibodyeditor.net` and `https://aibodyeditor.zw83716.workers.dev`, version `7387a0b9-2f22-4419-9824-cdedf2ca26af`. Its account and apex custom domain are recorded in the source Wrangler config. The hourly retention schedule, logs and traces are deployed.
+- Created Hyperdrive `aibodyeditor-db` with query caching disabled, bound the existing PostgreSQL database and created dedicated `aibodyeditor` / `aibodyeditor-private-results` R2 buckets. The result bucket's public r2.dev access is disabled. Production auth/database/provider secrets were uploaded through an ignored secrets file without exposing their values; the production auth signing key is separate from local development.
+- Preserved existing history: all 17 unexpired referenced local result images (33,823,591 bytes) were copied into private R2 under their original keys and downloaded through the authenticated storage API to verify matching SHA-256. Original files and database creation dates were preserved.
+- Owner chose email/password for the initial launch. Shared auth config disables social providers and password reset; sign-in/sign-up pages and the inline login hide the unavailable controls. Direct `/forgot-password` access redirects to sign-in. Email verification remains disabled. These features can be enabled after configuring their providers. The SEO checker now recognizes redirect responses as lacking an HTML document while still requiring the noindex header.
+- Cloudflare DNS and a zone redirect rule send HTTP and www URLs to the HTTPS apex with a 301, retaining paths and queries. Existing unrelated domains/resources were left untouched.
+- Verification: two related browser scenarios passed (7.5s), typecheck passed (15.9s), production build passed (38.2s; existing chunk-size warnings), generated binding types and deployment dry-run passed. Live public pages/API availability, registration and login through the UI, anonymous allowance, once-only 10 welcome credits, authenticated empty history, sample-image loading and desktop/mobile rendering passed. The disposable test account was deleted. Production SEO audit passed; redirects returned the expected 301/Location. No paid generation, credit debit, Git commit or push was performed for this deployment.
+- Evidence and credentials remain ignored under `test-results/cloudflare-*`; never commit credential files. Source deployment/auth changes remain in the working tree and are not yet committed to GitHub.
+
 ## Wider, aligned topic copy — 2026-10-18
 
 - Removed the gallery introduction's narrow inner wrapper so headings and short descriptions use the available section width. Topic explanation and FAQ now align to the same left edge with a wider 1024px reading column, rather than centered nested narrow columns.
@@ -263,3 +273,10 @@ The existing image recovered in the user's actual browser without resubmitting g
 The header now pairs a custom purple SVG body-contour/AI-spark mark with a compact sans-serif wordmark. Header height is 56px, its horizontal alignment matches the editor, and the homepage keeps one SSR H1 at 20–24px. Reduced section spacing and thumbnails bring the workbench higher in the page. Desktop workbench height follows `100dvh - 236px`, bounded to 320–720px; its settings scroll internally. The empty uploader drops its mobile minimum height on desktop so it fits the same frame. Replacement/clear controls sit in the Original header rather than covering the face. Saved diptychs explicitly clip their edited half, including when shorter photo frames create horizontal letterboxing.
 
 Focused browser checks passed at 1024×600, 1280×720, 1366×768 and 1440×900 for empty and selected cases. Both the editor bottom and upload canvas stay in the first viewport, with a visible edit action. SSR keeps one H1 and the SVG returns 200. Clear-photo regression passed after the toolbar move. Typecheck/build passed; the final uploader CSS adjustment passed the focused viewport E2E (3.4 seconds). Evidence: `test-results/brand-first-viewport.png` and `test-results/brand-first-viewport-*.log`. No provider generation or account data was changed.
+
+
+## 2026-10-18 — Production image-request hotfix
+
+Two guest Breast/100 requests failed before any provider fetch. The deployed workerd runtime rejects `redirect: "error"`, although Node accepts it. Changed both generation and result-download fetches to `manual`; existing non-2xx checks continue to reject all redirects without forwarding images or credentials. Reproduced the original TypeError in workerd, then verified base64 output, CDN download, provider 302 rejection and CDN 302 rejection using the actual provider module and mocked outbound responses. No billable generation was made.
+
+Validation: 139 focused unit tests passed; typecheck and Cloudflare build passed. Guest failure/retry E2E passed. The guest download test timed out once waiting for an enabled button during concurrent build; isolated rerun passed (6.1 s), without code changes. Production version `b3ec26cb-e43d-4c2d-9f15-2d27de1d963b` deployed; homepage/config reachable. Live generation still needs a user retry.

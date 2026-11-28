@@ -4,10 +4,12 @@ import { ArrowUpRight, Check, ShieldCheck } from "lucide-react";
 import { Button } from "@libs/react-shared/ui/button";
 import { useTranslation } from "@/hooks/use-translation";
 import { routeHead } from "@/lib/seo";
-import { toolRoute } from "@/lib/tools";
+import { featureToolRoute, toolRoute } from "@/lib/tools";
+import { localizedPath } from "@/lib/i18n-path";
 import { Section, SectionHeading } from "@/components/page-section";
-import { formatPrice, getCreditPacks } from "@/lib/public-offer";
+import { formatPrice, getCreditPacks, CREDITS_PER_EDIT } from "@/lib/public-offer";
 import { ExamplePlayground } from "@/components/home/example-playground";
+import { CreditPackPurchase } from "@/components/credit-pack-purchase";
 import { BODY_EDIT_MODES, type BodyEditMode } from "../../../../../../config/body-editor";
 
 /** Photo-led overview. Copy, meaningful image alt and keyword links remain SSR-visible. */
@@ -28,7 +30,7 @@ function HomePage() {
 
   return (
     <div className="bg-background">
-      <ExamplePlayground selectedMode={editMode} onModeChange={setEditMode} pending={editingPending} onPendingChange={setEditingPending} />
+      <ExamplePlayground introduction={home.hero.seoIntro} selectedMode={editMode} onModeChange={setEditMode} pending={editingPending} onPendingChange={setEditingPending} />
 
       <Section
         id="features"
@@ -41,6 +43,7 @@ function HomePage() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {BODY_EDIT_MODES.map((value) => {
             const label = home.upload.modes[value];
+            const guideRoute = featureToolRoute(value);
             return (
               <article
                 key={value}
@@ -66,6 +69,14 @@ function HomePage() {
                     {home.modeGuide.cta.replace("{mode}", label)}
                     <ArrowUpRight className="size-4" aria-hidden="true" />
                   </a>
+                  {guideRoute && (
+                    <a
+                      href={localizedPath(guideRoute.replace('/{-$lang}', ''), langParam)}
+                      className="mt-2 text-sm text-primary underline underline-offset-4"
+                    >
+                      {home.modeGuide.guideLinks[value]}
+                    </a>
+                  )}
                 </div>
               </article>
             );
@@ -121,7 +132,7 @@ function HomePage() {
             <p className="mt-3 text-sm text-muted-foreground">
               {copy.preparation.linkBefore}
               <Link
-                to="/{-$lang}/body-editor"
+                to="/{-$lang}"
                 params={{ lang: langParam }}
                 className="font-semibold text-primary underline underline-offset-4"
               >
@@ -181,6 +192,9 @@ function HomePage() {
                   <Check className="size-4" aria-hidden="true" />
                   {home.pricing.neverExpire}
                 </p>
+                <p className="mt-2 text-sm text-muted-foreground">{t.payment.checkout.edits.replace('{edits}', String(pack.credits! / CREDITS_PER_EDIT!))}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{home.editing.packTerms}</p>
+                {pack.planId && <CreditPackPurchase planId={pack.planId} />}
               </div>
             ))}
           </div>

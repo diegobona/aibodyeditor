@@ -16,6 +16,8 @@ The outline is a geometric target guide. Shared configuration supplies the relat
 
 Person segmentation describes the visible outer silhouette, including clothing; it does not reveal anatomy hidden by clothes or identify internal breast boundaries. Occlusion, loose clothing and difficult poses can reduce recognition quality. Manual outline alignment helps position a guide; it is not an additional provider edit-region parameter. Recognition failure leaves the normal photo-generation flow available.
 
+The preview shows a small preparing status while its model loads and analyzes the photo. Recognition and runtime failures display a localized explanation and a Retry outline button instead of silently removing the feature. Retry analyzes the same photo in a fresh local worker, preserving the current editing settings; changing photos cancels that attempt. Neither the status nor retry blocks ordinary generation or submits the photo to the edit provider.
+
 ## Runtime and privacy
 
 Vision code is loaded only after a photo is selected and runs outside the main UI thread. Model/runtime downloads are static assets; user photo pixels are sent only to the local worker until the user explicitly starts generation. Initial model loading and analysis can take time, while subsequent slider movements only update local geometry. No model or worker is required for server rendering.

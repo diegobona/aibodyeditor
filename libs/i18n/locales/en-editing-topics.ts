@@ -2,9 +2,17 @@
 export const enEditingTopics = {
   muscleGenerator: {
     keyword: 'AI muscle generator',
-    metadata: { title: 'AI Muscle Generator | Athletic Photo Edits & Real Examples', description: 'Try the AI muscle generator on a clothed portrait. Explore real athletic-build and shoulder edits, adjust intensity and generate your own photo result.' },
+    metadata: { title: 'AI Muscle Generator – Add Muscle to Your Photo Free Online', description: 'Try the AI muscle generator free online with no sign up for your first edit. Add shoulder, arm or chest definition to a clothed photo, then download.' },
     breadcrumb: 'AI Muscle Generator',
-    hero: { title: 'AI Muscle Generator', subtitle: 'Explore a more athletic appearance, broader shoulders or a focused upper-body edit in your photo.', note: 'Clothed adult photos · Adjustable intensity · One free guest edit' },
+    hero: { title: 'AI Muscle Generator', subtitle: 'Use the AI muscle generator to add the appearance of broader shoulders, fuller arms or a more defined chest to a clothed portrait. Your first guest edit is free, with no sign up and no app to install. Upload a photo, describe the muscle areas you want to adjust and choose an intensity that suits your goal. Generate the edit, compare it with your original and download the result directly. This changes your photo, not your physical body.', note: 'Clothed adult photos · Adjustable intensity · One free guest edit' },
+    beforeAfter: {
+      title: 'AI muscle generator before and after',
+      beforeLabel: 'Before: original portrait',
+      afterLabel: 'After: AI muscle edit',
+      beforeAlt: 'Before AI muscle generator edit: adult man in a green T-shirt and gray shorts standing on a running track',
+      afterAlt: 'After AI muscle generator edit: the same man with broader shoulders, fuller arms and chest under his green T-shirt',
+      caption: 'An actual Muscle-mode result at intensity 90/100, shown beside its sample original. Compare the shoulder width, sleeves and chest silhouette while checking the face, clothing and track lines. This is one example, not a guaranteed result for every photo.'
+    },
     examples: { title: 'Real muscle and shoulder edits', description: 'Compare original photos with muscle and shoulder edits from this editor. Try an athletic build or a more specific request; results vary by photo.' },
     what: {
       title: 'Choose the athletic edit you want',
@@ -18,12 +26,11 @@ export const enEditingTopics = {
       sibling: { key: 'waistSlimmer', before: 'If you only want the waist to change, use the ', after: ' with its focused instructions instead.' }
     },
     howTo: {
-      title: 'How to use the AI muscle generator',
+      title: 'How it works: AI muscle generator in 3 steps',
       steps: [
         { title: 'Upload a clear portrait', description: 'Choose a JPG, PNG or WebP up to 10 MB. Keep the shoulders and intended edit area visible. Uploading selects a local preview; it does not start generation.' },
-        { title: 'Set Muscle intensity', description: 'Muscle starts at 60/100. Adjust it or select a muscle example to load its saved strength. Lower it for a lighter request or increase it for a stronger direction. The number is not a percentage of muscle gain.' },
-        { title: 'Specify a focused change', description: 'Open Extra instructions when you want broader shoulders only, or a shoulder-and-waist combination. Trying a case fills its exact settings and instructions, which you can then edit.' },
-        { title: 'Generate and review', description: 'Select Edit Photo to create a new result. Compare the clothing, face and surroundings with the original before downloading. A later generation uses your current settings.' }
+        { title: 'Choose the muscle areas', description: 'Muscle mode is already selected. Use Extra instructions to name shoulders, upper arms or chest and explain what should stay unchanged. Adjust intensity from 1 to 100; start lower for a subtle request. For example: broaden my shoulders while keeping my waist and arms unchanged.' },
+        { title: 'Generate and download', description: 'Select Edit Photo, then compare the result with the original. Check the face, clothing and background before downloading directly to your device. Your first guest edit needs no account; further generations require an account and credits.' }
       ]
     },
     tips: {
@@ -35,10 +42,10 @@ export const enEditingTopics = {
       ]
     },
     faq: { title: 'AI muscle generator questions', items: [
-      { question: 'Can I make only my shoulders broader?', answer: 'Yes. Try the shoulders-only case to load Muscle at 80/100 and its exact extra instructions. You can replace the sample with your own photo while keeping those settings, or write a different focused request.' },
-      { question: 'Will the picture change live when I move the slider?', answer: 'The slider changes the requested strength. An available outline is only a local guide. Select Edit Photo to generate a new image; the saved example is removed when its settings change.' },
-      { question: 'Does the tool remove clothing or require a shirtless photo?', answer: 'Use a clothed adult portrait. The edit asks to preserve the existing outfit and coverage. A T-shirt, polo or other outfit with visible shoulder and arm edges can provide a useful starting point.' },
-      { question: 'Can I try it free and continue editing later?', answer: 'One successful guest edit is free. Signing in grants 10 welcome credits once; a new generation or a continued edit uses 10 credits. Loading a result for continued editing does not itself charge credits.' }
+      { question: 'Is the AI muscle generator free? Do I need to sign up?', answer: 'Your first successful guest edit is free, with one free edit per browser and no sign up required. Use it online without installing an app, then download the generated photo directly. Further generations require an account and credits.' },
+      { question: 'How much muscle can I add to my photo?', answer: 'The intensity slider runs from 1 to 100 and controls the strength of your request, not a percentage of muscle gain or a body measurement. Use Extra instructions to focus on shoulders, upper arms or chest. Stronger settings may look less natural; generate a result to see the change and compare it with your original.' },
+      { question: 'Which body types and photos can I use?', answer: 'You can try clothed adult portraits with slim, athletic or fuller builds; there is no body-size selector or guaranteed outcome for a particular build. Choose a clear photo with visible shoulders and arms, preferably facing forward or slightly sideways. Bulky clothing, crossed arms and cropped body areas can make edits harder to control. The editor preserves clothing and is not intended for minors or nude photos.' },
+      { question: 'Are my uploaded photos and generated images saved?', answer: 'Selecting a photo creates a local preview. When you generate, the original is sent to Rabbit API for processing; our site does not persistently store the original upload. Generated images are stored privately with a limited retention period, and clearing the editor does not delete that saved result. Signed-in users can delete saved results in My works; guest access depends on the original browser cookie. Provider retention follows its own policies. See the Privacy Policy and Image deletion page for details.' }
     ] },
     related: { description: 'Athletic silhouettes, broader shoulders and focused Muscle-mode requests.' }
   },

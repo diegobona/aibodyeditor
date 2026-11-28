@@ -11,12 +11,13 @@ import { REAL_RESULT_CASES, REAL_RESULT_IMAGES, type EditorPhotoSource, type Edi
 
 type ExampleKey = (typeof REAL_RESULT_CASES)[number]["key"];
 
-export function ExamplePlayground({ selectedMode, onModeChange, pending, onPendingChange, title, breadcrumb, caseKeys, galleryTitle, galleryDescription, defaultIntensity }: {
+export function ExamplePlayground({ selectedMode, onModeChange, pending, onPendingChange, title, introduction, breadcrumb, caseKeys, galleryTitle, galleryDescription, defaultIntensity }: {
   selectedMode: BodyEditMode;
   onModeChange: (mode: BodyEditMode) => void;
   pending: boolean;
   onPendingChange: (pending: boolean) => void;
   title?: string;
+  introduction?: string;
   breadcrumb?: ReactNode;
   caseKeys?: readonly ExampleKey[];
   galleryTitle?: string;
@@ -72,6 +73,7 @@ export function ExamplePlayground({ selectedMode, onModeChange, pending, onPendi
       <div id="try" className="mx-auto w-full max-w-[1600px] scroll-mt-16 px-3 sm:px-6">
         <div className={breadcrumb ? 'flex flex-wrap items-center justify-between gap-x-4' : 'contents'}>
           <h1 className="mb-2 font-sans text-xl font-semibold tracking-tight text-foreground sm:text-2xl">{title ?? t.home.hero.title}</h1>
+          {introduction && <p className={cn("mb-2 text-sm leading-relaxed text-muted-foreground", breadcrumb && "order-last w-full")}>{introduction}</p>}
           {breadcrumb}
         </div>
         <section id="samples" aria-labelledby="sample-heading" className="mb-2 min-w-0">

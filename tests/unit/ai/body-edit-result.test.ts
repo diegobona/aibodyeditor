@@ -49,7 +49,7 @@ describe('private materialization of provider image results', () => {
     const fetchMock = vi.fn<typeof fetch>(async (url, init) => {
       expect(String(url)).toBe(CDN_URL);
       expect(init?.method).toBe('GET');
-      expect(init?.redirect).toBe('error');
+      expect(init?.redirect).toBe('manual');
       expect(init?.credentials).toBe('omit');
       const headers = new Headers(init?.headers);
       expect(headers.has('Authorization')).toBe(false);
@@ -73,7 +73,7 @@ describe('private materialization of provider image results', () => {
     const fetchMock = vi.fn<typeof fetch>(async () => imageResponse());
     const output = await materializeBodyImageResult(result(url), { fetch: fetchMock });
     expect(output.outputFormat).toBe('png');
-    expect(fetchMock).toHaveBeenCalledWith(url, expect.objectContaining({ redirect: 'error', credentials: 'omit' }));
+    expect(fetchMock).toHaveBeenCalledWith(url, expect.objectContaining({ redirect: 'manual', credentials: 'omit' }));
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
@@ -135,7 +135,7 @@ describe('private materialization of provider image results', () => {
     }));
     await expectSafeError(materializeBodyImageResult(result(), { fetch: fetchMock }), 'INVALID_RESPONSE');
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock.mock.calls[0][1]?.redirect).toBe('error');
+    expect(fetchMock.mock.calls[0][1]?.redirect).toBe('manual');
   });
 
   test('rejects a result that a custom fetch already followed through a redirect', async () => {

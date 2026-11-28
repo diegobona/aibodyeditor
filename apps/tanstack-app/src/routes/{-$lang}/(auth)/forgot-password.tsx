@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 import { routeHead } from '@/lib/seo'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -24,6 +24,9 @@ import { config } from '@config'
 import { PolicyNotice } from '@/components/legal-page'
 
 export const Route = createFileRoute('/{-$lang}/(auth)/forgot-password')({
+  beforeLoad: ({ params }) => {
+    if (!config.auth.passwordResetEnabled) throw redirect({ to: '/{-$lang}/signin', params: { lang: params.lang } })
+  },
   head: routeHead('forgotPassword'),
   component: ForgotPasswordPage,
 })

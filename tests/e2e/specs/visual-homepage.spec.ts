@@ -201,7 +201,7 @@ test.describe('Editor workbench and explicit example selection', () => {
       for (const alt of card.alts) expect(alt!.length).toBeGreaterThan(70);
       expect(card.slider).toBe('Compare the original sample and actual editor result');
     }
-    expect(rendered.links).toEqual(expect.arrayContaining(['/body-editor', '/skinny-filter', '/breast-expansion']));
+    expect(rendered.links).toEqual(expect.arrayContaining(['/', '/skinny-filter', '/breast-expansion']));
     for (const item of rendered.examples) {
       expect(item.selected).toBe('false'); expect(item.src).toBe(source(item.key!)); expect(item.alt!.length).toBeGreaterThan(70);
     }

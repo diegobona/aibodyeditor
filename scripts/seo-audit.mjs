@@ -21,7 +21,6 @@ const SITE = 'https://aibodyeditor.net'
 /** Core keyword per content page: the only valid anchor text for links to it. */
 const KEYWORDS = {
   '/': 'ai body editor',
-  '/body-editor': 'body editor',
   '/skinny-filter': 'skinny filter',
   '/breast-expansion': 'ai breast expansion',
   '/ai-muscle-generator': 'ai muscle generator',
@@ -29,14 +28,19 @@ const KEYWORDS = {
   '/waist-slimmer': 'waist slimmer',
 }
 
+// Retained navigation labels and explicit keyword anchors requested for cards.
+function validAnchor(path, anchor) {
+  const aliases = { '/': ['ai body editor', 'body editor'], '/breast-expansion': ['ai breast expansion', 'breast expansion'] }
+  return (aliases[path] ?? [KEYWORDS[path]]).includes(anchor.toLowerCase())
+}
+
 /** Required in-body links: page -> paths it must link to from <main>. */
 const REQUIRED_LINKS = {
-  '/': ['/body-editor', '/skinny-filter', '/breast-expansion', '/ai-muscle-generator', '/leg-lengthener', '/waist-slimmer'],
-  '/body-editor': ['/', '/skinny-filter', '/breast-expansion'],
-  '/skinny-filter': ['/', '/body-editor'],
-  '/breast-expansion': ['/', '/body-editor'],
+  '/': ['/skinny-filter', '/breast-expansion', '/ai-muscle-generator', '/leg-lengthener', '/waist-slimmer'],
+  '/skinny-filter': ['/'],
+  '/breast-expansion': ['/'],
   '/ai-muscle-generator': ['/', '/waist-slimmer'],
-  '/leg-lengthener': ['/', '/body-editor'],
+  '/leg-lengthener': ['/'],
   '/waist-slimmer': ['/', '/skinny-filter'],
 }
 
@@ -44,8 +48,9 @@ const NOINDEX_PAGES = ['/dashboard', '/admin', '/signin', '/signup', '/forgot-pa
 const NOT_FOUND_PROBES = ['/this-page-does-not-exist', '/virtual-try-on', '/zh-CN', '/de/body-editor', '/body-editor/extra']
 const REDIRECT_PROBES = [
   ['/en', '/'],
-  ['/en/body-editor', '/body-editor'],
-  ['/body-editor/', '/body-editor'],
+  ['/body-editor', '/'],
+  ['/en/body-editor', '/'],
+  ['/body-editor/', '/'],
   ['/skinny-filter/?utm_source=x', '/skinny-filter?utm_source=x'],
 ]
 
@@ -134,7 +139,7 @@ for (const path of sitemapPaths) {
 
   for (const link of a.contentLinks) {
     const target = link.href.split('?')[0]
-    if (link.anchor.toLowerCase() !== KEYWORDS[target]) issue(path, `link to ${target} uses anchor "${link.anchor}" (expected "${KEYWORDS[target]}")`)
+    if (!validAnchor(target, link.anchor)) issue(path, `link to ${target} uses anchor "${link.anchor}" (expected "${KEYWORDS[target]}")`)
   }
   for (const required of REQUIRED_LINKS[path] ?? []) {
     if (!a.contentLinks.some((l) => l.href === required)) issue(path, `no in-body link to ${required}`)
@@ -155,7 +160,7 @@ for (const path of sitemapPaths) {
       // Non-editor pages legitimately send their edit CTA back to the homepage.
       if (!(KEYWORDS[path] === undefined && link.href === '/#try')) issue(path, `header has cross-page hash link ${link.href} "${link.anchor}"`)
     }
-    else if (link.anchor.toLowerCase() !== KEYWORDS[target]) issue(path, `header link to ${target} uses anchor "${link.anchor}"`)
+    else if (!validAnchor(target, link.anchor)) issue(path, `header link to ${target} uses anchor "${link.anchor}"`)
   }
 }
 
@@ -177,10 +182,12 @@ for (const path of NOINDEX_PAGES) {
   const a = analyze(path, res.body)
   const metaNoindex = a.robots.some((r) => r.includes('noindex'))
   const headerNoindex = (res.headers.get('x-robots-tag') || '').includes('noindex')
+  const redirect = [301, 302, 303, 307, 308].includes(res.status) && Boolean(res.headers.get('location'))
   const inSitemap = sitemapPaths.includes(path)
   const robotsDisallow = new RegExp(`^Disallow: ${path}$`, 'm').test(robotsTxt)
-  noindexRows.push({ path, status: res.status, metaNoindex, headerNoindex, inSitemap, robotsDisallow })
-  if (!metaNoindex) issue(path, 'missing <meta name="robots" content="noindex">')
+  noindexRows.push({ path, status: res.status, metaNoindex, headerNoindex, redirect, inSitemap, robotsDisallow })
+  // Redirect responses have no document in which to put an HTML robots meta.
+  if (!redirect && !metaNoindex) issue(path, 'missing <meta name="robots" content="noindex">')
   if (!headerNoindex) issue(path, 'missing X-Robots-Tag: noindex header')
   if (inSitemap) issue(path, 'noindex page is in the sitemap')
 }
@@ -235,7 +242,7 @@ for (const p of pages) {
   lines.push(`- \`${p.path}\`：${others.length ? others.join('，') : '无'}`)
 }
 lines.push('', '## 2. noindex 页面', '', '| 路径 | 状态 | meta noindex | X-Robots-Tag | 不在 sitemap | robots.txt Disallow |', '|---|---|---|---|---|---|')
-for (const r of noindexRows) lines.push(`| \`${r.path}\` | ${r.status} | ${yes(r.metaNoindex)} | ${yes(r.headerNoindex)} | ${yes(!r.inSitemap)} | ${r.robotsDisallow ? '✅' : '—'} |`)
+for (const r of noindexRows) lines.push(`| \`${r.path}\` | ${r.status} | ${r.redirect ? '—（重定向）' : yes(r.metaNoindex)} | ${yes(r.headerNoindex)} | ${yes(!r.inSitemap)} | ${r.robotsDisallow ? '✅' : '—'} |`)
 lines.push('', '## 3. 404', '', '| 路径 | 状态码 | 仅 noindex | 无 canonical | 唯一 title |', '|---|---|---|---|---|')
 for (const r of notFoundRows) lines.push(`| \`${r.path}\` | ${r.status} | ${yes(r.noindex)} | ${yes(!r.canonical)} | ${yes(r.titles === 1)} |`)
 lines.push('', '## 4. 301 规范化', '', '| 请求 | 状态 | Location |', '|---|---|---|')

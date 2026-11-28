@@ -179,8 +179,8 @@ test.describe('Live local body contour preview', () => {
     const posts = await openEditor(page);
     await selectPhoto(page, 'old.png');
     await expect(editor(page).getByRole('img', { name: 'Preview of the photo you selected', exact: true })).toBeVisible();
-    await expect(page.locator('[data-body-contour-preview] [role="status"]')).toHaveCount(0);
-    await expect(page.locator('[data-body-contour-preview] .animate-spin')).toHaveCount(0);
+    await expect(page.locator('[data-contour-status]').getByRole('status')).toHaveText('Preparing outline…');
+    await expect(page.locator('[data-contour-status] .animate-spin')).toBeVisible();
     await selectPhoto(page, 'new.png');
     await expect(page.locator('[data-contour-overlay]')).toHaveAttribute('viewBox', '0 0 200 160');
     await page.waitForTimeout(1400);
@@ -189,17 +189,65 @@ test.describe('Live local body contour preview', () => {
   });
 
   for (const [code, copy] of [
-    ['NO_PERSON', 'No clear body outline found. Try a clearer photo, or continue to generate.'],
-    ['UNAVAILABLE', 'Outline preview is unavailable. You can still generate your edit.'],
+    ['NO_PERSON', 'No clear body outline found. Try a clearer photo, or continue to edit.'],
+    ['UNAVAILABLE', 'Outline preview could not load. Retry, or continue to edit.'],
   ]) {
-    test(`${code} silently keeps photo and exhausted-guest sign-in available`, async ({ page }) => {
-      await mockAnalysis(page, `self.onmessage=()=>self.postMessage({type:'error',code:'${code}'});`);
+    test(`${code} explains the missing outline and retry restores it without replacing the photo or settings`, async ({ page }) => {
+      let attempts = 0, workers = 0, pickers = 0;
+      let releaseRetry: (() => void) | undefined;
+      const errors: string[] = [];
+      page.on('worker', () => workers++);
+      page.on('filechooser', () => pickers++);
+      page.on('pageerror', error => errors.push(error.message));
+      await page.route('**/body-preview/worker.js', async route => {
+        attempts++;
+        if (attempts === 1) return route.fulfill({ contentType: 'application/javascript', body: `self.onmessage=()=>self.postMessage({type:'error',code:'${code}'});` });
+        await new Promise<void>(resolve => { releaseRetry = resolve; });
+        return route.fulfill({ contentType: 'application/javascript', body: `self.onmessage=()=>self.postMessage({type:'result',analysis:${JSON.stringify(fixture)}});` });
+      });
       const posts = await openEditor(page);
+      await editor(page).getByText('Muscle', { exact: true }).click();
+      const slider = editor(page).getByRole('slider', { name: 'Intensity', exact: true });
+      await slider.fill('37');
       await selectPhoto(page);
-      await expect(editor(page).getByText(copy, { exact: true })).toHaveCount(0);
-      await expect(page.locator('[data-body-contour-preview] [role="status"]')).toHaveCount(0);
+      const preview = page.locator('[data-body-contour-preview]');
+      const status = preview.locator('[data-contour-status]').getByRole('status');
+      await expect(status).toHaveText(copy);
+      await expect(preview.locator('.animate-spin')).toHaveCount(0);
       await expect(target(page)).toHaveCount(0);
-      await expect(editor(page).getByRole('img', { name: 'Preview of the photo you selected', exact: true })).toBeVisible();
+      const photo = preview.getByRole('img', { name: 'Preview of the photo you selected', exact: true });
+      await expect(photo).toBeVisible();
+      const source = await photo.getAttribute('src');
+      const retry = preview.getByRole('button', { name: 'Retry outline', exact: true });
+      await expect(retry).toBeEnabled();
+      await expect(editor(page).getByRole('button', { name: 'Sign in for a free edit', exact: true })).toBeEnabled();
+      expect(workers).toBe(1);
+      expect(posts()).toBe(0);
+
+      await retry.click();
+      await expect(status).toHaveText('Preparing outline…');
+      await expect(preview.locator('.animate-spin')).toBeVisible();
+      await expect(retry).toHaveCount(0);
+      await expect.poll(() => attempts).toBe(2);
+      releaseRetry!();
+      await expect(target(page)).toBeVisible();
+      await expect(preview.locator('[data-contour-status]')).toHaveCount(0);
+      await expect(photo).toHaveAttribute('src', source!);
+      await expect(editor(page).getByRole('radio', { name: 'Muscle', exact: true })).toBeChecked();
+      await expect(slider).toHaveValue('37');
+      const original = await page.locator('[data-contour-original]').getAttribute('d');
+      const initial = await target(page).getAttribute('d');
+      await slider.fill('90');
+      await expect(target(page)).not.toHaveAttribute('d', initial!);
+      const muscle = await target(page).getAttribute('d');
+      await editor(page).getByText('Slim', { exact: true }).click();
+      await expect(target(page)).not.toHaveAttribute('d', muscle!);
+      await expect(page.locator('[data-contour-original]')).toHaveAttribute('d', original!);
+      await expect(photo).toHaveAttribute('src', source!);
+      expect(attempts).toBe(2);
+      expect(workers).toBe(2);
+      expect(pickers).toBe(0);
+      expect(errors).toEqual([]);
       await editor(page).getByRole('button', { name: 'Sign in for a free edit', exact: true }).click();
       await expect(page.getByRole('dialog')).toBeVisible();
       expect(posts()).toBe(0);
@@ -212,7 +260,8 @@ test.describe('Live local body contour preview', () => {
     await selectPhoto(page);
     const preview = page.locator('[data-body-contour-preview]');
     await expect(preview.getByRole('img', { name: 'Preview of the photo you selected', exact: true })).toBeVisible();
-    await expect(preview.locator('[role="status"], .animate-spin')).toHaveCount(0);
+    await expect(preview.locator('[data-contour-status]').getByRole('status')).toHaveText('Preparing outline…');
+    await expect(preview.locator('.animate-spin')).toBeVisible();
     await expect(preview.getByRole('button')).toHaveCount(0);
     await expect(target(page)).toHaveCount(0);
     await editor(page).getByText('Muscle', { exact: true }).click();

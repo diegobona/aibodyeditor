@@ -1,5 +1,16 @@
 # Cloudflare Workers 部署指南（TanStack Start）
 
+## 本项目当前生产环境（2026-10-18）
+
+- 正式站点：`https://aibodyeditor.net`；Worker：`aibodyeditor`，已绑定本项目专用 Hyperdrive 和 R2，正式结果存储桶保持私有。
+- 域名的 HTTP、www 访问在 Cloudflare 跳转到 HTTPS 主域名，保留路径与查询参数。每小时运行过期结果清理。
+- 首版仅开放邮箱密码注册和登录。`config/auth.ts` 中的 `socialLoginEnabled`、`passwordResetEnabled` 暂为关闭；配置正式第三方登录和邮件服务后再开启。
+- 后续更新在仓库根目录运行 `corepack pnpm typecheck`、`corepack pnpm build`，然后到 `apps/tanstack-app` 运行 `corepack pnpm exec wrangler deploy`。现有生产密钥会保留，不要上传完整本地 `.env` 或提交任何密钥文件。
+- 首次上线已迁移本地现有的 17 张有效作品图片。今后的线上生成直接写入私有 R2。
+- PostHog 使用现有 US 项目 `666244`，按 Host `aibodyeditor.net` 查看访问量、时长、地区及 AI/搜索/社交来源。保留已知机器人过滤，排除自动测试和预览域名；内部浏览器打开 `https://aibodyeditor.net/?analytics=off` 可持续排除，`?analytics=on` 恢复。公开上报配置在根目录 `.env.production`，修改后需重建部署。关闭录屏及自动点击采集，隐私页已同步更新。配置及验证见 `docs/implementation/posthog-analytics.md`。
+
+以下为通用配置说明；本项目上面的生产配置已经完成。
+
 本指南介绍如何将 TinyShip 的 TanStack Start 应用部署到 Cloudflare Workers。
 
 > **适用范围**：仅适用于 `apps/tanstack-app`（TanStack Start）。Next.js 和 Nuxt.js 建议部署到 Node.js 环境，或使用 Vercel / Netlify。

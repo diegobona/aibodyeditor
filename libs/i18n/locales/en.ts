@@ -2,6 +2,11 @@ import type { Locale } from './types'
 import { enEditingTopics } from './en-editing-topics'
 
 export const en: Locale = {
+  analytics: {
+    excluded: "This browser is excluded from site analytics.",
+    enabled: "Anonymous site analytics is enabled for this browser.",
+    storageUnavailable: "Browser storage is unavailable. This choice applies until the page reloads.",
+  },
   imageDetails: { label: "Image specifications", format: "{width} × {height} px · {format} · {size}", downloadOriginal: "Download the original generated file" },
   legal: {
     acceptTerms: "By continuing, you agree to the", acknowledgePrivacy: "and acknowledge the",
@@ -12,6 +17,9 @@ export const en: Locale = {
       title: "Privacy Policy", metadata: { title: "Privacy Policy | AI Body Editor", description: "How AI Body Editor processes uploads, uses service providers, stores generated images and handles privacy requests." },
       intro: "This notice describes how {operator}, the operator of aibodyeditor.net, handles information when you use this website and its photo editor.",
       sections: [
+        { title: "PVUV Analytics", paragraphs: ["We use PVUV to count page views and visitors. You can exclude this browser by opening https://aibodyeditor.net/?analytics=off."] },
+        { title: "Visit and referral analytics", paragraphs: ["We use PostHog for basic visit and referral-source statistics, including visits from AI assistants. Page-view and page-leave events include the page URL, referring website, campaign tags, browser and device information, and timing used to estimate visit duration. PostHog uses anonymous identifiers in browser storage to estimate visitor counts. Its US-hosted service processes analytics requests and uses IP-based information to estimate country, region and city; we do not request GPS location.", "We do not send uploaded photos, filenames, editing instructions, generated image links, account details or guest identifiers to PostHog. Session recordings and automatic click tracking are disabled. We remove unrelated query parameters and URL fragments from page URLs and keep only the origin of referring websites. Known-bot filtering is enabled. Open https://aibodyeditor.net/?analytics=off to exclude this browser from analytics, or https://aibodyeditor.net/?analytics=on to enable it again. The choice is saved in browser storage when available."] },
+        { title: "Plausible Analytics", paragraphs: ["We also use Plausible Analytics, hosted in the EU, to measure page visits, referral sources, approximate location, device types, outbound link clicks, file downloads and form submissions. Plausible does not use cookies or persistent visitor identifiers in browser storage. We do not send photos, editing instructions, form field values, account details or private result links. Unrelated URL query values and fragments are removed, and referring URLs are reduced to their origin. The analytics browser exclusion described above applies to Plausible too."] },
         { title: "Photos and editing instructions", paragraphs: ["Choosing a photo creates a preview in your browser. When you select Edit Photo, the original image, selected mode, intensity and any instructions you entered are sent through our server to the image-processing service. We do not archive the original upload in our image store or in My works.", "We store the generated result and task information such as the account or guest identifier, mode, intensity, timestamps, status and a request fingerprint. The fingerprint helps identify duplicate requests; it is not an archived copy of your photo."] },
         { title: "Account, technical and usage information", paragraphs: ["If you create an account, we process account details such as your email, display name, authentication records and credit transactions to provide sign-in, protect the account and track usage. If you use a supported external sign-in provider, we receive the information that provider supplies for authentication.", "Hosting and security services may process IP addresses, browser information, request times and diagnostic logs. To limit abuse of the guest trial, the application stores a keyed hash derived from the network address and a guest identifier."] },
         { title: "Service providers and international processing", paragraphs: ["We use Cloudflare for hosting and private image storage, Neon/PostgreSQL for account and task records, and email delivery providers for account messages. Photo editing is currently routed through the Rabbit API gateway at api.tu-zi.com and its upstream image-processing providers. These providers receive the data needed to carry out their role.", "Our retention rules describe storage controlled by this website. They do not guarantee the gateway or its upstream providers’ retention or model-training practices. We do not promise zero retention or no training by those providers. Providers may process information in countries other than your own."] },
@@ -193,8 +201,8 @@ export const en: Locale = {
     signin: {
       title: "Sign in to your account",
       welcomeBack: "Welcome back",
-      socialLogin: "Sign in with your favorite social account",
-      continueWith: "Or continue with",
+      socialLogin: "Use Google or your email to sign in",
+      continueWith: "Or continue with email",
       email: "Email",
       emailPlaceholder: "Enter your email",
       password: "Password",
@@ -208,7 +216,7 @@ export const en: Locale = {
       termsOfService: "Terms of Service",
       privacyPolicy: "Privacy Policy",
       socialProviders: {
-        google: "Google",
+        google: "Continue with Google",
         github: "GitHub",
         apple: "Apple",
         wechat: "WeChat",
@@ -237,8 +245,8 @@ export const en: Locale = {
     signup: {
       title: "Sign up for AI Body Editor",
       createAccount: "Create an account",
-      socialSignup: "Sign up with your favorite social account",
-      continueWith: "Or continue with",
+      socialSignup: "Use Google or your email to create an account",
+      continueWith: "Or continue with email",
       name: "Name",
       namePlaceholder: "Enter your name",
       email: "Email",
@@ -1157,6 +1165,21 @@ export const en: Locale = {
     }
   },
   payment: {
+    checkout: {
+      buy: "Buy credits",
+      opening: "Opening secure checkout…",
+      unavailable: "Checkout is temporarily unavailable. Please try again in a moment.",
+      edits: "{edits} photo edits",
+      processingTitle: "Payment processing",
+      processingDescription: "We’re waiting for payment confirmation and your credits. Some payment methods take longer. You can check again here or view your balance in your account.",
+      retry: "Check again",
+      errorTitle: "We couldn’t confirm your payment",
+      errorDescription: "Please check again or review your orders before starting another payment.",
+      failedTitle: "Payment not completed",
+      failedDescription: "This payment failed, expired, or was refunded. Check your orders for details.",
+      viewCredits: "View my credits",
+      confirmed: "Your payment is confirmed and your credits are ready to use.",
+    },
     metadata: {
       success: {
         title: "AI Body Editor - Payment Successful",
@@ -1566,17 +1589,20 @@ export const en: Locale = {
   },
   home: {
     metadata: {
-      title: "AI Body Editor | Reshape & Slim Your Body in Photos",
-      description: "Edit clothed portraits with Slim, Muscle, Proportions or Breast. Choose an intensity, generate an AI photo edit, compare the result and download it."
+      title: "AI Body Editor – Free Online Body Retouch, No Sign Up",
+      imageAlt: "AI Body Editor before and after: a man in a green T-shirt with broader shoulders and fuller arms after a muscle edit",
+      description: "Free AI body editor online — slim your waist, add muscle, change body proportions in one photo. No app, no sign up."
     },
     nav: {
       tryFree: "Edit a photo",
+      pricing: "Pricing",
       tools: "Tools",
       toolsDescription: "Photo editing guides"
     },
     hero: {
       badge: "AI photo editing",
       title: "AI Body Editor",
+      seoIntro: "Edit your photos online with AI Body Editor to slim your waist, add muscle definition or adjust body proportions. Try your first edit free, with no sign up and no app to install. Choose a photo, select your settings and compare the result with the original before downloading it directly to your device.",
       subtitle: "Choose a photo, an editing mode and an intensity. Generate your edit, compare it with the original and download the result.",
       note: "Clothed adult photos only · One free guest edit · Private results"
     },
@@ -1764,9 +1790,9 @@ export const en: Locale = {
       preparation: {
         title: "Choose a clear starting photo",
         description: "Use a clothed adult portrait with even lighting and space around the person.",
-        linkBefore: "For photo selection tips, read the ",
-        linkText: "Body Editor",
-        linkAfter: " guide."
+        linkBefore: "Ready to edit? Open the ",
+        linkText: "AI body editor",
+        linkAfter: " on the homepage."
       },
       privacy: {
         title: "Photo processing and private results",
@@ -1808,6 +1834,10 @@ export const en: Locale = {
       instructionsHint: "Instructions apply when you generate. The outline only reflects the mode and intensity.",
       instructionsCounter: "{count}/{max} characters",
       contourPreview: {
+        loading: "Preparing outline…",
+        noPerson: "No clear body outline found. Try a clearer photo, or continue to edit.",
+        unavailable: "Outline preview could not load. Retry, or continue to edit.",
+        retry: "Retry outline",
         chestUnclear: "Approximate chest area; covered edges cannot be predicted. Use Align to reposition the guide.",
         area: "Chest area",
         original: "Original",
@@ -1860,7 +1890,7 @@ export const en: Locale = {
       creditsTitle: "Get credits to keep editing",
       creditsDescription: "Each new generation uses {credits} credits, including when you continue editing a result.",
       packsUnavailable: "Credit packs aren’t available yet. You can still download your result and keep your photo and settings here.",
-      packTerms: "Credit packs will be one-time purchases. No subscription.",
+      packTerms: "One-time purchase. Credits never expire. No subscription.",
       backToEditor: "Back to editor",
       signinTitle: "Sign in to continue",
       signinDescription: "Sign in or create an account to receive 10 welcome credits once — enough for one more edit, including Continue editing. Your selected photo will stay here.",
@@ -1903,6 +1933,12 @@ export const en: Locale = {
     },
     modeGuide: {
       cta: "Use {mode}",
+      guideLinks: {
+        slim: "waist slimmer",
+        muscle: "AI muscle generator",
+        proportions: "leg lengthener",
+        breast: "breast expansion"
+      },
       descriptions: {
         slim: "Slim the waist, abdomen, upper arms and thighs.",
         muscle: "Add definition to the shoulders, arms and chest.",
@@ -2034,6 +2070,10 @@ export const en: Locale = {
         {
           question: "How do I edit a photo?",
           answer: "Choose a JPG, PNG or WebP photo up to 10 MB, select Slim, Muscle, Proportions or Breast and choose an intensity. Generate your first guest edit free, then compare and download the result."
+        },
+        {
+          question: "Is this AI body editor free? Do I need to sign up?",
+          answer: "Yes, your first guest edit is free, with one free edit per browser and no sign up required. It works online with no app to install, and you can download your photo directly after generation. Further edits require an account and credits."
         },
         {
           question: "Which mode is for a slimmer look?",
@@ -2813,6 +2853,13 @@ export const en: Locale = {
     thailand: "Thailand"
   },
   header: {
+    credits: {
+      balance: "{credits} credits",
+      label: "Credit balance",
+      loading: "Loading credits",
+      retry: "Retry balance",
+      buy: "Buy credits"
+    },
     navigation: {
       ai: "AI Demo",
       premiumFeatures: "Premium Features",

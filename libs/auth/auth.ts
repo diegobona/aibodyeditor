@@ -110,7 +110,7 @@ export const auth = betterAuth({
     enabled: true,
     autoSignIn: true,
     requireEmailVerification: config.auth.requireEmailVerification,
-    sendResetPassword: async ({user, url, token}, request) => {
+    sendResetPassword: config.auth.passwordResetEnabled ? async ({user, url, token}, request) => {
       // 从 referer 中获取语言信息
       const { locale } = getRefererInfo(request);
       
@@ -139,7 +139,7 @@ export const auth = betterAuth({
           message: t.auth.authErrors.EMAIL_SEND_FAILED
         });
       }
-    },
+    } : undefined,
   },
   emailVerification: {
     sendOnSignUp: config.auth.requireEmailVerification,
@@ -190,25 +190,33 @@ export const auth = betterAuth({
     autoSignInAfterVerification: true,
   },
 
-  socialProviders: {
-    google: {
-      clientId: config.auth.socialProviders.google.clientId!,
-      clientSecret: config.auth.socialProviders.google.clientSecret!,
-    },
-    github: {
-      clientId: config.auth.socialProviders.github.clientId!,
-      clientSecret: config.auth.socialProviders.github.clientSecret!,
-      mapProfileToUser(profile) {
-        return {
-          emailVerified: true,
-        }
+  socialProviders: config.auth.socialLoginEnabled ? {
+    ...(config.auth.socialProviders.google.enabled ? {
+      google: {
+        clientId: config.auth.socialProviders.google.clientId!,
+        clientSecret: config.auth.socialProviders.google.clientSecret!,
+        // Keep Better Auth's standard openid/email/profile scopes and Google's
+        // email_verified mapping; no access to Gmail, Drive or Calendar is needed.
       },
-    }
-  },
+    } : {}),
+    ...(config.auth.socialProviders.github.enabled ? {
+      github: {
+        clientId: config.auth.socialProviders.github.clientId!,
+        clientSecret: config.auth.socialProviders.github.clientSecret!,
+        mapProfileToUser() {
+          return {
+            emailVerified: true,
+          }
+        },
+      },
+    } : {}),
+  } : {},
   account: {
     accountLinking: {
       enabled: true,
-      trustedProviders: ["google", "github", "wechat"]
+      // Require the provider to verify the matching email before linking an
+      // existing user, keeping their purchases and credits on the same account.
+      trustedProviders: [],
     }
   },
   plugins: [
@@ -227,10 +235,10 @@ export const auth = betterAuth({
     ] : []),
 
     // 添加微信登录插件
-    wechatPlugin({
+    ...(config.auth.socialLoginEnabled && config.auth.socialProviders.wechat.enabled ? [wechatPlugin({
       appId: config.auth.socialProviders.wechat.appId!,
       appSecret: config.auth.socialProviders.wechat.appSecret!,
-    }),
+    })] : []),
 
     // https://www.better-auth.com/docs/plugins/phone-number
     phoneNumber({

@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type DragEvent } from "react";
 import { ChevronDown, Download, ImageUp, LoaderCircle, PencilLine, RefreshCw, Sparkles, X } from "lucide-react";
 import { authClientReact } from "@libs/auth/authClient";
 import { Button } from "@libs/react-shared/ui/button";
+import { CreditPackOptions } from "@/components/credit-pack-purchase";
 import { Textarea } from "@libs/react-shared/ui/textarea";
 import {
   Dialog,
@@ -621,7 +622,7 @@ export function UploadDropzone({
       <Dialog open={creditsOpen} onOpenChange={setCreditsOpen}>
         <DialogContent>
           <DialogHeader><DialogTitle>{editCopy.creditsTitle}</DialogTitle><DialogDescription>{editCopy.creditsDescription.replace('{credits}', String(cost))}</DialogDescription></DialogHeader>
-          <p className="text-sm text-muted-foreground">{editCopy.packsUnavailable}</p>
+          <CreditPackOptions />
           <p className="text-xs text-muted-foreground">{editCopy.packTerms}</p>
           <Button type="button" onClick={() => setCreditsOpen(false)}>{editCopy.backToEditor}</Button>
         </DialogContent>

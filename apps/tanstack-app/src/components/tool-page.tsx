@@ -5,6 +5,8 @@ import { useTranslation } from '@/hooks/use-translation'
 import { siblingTools, toolRoute, type ToolKey } from '@/lib/tools'
 import { Section, SectionHeading } from '@/components/page-section'
 import { ExamplePlayground } from '@/components/home/example-playground'
+import { DiptychPhoto } from '@libs/react-shared/components/photo-comparison'
+import { REAL_RESULT_IMAGES } from '@/components/home/showcase-data'
 import type { BodyEditMode } from '../../../../config/body-editor'
 import { editingTopic } from '../../../../config/editing-topics'
 
@@ -34,10 +36,12 @@ export function ToolPage({ toolKey }: { toolKey: ToolKey }) {
   const siblings = siblingTools(toolKey)
   const inlineSibling = page.what.sibling as { key: string; before: string; after: string } | undefined
   const inlineSiblingRoute = inlineSibling ? toolRoute(inlineSibling.key) : undefined
+  const muscleExample = toolKey === 'muscleGenerator' ? page.beforeAfter : undefined
 
   return (
     <div className="bg-background">
       <ExamplePlayground key={toolKey} title={page.hero.title} caseKeys={topic?.cases}
+        introduction={muscleExample ? page.hero.subtitle : undefined}
         defaultIntensity={topic?.intensity}
         selectedMode={mode} onModeChange={setMode} pending={pending} onPendingChange={setPending}
         galleryTitle={page.examples?.title} galleryDescription={page.examples?.description}
@@ -55,7 +59,7 @@ export function ToolPage({ toolKey }: { toolKey: ToolKey }) {
             <h2 className="font-display text-4xl font-semibold tracking-tight text-foreground md:text-5xl">
               {page.what.title}
             </h2>
-            <p className="mt-4 text-lg leading-relaxed text-muted-foreground">{page.hero.subtitle}</p>
+            {!muscleExample && <p className="mt-4 text-lg leading-relaxed text-muted-foreground">{page.hero.subtitle}</p>}
             <div className="mt-8 flex flex-col gap-5 text-[17px] leading-relaxed text-muted-foreground">
               {page.what.paragraphs.map((paragraph: string) => (
                 <p key={paragraph.slice(0, 32)}>{paragraph}</p>
@@ -83,7 +87,7 @@ export function ToolPage({ toolKey }: { toolKey: ToolKey }) {
       {/* How to ... */}
       <Section id="how-to" className="bg-card pt-4">
         <SectionHeading title={page.howTo.title} />
-        <ol className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <ol className={`grid grid-cols-1 gap-5 sm:grid-cols-2 ${page.howTo.steps.length === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-4'}`}>
           {page.howTo.steps.map((step: Item, index: number) => (
             <li key={step.title} className="rounded-3xl border border-border p-7">
               <span className="font-display text-4xl font-semibold text-primary" aria-hidden="true">
@@ -95,6 +99,23 @@ export function ToolPage({ toolKey }: { toolKey: ToolKey }) {
           ))}
         </ol>
       </Section>
+
+      {muscleExample && (
+        <Section id="muscle-before-after">
+          <SectionHeading title={muscleExample.title} />
+          <div className="grid max-w-4xl gap-5 sm:grid-cols-2">
+            <figure>
+              <DiptychPhoto src={REAL_RESULT_IMAGES.muscle} side="before" alt={muscleExample.beforeAlt} className="rounded-3xl" />
+              <figcaption className="mt-3 text-sm font-semibold">{muscleExample.beforeLabel}</figcaption>
+            </figure>
+            <figure>
+              <DiptychPhoto src={REAL_RESULT_IMAGES.muscle} side="after" alt={muscleExample.afterAlt} className="rounded-3xl" />
+              <figcaption className="mt-3 text-sm font-semibold">{muscleExample.afterLabel}</figcaption>
+            </figure>
+          </div>
+          <p className="mt-5 max-w-4xl text-sm leading-relaxed text-muted-foreground">{muscleExample.caption}</p>
+        </Section>
+      )}
 
       {/* [keyword] Tips */}
       <Section id="tips">

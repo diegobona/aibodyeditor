@@ -414,7 +414,8 @@ export async function editBodyImage(
         headers: { Authorization: `Bearer ${apiKey}` },
         body: form,
         signal: controller.signal,
-        redirect: "error",
+        // workerd does not support "error"; reject 3xx below without following it.
+        redirect: "manual",
       }),
       controller.signal,
     );
@@ -508,7 +509,8 @@ export async function materializeBodyImageResult(
     const response = await abortable(
       (connection.fetch ?? fetch)(url.toString(), {
         method: "GET",
-        redirect: "error",
+        // Keep signed result URLs on the approved host in both Node and Workers.
+        redirect: "manual",
         credentials: "omit",
         signal: controller.signal,
       }),

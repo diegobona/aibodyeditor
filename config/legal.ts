@@ -2,5 +2,5 @@
 export const legalConfig = {
   operatorName: 'AI Body Editor',
   privacyEmail: 'zw83716@gmail.com',
-  lastUpdated: '2026-10-17',
+  lastUpdated: '2026-10-19',
 } as const;

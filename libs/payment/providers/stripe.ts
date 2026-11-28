@@ -13,26 +13,34 @@ import {
   subscriptionStatus, 
   paymentTypes 
 } from '@libs/database/schema/subscription';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
+import { order, orderStatus } from '@libs/database/schema/order';
 import { user } from '@libs/database/schema/user';
 import { randomUUID } from 'crypto';
 import { utcNow } from '@libs/database/utils/utc';
 import { getPlanById } from '@libs/pricing';
-import { claimOrderPaid, ensureCreditsForOrder, shouldFulfillNewEntitlements } from '../fulfillment';
+import { claimOrderPaid, ensureCreditsForOrder, shouldFulfillNewEntitlements, parseOrderMetadata } from '../fulfillment';
+import { assertStripeOrder, isStripePaid, purchasedCredits } from '../stripe-checkout';
+import { createStripeClient } from '../stripe-client';
 
 export class StripeProvider implements PaymentProvider {
   public stripe: Stripe;
 
   constructor() {
-    this.stripe = new Stripe(config.payment.providers.stripe.secretKey, {
-      apiVersion: '2025-04-30.basil',
-    });
+    this.stripe = createStripeClient();
   }
 
   async createPayment(params: PaymentParams): Promise<PaymentResult> {
     const plan = params.plan || config.payment.plans[params.planId as keyof typeof config.payment.plans] as PaymentPlan;
     if (!plan) {
       throw new Error(`Plan not found: ${params.planId}`);
+    }
+    if (!plan.stripePriceId?.startsWith('price_')) throw new Error('Stripe price is not configured');
+    const price = await this.stripe.prices.retrieve(plan.stripePriceId);
+    if (!price.active || price.unit_amount !== Math.round(plan.amount * 100) ||
+        price.currency.toUpperCase() !== plan.currency.toUpperCase() ||
+        (price.type === 'recurring') !== (plan.duration.type === 'recurring')) {
+      throw new Error('Stripe price does not match the configured offer');
     }
     
     if (plan.duration.type === 'recurring') {
@@ -55,6 +63,7 @@ export class StripeProvider implements PaymentProvider {
         quantity: 1,
       }],
       mode: 'subscription',
+      integration_identifier: 'aibodyeditor-checkout-kmrfqvaz',
       success_url: `${config.app.payment.successUrl}?session_id={CHECKOUT_SESSION_ID}&provider=stripe`,
       cancel_url: config.app.payment.cancelUrl,
       metadata: {
@@ -62,7 +71,7 @@ export class StripeProvider implements PaymentProvider {
         userId: params.userId,
         planId: params.planId
       }
-    });
+    }, { idempotencyKey: `checkout:${params.orderId}` });
 
     return {
       paymentUrl: session.url || '',
@@ -83,6 +92,10 @@ export class StripeProvider implements PaymentProvider {
         quantity: 1,
       }],
       mode: 'payment',
+      adaptive_pricing: { enabled: false },
+      integration_identifier: 'aibodyeditor-checkout-kmrfqvaz',
+      expires_at: Math.floor(Date.now() / 1000) + 2 * 60 * 60,
+      payment_intent_data: { metadata: { orderId: params.orderId, userId: params.userId, planId: params.planId } },
       success_url: `${config.app.payment.successUrl}?session_id={CHECKOUT_SESSION_ID}&provider=stripe`,
       cancel_url: config.app.payment.cancelUrl,
       metadata: {
@@ -90,7 +103,7 @@ export class StripeProvider implements PaymentProvider {
         userId: params.userId,
         planId: params.planId
       }
-    });
+    }, { idempotencyKey: `checkout:${params.orderId}` });
 
     return {
       paymentUrl: session.url || '',
@@ -102,21 +115,37 @@ export class StripeProvider implements PaymentProvider {
   }
 
   async handleWebhook(payload: any, signature: string): Promise<WebhookVerification> {
+    let event: Stripe.Event;
     try {
-      const event = await this.stripe.webhooks.constructEventAsync(
+      event = await this.stripe.webhooks.constructEventAsync(
         payload,
         signature,
         config.payment.providers.stripe.webhookSecret
       );
-      console.log(event, 'event')
+    } catch {
+      return { success: false };
+    }
       switch (event.type) {
-        case 'checkout.session.completed': {
+        case 'checkout.session.completed':
+        case 'checkout.session.async_payment_succeeded': {
           const session = event.data.object as Stripe.Checkout.Session;
+          if (!isStripePaid(session)) return { success: true };
           if (session.mode === 'subscription') {
             return this.handleSubscriptionCreated(session);
           } else {
             return this.handleOneTimePayment(session);
           }
+        }
+
+        case 'checkout.session.async_payment_failed':
+        case 'checkout.session.expired': {
+          const session = event.data.object as Stripe.Checkout.Session;
+          const local = await this.findCheckoutOrder(session);
+          await db.update(order).set({
+            status: event.type === 'checkout.session.expired' ? orderStatus.CANCELED : orderStatus.FAILED,
+            updatedAt: new Date(),
+          }).where(and(eq(order.id, local.id), eq(order.status, orderStatus.PENDING)));
+          return { success: true, orderId: local.id };
         }
 
         case 'customer.subscription.updated': {
@@ -132,14 +161,19 @@ export class StripeProvider implements PaymentProvider {
       }
 
       return { success: true };
-    } catch (err) {
-      console.error('Error verifying webhook:', err);
-      return { success: false };
-    }
+  }
+
+  private async findCheckoutOrder(session: Stripe.Checkout.Session) {
+    if (!session.metadata?.orderId) throw new Error('Missing Stripe order metadata');
+    const local = await db.query.order.findFirst({ where: eq(order.id, session.metadata.orderId) });
+    if (!local) throw new Error('Stripe order not found');
+    assertStripeOrder(session, local);
+    return local;
   }
 
   private async handleSubscriptionCreated(session: Stripe.Checkout.Session): Promise<WebhookVerification> {
     if (!session.subscription || !session.metadata?.orderId) return { success: false };
+    await this.findCheckoutOrder(session);
 
     const subscription = await this.stripe.subscriptions.retrieve(session.subscription as string, {
       expand: ['latest_invoice']
@@ -186,6 +220,7 @@ export class StripeProvider implements PaymentProvider {
 
   private async handleOneTimePayment(session: Stripe.Checkout.Session): Promise<WebhookVerification> {
     if (!session.metadata?.orderId) return { success: false };
+    const local = await this.findCheckoutOrder(session);
 
     const now = utcNow();
     const orderId = session.metadata.orderId;
@@ -193,7 +228,8 @@ export class StripeProvider implements PaymentProvider {
 
     const claim = await claimOrderPaid({
       orderId,
-      metadata: { sessionId: session.id },
+      providerOrderId: session.id,
+      metadata: { sessionId: session.id, paymentIntentId: session.payment_intent },
     });
     if (claim.status === 'not_found') {
       return { success: false };
@@ -202,15 +238,15 @@ export class StripeProvider implements PaymentProvider {
       return { success: true, orderId };
     }
 
-    if (plan.duration.type === 'credits' && plan.credits) {
-      console.log(`Stripe credit pack purchase - Adding ${plan.credits} credits to user ${session.metadata.userId}`);
+    if (plan?.duration.type === 'credits' || parseOrderMetadata(local.metadata).credits !== undefined) {
+      const credits = purchasedCredits(local, plan?.credits);
 
       await ensureCreditsForOrder({
         orderId,
-        userId: session.metadata.userId,
-        credits: plan.credits,
+        userId: local.userId,
+        credits,
         provider: 'stripe',
-        planId: session.metadata.planId,
+        planId: local.planId,
         metadata: { sessionId: session.id },
       });
 
@@ -354,8 +390,7 @@ export class StripeProvider implements PaymentProvider {
         }
         // 如果客户已被删除，继续创建新客户
       } catch (error) {
-        console.error('Error retrieving Stripe customer:', error);
-        // 如果获取失败（比如客户被删除），继续创建新客户
+        if (!(error instanceof Stripe.errors.StripeInvalidRequestError) || error.code !== 'resource_missing') throw error;
       }
     }
 
@@ -367,7 +402,7 @@ export class StripeProvider implements PaymentProvider {
       metadata: {
         userId: userId
       }
-    });
+    }, { idempotencyKey: `customer:${userId}:${userRecord.stripeCustomerId || 'initial'}` });
 
     // 4. 更新用户记录
     await db.update(user)
@@ -404,4 +439,4 @@ export class StripeProvider implements PaymentProvider {
     console.warn('Stripe does not support canceling orders via API. This is a no-op.');
     return false;
   }
-} 
+}
