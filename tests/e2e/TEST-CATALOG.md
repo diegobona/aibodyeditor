@@ -1779,7 +1779,7 @@ _每次测试运行后更新此表。_
 # Homepage SEO copy (2026-11-10)
 
 - Acceptance: `/` returns HTTP 200; raw server HTML contains the exact requested title (at most 60 characters) and description (at most 155 characters).
-- Acceptance: the only H1 remains `AI Body Editor`; its following paragraph contains 40–80 English words including free, online, no sign up and no app.
+- Acceptance (updated 2026-11-28): the only H1 remains `AI Body Editor`; its following paragraph stays under 25 English words, describing waist/muscle/proportion edits and the first free edit without sign-up. Detailed steps remain below the editor.
 - Acceptance: FAQ includes `Is this AI body editor free? Do I need to sign up?`, with a three-sentence answer explaining the free guest edit, no account/app and direct download; FAQPage JSON-LD matches the visible answer.
 - Acceptance: existing editor behavior and styles remain unchanged; the introduction appears only on the homepage.
 - Status: typecheck and Cloudflare production build passed using installed local `tsc --noEmit` and `CF_DEPLOY=1 NODE_OPTIONS=--max-old-space-size=4096 vite build` (pnpm's pre-script dependency check failed with EPERM). Local Wrangler preview returned 200; desktop/mobile screenshots and JavaScript-disabled SSR checked. `home-seo-copy.spec.ts`: 2 passed (2026-11-10); authentication session mocked as signed out because local PostgreSQL is unavailable, database cleanup skipped. Title 53 characters, description 115 characters, intro 53 words. Production still serves old copy; deployment and production source verification pending clarification of pre-existing workspace changes.
@@ -1825,3 +1825,64 @@ _每次测试运行后更新此表。_
 - Editor debit/refund, account refresh, confirmed purchase and returning to the tab update the same per-account state. Switching users clears the previous visible balance; late reads cannot override newer local balances.
 - Existing one-time welcome-credit rules and account balances remain unchanged. Typecheck/build and a small UI inspection only, per the user's request to avoid detailed/payment testing.
 - Released as Worker version `b7ee5a53-ffb3-4c97-9826-22523d476c28`. Typecheck/build passed; a brief Microsoft Edge inspection of the deployed header at 1280/390/320 px confirmed zero balance and the pricing destination using mocked account responses. Screenshots: ignored `test-results/header-credits/`. No payment or generation tests; browser closed afterward.
+
+## Three permanent credit packs — 2026-11-28
+
+- Homepage and editor purchase options show Starter USD 4.99 / 200 credits / 20 edits, Pro USD 9.99 / 1,000 credits / 100 edits, and Ultimate USD 29.99 / 4,000 credits / 400 edits. Pro is the only recommended plan.
+- All three packs are one-time purchases with no credit expiration. Each edit still costs 10 credits. The displayed price, SEO offer and Stripe Price agree.
+- Desktop and mobile show all three choices, with edit counts prominent and the editor purchase dialog scrollable on small screens.
+- New purchases capture the selected amount and credits. Existing orders retain their original purchase snapshots after the price change.
+- User explicitly reserves payment testing for themselves. Verification is limited to typecheck/build, read-only Stripe product/price inspection and public-page display inspection; do not create Checkout sessions or run payment tests.
+- Status: released as Worker version `e9709334-17d4-4390-bf93-0b953308ad1e`. Typecheck and production build passed; Microsoft Edge confirmed all three public cards, prices, edit counts, no-expiry wording and only Pro recommended. All three live Stripe offers validated and the two previous offers archived after deployment. Payment/E2E tests intentionally not run at the user's request; payment acceptance is performed by the user.
+
+## Dedicated public pricing page — 2026-11-28
+
+- `/pricing` returns public SSR content with one h1, three approved permanent packs, Pro recommended, purchase buttons, shared benefits and pricing FAQ. It requires authentication only to purchase.
+- The canonical is `https://aibodyeditor.net/pricing`; metadata and offer/FAQ structured data use the central SEO helper. The URL is included in the sitemap whitelist.
+- Desktop/mobile navigation, header credits, footer and plan CTAs link to `/pricing`. Homepage `#pricing` remains a compact preview linking to the full page.
+- An unauthenticated purchase preserves the selected plan in `/pricing?buy=...` across sign-in, without automatically opening Checkout. Existing payment, balances and Stripe products are unchanged.
+- User retains payment acceptance and requested no detailed tests. Verify with typecheck/build, public SSR/SEO reads and a brief Edge layout inspection; do not initiate Checkout or run payment/E2E suites.
+- Status: released as Worker version `26972da3-352c-4788-acca-d0681c08e860`. Typecheck/build passed; local Cloudflare preview returned 200 with SSR h1, canonical, three accurate Offers and six FAQ entries. Brief Edge inspection confirmed the production page and recommended Pro card. Public sitemap includes `/pricing`. No payment/E2E tests executed per the user's instruction.
+
+## Homepage pricing entry — 2026-11-28
+
+- Homepage `#pricing` has only its heading, a short one-time/never-expire explanation and a localized link to `/pricing`; no duplicate plan cards or purchase controls remain there.
+- The pricing page retains the three approved plans and Pro emphasis. Homepage JSON-LD no longer lists individual offers; pricing-page offers remain unchanged.
+- Status: released as Worker version `e7cd01f3-0fe2-429e-9adc-fdce0bbe0661`. Typecheck/build and diff whitespace checks passed. Brief Microsoft Edge inspection confirmed the homepage layout and followed its pricing link successfully; task tab closed. No payment tests or E2E suite run, per user instruction.
+
+## Short homepage introduction — 2026-11-28
+
+- The H1 introduction is a concise feature summary plus first-free-edit/no-sign-up message; detailed instructions stay below the editor. EN and ZH dictionaries remain aligned. Existing SSR, metadata and editor behavior are preserved.
+- Status: released as Worker version `d9a537d0-1091-48d8-9c1f-1280fda1583f`. Typecheck/build and diff checks passed; Microsoft Edge confirmed the 13-word introduction in the deployed page. Updated the existing `home-seo-copy.spec.ts` word-count and copy expectations only. No E2E, payment or generation tests; task tab closed.
+
+## Homepage copy and upload priority — 2026-11-28
+
+- Homepage places the upload/editor before the sample picker. Without a photo, its primary action selects a local photo instead of prompting for credits; after photo selection, the existing auth/credit/generation rules still apply.
+- Upload text has one action and one file-format/size line; editor labels and placeholder instructions are not duplicated. Four modes, intensity, optional instructions and accessibility labels remain available.
+- Homepage results show images, concise titles and settings, with long recipe instructions in native disclosures. Actual generation prompts and image alt text remain intact.
+- Remove repeated mode cards, result-review cards, preparation/self-link block and closing sales paragraph. Keep three short steps, one pricing entry, five useful FAQs and compact SEO guide links. Visible FAQ and JSON-LD share the same data.
+- Status: released as Worker version `ef5acb79-b0e1-435e-a3b8-2a6ccc00bee1`. Final typecheck/build and diff checks passed. Microsoft Edge confirmed the deployed upload-first layout, active upload CTA, folded gallery instructions and five FAQs; the task tab was closed. Existing related E2E expectations were updated, without executing the suite. No payment or generation calls, as requested by the user.
+
+## Homepage first-screen example visibility — 2026-11-28
+
+- The full sample-picker heading and card height fit below the editor in standard desktop viewports, with upload-first order preserved. Shorten only the homepage desktop workbench and sample top margin.
+- Released as Worker version `f7753d40-b423-41d5-b0e8-b7a1f057a950`. Typecheck/build and diff checks passed. Brief Edge inspection and DOM bounds confirmed `#samples` fully within 1552×874 and 1366×768 viewports, with about 44px to spare. Viewport restored; task tab closed. No payment/generation calls or detailed E2E suite.
+
+## Homepage entry scroll position — 2026-11-28
+
+- Normal no-hash homepage entry and browser-back entry start at the top; in-page user scrolling remains usable and explicit hash links retain their destination. Other routes keep their existing restoration policy.
+- Reproduced the prior issue in Edge (home at 874px → pricing → back restored 874px). Released fix as Worker version `c9066bec-8777-4c6f-9ace-0cbd8dfb4a78`; typecheck/build and diff checks passed. Focused Edge verification showed fresh entry at 0px and return from pricing at 0px after visiting lower content, stable after hydration. Task-created tabs closed; user tabs preserved. No payment/generation calls or detailed E2E run.
+
+## Registration credit copy — 2026-11-28
+
+- Homepage intro and guest hint state the no-signup trial and 10 free signup credits. Homepage/pricing FAQs state the once-per-account condition; signup and welcome notices describe credits without converting them into edit counts. EN/ZH stay aligned and credit-grant behavior is unchanged.
+- Maintain the existing homepage SEO copy expectations. Verify with typecheck/build and a brief public-page display check only; no payment, signup or generation tests, per user instruction.
+- Released Worker version `d5990992-9d93-4dd8-a0fa-76c8351734aa`. Typecheck/build and diff checks passed. Edge confirmed the homepage and pricing FAQ copy, with the homepage at the top and the full sample picker still visible. Task tab closed; E2E suite intentionally not run.
+
+## Explicit example actions — 2026-11-28
+
+- Replace the settings-only switch with separate View example and Use on my photo actions in the sample strip and results gallery, shared by homepage and topic pages.
+- Viewing a saved before/after example must preserve the user's selected photo, settings and result. Applying an effect transfers mode, intensity and instructions without replacing that photo or starting a generation. If no photo is selected, open the photo picker and retain the selected effect when a valid image is chosen.
+- Pending editing disables both actions. Preserve the homepage's compact first-screen layout and initial top position; allow deliberate navigation back to the editor after applying an effect.
+- Verification scope: typecheck/build and a focused Edge UI walkthrough using a local fixture only. Do not invoke payment or AI-generation requests or run the detailed E2E suite, per user instruction.
+- Released Worker version `632a4752-caf6-47f1-b444-4256a727a677`. Final typecheck/build/diff checks passed. Edge confirmed distinct actions, comparison dialog, file-picker opening and recipe retention, unchanged local photo during preview/application, correct mode/intensity/instructions, and full first-screen sample strip visibility. No payment/generation or detailed E2E run; closed task tab. Earlier sample-loading/switch expectations are superseded by this interaction.

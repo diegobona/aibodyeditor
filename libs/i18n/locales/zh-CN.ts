@@ -2,6 +2,25 @@ import type { Locale } from './types'
 import { zhEditingTopics } from './zh-editing-topics'
 
 export const zhCN: Locale = {
+  pricingPage: {
+    metadata: {
+      title: "AI Body Editor 定价 — 一次性照片编辑积分包",
+      description: "比较 AI Body Editor 的 20 次、100 次和 400 次照片编辑套餐。一次性购买，使用全部编辑模式，积分永不过期，无需订阅。",
+    },
+    title: "定价",
+    viewAllPlans: "查看定价",
+    promotionalClaim: "功能更强、价格全网最低！",
+    allModes: "全部四种编辑模式",
+    creditNote: "每次编辑 {creditsPerEdit} 积分 · 通过 Stripe 安全支付",
+    faq: {
+      title: "常见问题",
+      items: [
+        { question: "可以免费试用吗？", answer: "可以。每个浏览器可免注册免费试用一次。注册即送 10 积分，每个账户限领一次。" },
+        { question: "购买前需要登录吗？", answer: "需要。请先登录，购买后积分会存入你的账户。" },
+        { question: "以后还能加购积分吗？", answer: "可以。购买任意套餐，积分都会叠加到现有余额。" },
+      ],
+    },
+  },
   analytics: {
     excluded: "此浏览器已排除在网站访问统计之外。",
     enabled: "此浏览器已启用匿名网站访问统计。",
@@ -1883,7 +1902,7 @@ export const zhCN: Locale = {
     hero: {
       badge: "AI 照片编辑",
       title: "AI Body Editor",
-      seoIntro: "使用 AI Body Editor 在线编辑照片，收窄腰部、增加肌肉线条或调整身体比例。首次编辑免费，无需注册，也无需安装 App。选择照片和编辑设置，生成后与原图比较，即可直接下载到设备。",
+      seoIntro: "瘦腰、增强肌肉线条、调整身材比例。免注册免费试用，注册即送 10 积分。",
       subtitle: "选择照片、编辑模式与强度。生成结果，与原图比较，再下载照片。",
       note: "仅限穿着衣物的成年人照片 · 首次游客编辑免费 · 结果私有存储"
     },
@@ -1891,8 +1910,10 @@ export const zhCN: Locale = {
       title: "试试真实案例",
       selectorLabel: "选择编辑案例",
       chooseLabel: "试试{name}",
-      settingsOnly: "仅应用设置",
-      settingsOnlyPhotoRequired: "请先上传照片，再使用「仅应用设置」。",
+      viewExample: "查看示例",
+      viewExampleLabel: "查看{name}示例",
+      applyEffect: "用于我的照片",
+      applyEffectLabel: "将{name}用于我的照片",
       previousExamples: "向前查看案例",
       nextExamples: "查看更多案例",
       sampleResult: "已保存的案例结果",
@@ -1923,8 +1944,8 @@ export const zhCN: Locale = {
       }
     },
     realResults: {
-      "title": "本编辑器的真实生成结果",
-      "description": "查看四种编辑模式与具体修改要求的实际效果，对比原图与本编辑器的编辑结果。效果因照片而异。",
+      "title": "编辑前后对比",
+      "description": "本编辑器的真实结果，效果因照片而异。",
       "coverage": "{cases} 组案例 · {people} 位样照人物 · {modes} 种编辑模式",
       "before": "原图",
       "after": "实际结果",
@@ -1933,6 +1954,7 @@ export const zhCN: Locale = {
       "tryLabel": "在编辑器中试用{name}",
       "intensity": "强度 {value}/100",
       "requestLabel": "修改说明：",
+      "requestDetails": "查看编辑指令",
       "showMore": "展开另外 4 组案例",
       "showLess": "收起更多案例",
       "naturalSlim": {
@@ -2035,7 +2057,7 @@ export const zhCN: Locale = {
       detailNotice: "AI 编辑也可能改变未要求修改的细节，保存前请检查整张图片。",
       closingTitle: "从一张喜欢的照片开始",
       closingDescription: "选择照片和编辑方向。首次免费生成、比较并下载结果。",
-      pricingNote: "AI 编辑使用积分。游客可免登录免费编辑一次，后续编辑需登录并使用账户积分。",
+      pricingNote: "积分包一次性购买，永不过期。",
       modes: {
         slim: {
           label: "瘦身",
@@ -2082,7 +2104,8 @@ export const zhCN: Locale = {
     },
     upload: {
       inputLabel: "上传照片以编辑",
-      dropTitle: "将照片拖到这里，或点击选择",
+      dropTitle: "点击或拖入照片",
+      choosePhoto: "上传照片",
       dropHint: "JPG、PNG 或 WebP · 最大 10 MB",
       modeLabel: "选择编辑类型",
       modes: {
@@ -2112,7 +2135,7 @@ export const zhCN: Locale = {
       instructionsLabel: "额外身体修改说明",
       instructionsPlaceholder: "例如：只收细腰部，手臂和腿部保持不变。",
       instructionsExample: "例如：让肩膀稍微宽一点。",
-      instructionsHint: "修改说明在生成时生效，轮廓预览仅反映模式和强度。",
+      instructionsHint: "轮廓仅预览模式和强度。",
       instructionsCounter: "{count}/{max} 字符",
       contourPreview: {
         loading: "正在准备轮廓…",
@@ -2166,7 +2189,7 @@ export const zhCN: Locale = {
       balanceNote: "账户余额：{balance} 积分 · 每次编辑 {credits} 积分。",
       balanceError: "暂时无法查询积分余额，请重试。",
       retryBalance: "查询积分余额",
-      welcomeNote: "已赠送 {credits} 积分，可免费编辑一次，也可用于继续编辑。",
+      welcomeNote: "已赠送 {credits} 积分。",
       getCredits: "获取积分",
       creditsTitle: "获取积分，继续编辑",
       creditsDescription: "每次重新生成使用 {credits} 积分，继续编辑已有结果也适用。",
@@ -2174,9 +2197,9 @@ export const zhCN: Locale = {
       packTerms: "一次性购买，积分永不过期，无需订阅。",
       backToEditor: "返回编辑器",
       signinTitle: "登录以继续编辑",
-      signinDescription: "登录或创建账户后可获赠 10 积分，每个账户仅一次。可用于新照片或继续编辑，足够免费编辑一次。登录时会保留你选择的照片。",
-      signinRequired: "登录后再免费编辑一次",
-      trialNote: "可免费完成一次游客编辑。",
+      signinDescription: "登录或注册即可领取 10 积分，每个账户限领一次。登录时会保留你选择的照片。",
+      signinRequired: "登录领取积分",
+      trialNote: "免注册免费试用 · 注册即送 10 积分。",
       costNote: "每次编辑消耗 {credits} 积分。",
       guestUsedNote: "游客免费编辑已使用。登录后可获赠 10 积分，每个账户仅一次。",
       guestRetryNote: "免费编辑机会仍然可用，可在重试限额内再次尝试。",
@@ -2266,19 +2289,19 @@ export const zhCN: Locale = {
       ]
     },
     howItWorks: {
-      title: "从一张照片开始",
+      title: "简单三步",
       steps: [
         {
-          title: "选择照片",
-          description: "选择清晰的、穿着衣物的成年人照片，格式为 JPG、PNG 或 WebP，大小不超过 10 MB。"
+          title: "上传照片",
+          description: "选择一张清晰人像。"
         },
         {
           title: "选择模式",
-          description: "选择瘦身、增肌、比例调整或胸部调整，再用滑杆设置 1–100 的调整强度。"
+          description: "选择效果，调整强度。"
         },
         {
-          title: "生成并比较",
-          description: "点击“编辑照片”。将结果与原图比较，检查细节，再下载图片。"
+          title: "编辑并下载",
+          description: "生成结果，对比后保存。"
         }
       ]
     },
@@ -2337,8 +2360,13 @@ export const zhCN: Locale = {
       },
       packs: {
         starter: "入门",
-        pro: "专业"
+        pro: "专业",
+        ultimate: "旗舰"
       },
+      recommended: "推荐套餐",
+      oneTime: "一次性付款",
+      noSubscription: "无需订阅",
+      perEdit: "每次编辑约 {price}",
       credits: "{credits} 积分",
       neverExpire: "积分永不过期",
       comingSoon: "价格即将公布",
@@ -2349,40 +2377,24 @@ export const zhCN: Locale = {
       title: "常见问题",
       items: [
         {
-          question: "如何编辑照片？",
-          answer: "选择不超过 10 MB 的 JPG、PNG 或 WebP 照片，选择瘦身、增肌、比例调整或胸部调整，再设置强度。首次免登录免费生成编辑结果，即可比较和下载。"
-        },
-        {
           question: "这个 AI 体型编辑器免费吗？需要注册吗？",
-          answer: "是的，每个浏览器可免费体验一次游客编辑，无需注册。直接在线使用，无需安装 App，生成后即可下载照片。继续编辑需要账户和积分。"
-        },
-        {
-          question: "想让轮廓更纤细，该选哪个模式？",
-          answer: "选择瘦身模式来收窄腰部和上臂轮廓。强度滑杆控制期望的调整幅度，实际结果取决于原图。"
-        },
-        {
-          question: "增肌模式用于什么？",
-          answer: "增肌模式用于增强原有衣物下的肩部与手臂线条。选择强度后，检查生成结果中的身体结构和衣物细节是否自然。"
-        },
-        {
-          question: "如何选择适合自然编辑的照片？",
-          answer: "使用清晰、光线均匀、人物周围有空间的人像。可见的衣物缝线和背景线条，有助于之后判断变化是否协调。"
+          answer: "每个浏览器可免注册免费试用一次。注册即送 10 积分，每个账户限领一次。"
         },
         {
           question: "编辑一次需要多少积分？",
-          answer: "游客每个浏览器可免费成功编辑一次，并受重试与网络限额约束。登录后每个账户可获赠一次 10 积分。后续每次生成使用 10 积分，新照片和继续编辑均可使用赠送积分。游客编辑失败会恢复机会，积分编辑失败会退回积分。"
+          answer: "每次生成消耗 10 积分，继续编辑也一样。编辑失败会退回积分或恢复免费机会。"
         },
         {
-          question: "可以同时编辑多张照片吗？",
-          answer: "一次编辑一张照片。需要继续时选择另一张照片，暂不支持视频或批量编辑。"
+          question: "什么照片效果更好？",
+          answer: "选择清晰、光线均匀、人物周围有空间的穿衣成年人照片。"
         },
         {
           question: "照片何时会上传？",
-          answer: "选择照片只会创建本地预览。点击“编辑照片”提交后，照片会上传并由兔子 API 处理。结果仅当前游客浏览器或已登录账户可访问，应用不持久保存上传的原图。"
+          answer: "点击“编辑照片”后才上传至兔子 API 处理。结果私有，应用不永久保存原图。"
         },
         {
           question: "可以在手机上编辑吗？",
-          answer: "可以。在手机浏览器中选择照片，生成结果。无需安装应用，就能比较和下载。"
+          answer: "可以，在手机浏览器中一次编辑一张照片，无需安装 App。"
         }
       ]
     },

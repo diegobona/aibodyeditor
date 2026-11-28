@@ -33,7 +33,7 @@ export function HeaderCreditBalance({ wallet, compact = false, onNavigate }: {
 
   const amount = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(wallet.account.balance)
   const balanceLabel = copy.balance.replace('{credits}', amount)
-  return <Link to="/{-$lang}" params={{ lang: langParam }} hash="pricing" onClick={onNavigate}
+  return <Link to="/{-$lang}/pricing" params={{ lang: langParam }} onClick={onNavigate}
     data-testid="header-credit-balance" title={copy.buy}
     aria-label={`${copy.label}: ${balanceLabel}. ${copy.buy}`} aria-busy={wallet.loading}
     className={`${badgeClass} hover:bg-primary/10`}>

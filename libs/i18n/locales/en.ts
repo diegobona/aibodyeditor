@@ -2,6 +2,25 @@ import type { Locale } from './types'
 import { enEditingTopics } from './en-editing-topics'
 
 export const en: Locale = {
+  pricingPage: {
+    metadata: {
+      title: "AI Body Editor Pricing — One-Time Photo Editing Packs",
+      description: "Compare AI Body Editor credit packs for 20, 100 or 400 photo edits. Pay once, use every editing mode and keep your credits forever. No subscription required.",
+    },
+    title: "Pricing",
+    viewAllPlans: "View pricing",
+    promotionalClaim: "More powerful features. The lowest prices online.",
+    allModes: "All four editing modes",
+    creditNote: "{creditsPerEdit} credits per edit · Secure checkout with Stripe",
+    faq: {
+      title: "Questions?",
+      items: [
+        { question: "Can I try it for free?", answer: "Yes. Try one free edit per browser without signing up. Sign up and get 10 free credits, once per account." },
+        { question: "Do I need to sign in to buy?", answer: "Yes. Sign in before purchasing so your credits are added to your account." },
+        { question: "Can I buy more credits later?", answer: "Yes. Buy any pack to add its credits to your existing balance." },
+      ],
+    },
+  },
   analytics: {
     excluded: "This browser is excluded from site analytics.",
     enabled: "Anonymous site analytics is enabled for this browser.",
@@ -1602,7 +1621,7 @@ export const en: Locale = {
     hero: {
       badge: "AI photo editing",
       title: "AI Body Editor",
-      seoIntro: "Edit your photos online with AI Body Editor to slim your waist, add muscle definition or adjust body proportions. Try your first edit free, with no sign up and no app to install. Choose a photo, select your settings and compare the result with the original before downloading it directly to your device.",
+      seoIntro: "Slim your waist, define muscles, and adjust proportions. First edit free, no sign-up. Sign up and get 10 free credits.",
       subtitle: "Choose a photo, an editing mode and an intensity. Generate your edit, compare it with the original and download the result.",
       note: "Clothed adult photos only · One free guest edit · Private results"
     },
@@ -1610,8 +1629,10 @@ export const en: Locale = {
       title: "Try an example",
       selectorLabel: "Choose an editing example",
       chooseLabel: "Try {name}",
-      settingsOnly: "Only apply settings",
-      settingsOnlyPhotoRequired: "Upload a photo to use “Only apply settings”.",
+      viewExample: "View example",
+      viewExampleLabel: "View {name} example",
+      applyEffect: "Use on my photo",
+      applyEffectLabel: "Use {name} on my photo",
       previousExamples: "Previous examples",
       nextExamples: "More examples",
       sampleResult: "Saved example result",
@@ -1642,8 +1663,8 @@ export const en: Locale = {
       }
     },
     realResults: {
-      "title": "Actual results from this editor",
-      "description": "Explore four editing modes and specific body-edit requests. Compare original photos with results from this editor. Results vary by photo.",
+      "title": "Before & after",
+      "description": "Real results from this editor. Results vary by photo.",
       "coverage": "{cases} examples · {people} sample people · {modes} editing modes",
       "before": "Original",
       "after": "Actual result",
@@ -1652,6 +1673,7 @@ export const en: Locale = {
       "tryLabel": "Try {name} in the editor",
       "intensity": "Intensity {value}/100",
       "requestLabel": "Instructions:",
+      "requestDetails": "View instructions",
       "showMore": "Show 4 more examples",
       "showLess": "Show fewer examples",
       "naturalSlim": {
@@ -1754,7 +1776,7 @@ export const en: Locale = {
       detailNotice: "AI edits can also change details you did not ask to edit. Review the whole image before saving.",
       closingTitle: "Start with a photo you like",
       closingDescription: "Choose a photo and an editing direction. Generate your first edit free, compare and download your result.",
-      pricingNote: "Try one guest edit free without signing in. Further edits require an account with credits.",
+      pricingNote: "One-time credit packs. Credits never expire.",
       modes: {
         slim: {
           label: "Slim",
@@ -1801,7 +1823,8 @@ export const en: Locale = {
     },
     upload: {
       inputLabel: "Upload a photo to edit",
-      dropTitle: "Drop a photo here or click to upload",
+      dropTitle: "Click or drop a photo",
+      choosePhoto: "Upload a photo",
       dropHint: "JPG, PNG or WebP · up to 10 MB",
       modeLabel: "Choose an edit",
       modes: {
@@ -1831,7 +1854,7 @@ export const en: Locale = {
       instructionsLabel: "Extra body-edit instructions",
       instructionsPlaceholder: "e.g., Only slim my waist; keep my arms and legs unchanged.",
       instructionsExample: "Example: Make my shoulders slightly wider.",
-      instructionsHint: "Instructions apply when you generate. The outline only reflects the mode and intensity.",
+      instructionsHint: "The outline previews mode and intensity only.",
       instructionsCounter: "{count}/{max} characters",
       contourPreview: {
         loading: "Preparing outline…",
@@ -1885,7 +1908,7 @@ export const en: Locale = {
       balanceNote: "Balance: {balance} credits · {credits} credits per edit.",
       balanceError: "Your balance couldn’t be loaded. Please try again.",
       retryBalance: "Check credit balance",
-      welcomeNote: "{credits} welcome credits added — enough for one edit, including Continue editing.",
+      welcomeNote: "{credits} free credits added.",
       getCredits: "Get credits",
       creditsTitle: "Get credits to keep editing",
       creditsDescription: "Each new generation uses {credits} credits, including when you continue editing a result.",
@@ -1893,11 +1916,11 @@ export const en: Locale = {
       packTerms: "One-time purchase. Credits never expire. No subscription.",
       backToEditor: "Back to editor",
       signinTitle: "Sign in to continue",
-      signinDescription: "Sign in or create an account to receive 10 welcome credits once — enough for one more edit, including Continue editing. Your selected photo will stay here.",
-      signinRequired: "Sign in for a free edit",
-      trialNote: "One free guest edit.",
+      signinDescription: "Sign in or create an account to get 10 free credits, once per account. Your selected photo will stay here.",
+      signinRequired: "Sign in to get credits",
+      trialNote: "Try free, no sign-up · Sign up for 10 free credits.",
       costNote: "{credits} credits per edit.",
-      guestUsedNote: "Your free guest edit has been used. Sign in for 10 welcome credits, once per account.",
+      guestUsedNote: "Your free guest edit has been used. Sign in for 10 free credits, once per account.",
       guestRetryNote: "Your free edit is still available. You can try again within the retry limits.",
       refunded: "The credits for this edit were returned.",
       checkEdit: "Check edit status",
@@ -1985,19 +2008,19 @@ export const en: Locale = {
       ]
     },
     howItWorks: {
-      title: "Start with a photo",
+      title: "Three simple steps",
       steps: [
         {
-          title: "Choose your photo",
-          description: "Select a clear JPG, PNG or WebP photo of a clothed adult, up to 10 MB."
+          title: "Upload a photo",
+          description: "Choose a clear portrait."
         },
         {
           title: "Pick a mode",
-          description: "Choose Slim, Muscle, Proportions or Breast, then adjust the intensity slider from 1 to 100."
+          description: "Select your effect and intensity."
         },
         {
-          title: "Generate and compare",
-          description: "Select Edit Photo. Compare the result with your original, check the details and download the image."
+          title: "Edit and download",
+          description: "Generate, compare, and save."
         }
       ]
     },
@@ -2056,8 +2079,13 @@ export const en: Locale = {
       },
       packs: {
         starter: "Starter",
-        pro: "Pro"
+        pro: "Pro",
+        ultimate: "Ultimate"
       },
+      recommended: "Recommended",
+      oneTime: "One-time payment",
+      noSubscription: "No subscription",
+      perEdit: "About {price} per edit",
       credits: "{credits} credits",
       neverExpire: "Credits never expire",
       comingSoon: "Price coming soon",
@@ -2068,40 +2096,24 @@ export const en: Locale = {
       title: "FAQ",
       items: [
         {
-          question: "How do I edit a photo?",
-          answer: "Choose a JPG, PNG or WebP photo up to 10 MB, select Slim, Muscle, Proportions or Breast and choose an intensity. Generate your first guest edit free, then compare and download the result."
-        },
-        {
           question: "Is this AI body editor free? Do I need to sign up?",
-          answer: "Yes, your first guest edit is free, with one free edit per browser and no sign up required. It works online with no app to install, and you can download your photo directly after generation. Further edits require an account and credits."
-        },
-        {
-          question: "Which mode is for a slimmer look?",
-          answer: "Choose Slim for a narrower waist and upper-arm silhouette. The intensity slider controls the intended strength; the result depends on the starting photo."
-        },
-        {
-          question: "What is Muscle mode for?",
-          answer: "Muscle adds athletic shoulder and arm definition under the original clothing. Choose an intensity and inspect the generated result for believable anatomy and garment details."
-        },
-        {
-          question: "How do I choose a photo for a natural looking edit?",
-          answer: "Use a sharp portrait with even lighting and space around the person. Visible clothing seams and background lines give you useful reference points when judging a change."
+          answer: "Try one free edit per browser without signing up. Sign up and get 10 free credits, once per account."
         },
         {
           question: "How much does an edit cost?",
-          answer: "Guests can generate one successful edit per browser for free, with retry and network limits. Sign in to receive 10 welcome credits once per account. Each further generation costs 10 credits, whether you edit a new photo or continue an existing result. Failed guest edits restore the opportunity; failed credit-based edits return their credits."
+          answer: "Each generation costs 10 credits, including re-edits. Failed edits restore your credits or free attempt."
         },
         {
-          question: "Can I edit several photos at once?",
-          answer: "Edit one photo at a time. Choose another photo for the next edit. Video and batch editing are not supported."
+          question: "What photos work best?",
+          answer: "Use a clear, well-lit photo of a clothed adult, with space around the person."
         },
         {
           question: "When is my photo uploaded?",
-          answer: "Choosing a photo creates a local preview. Submitting Edit Photo uploads it for processing by Rabbit API. The app stores the result privately for your guest browser or signed-in account and does not persistently store your original upload."
+          answer: "Only when you select Edit Photo, for processing by Rabbit API. Results are private; the app does not permanently store your original photo."
         },
         {
           question: "Can I edit on my phone?",
-          answer: "Yes. Choose a photo in your mobile browser, generate your first guest edit free. You can compare and download the result without installing an app."
+          answer: "Yes, one photo at a time in your mobile browser. No app needed."
         }
       ]
     },

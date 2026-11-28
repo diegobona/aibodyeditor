@@ -26,6 +26,7 @@ import { Route as Char123LangChar125rootWaistSlimmerRouteImport } from './routes
 import { Route as Char123LangChar125rootTermsRouteImport } from './routes/{-$lang}/(root)/terms'
 import { Route as Char123LangChar125rootSkinnyFilterRouteImport } from './routes/{-$lang}/(root)/skinny-filter'
 import { Route as Char123LangChar125rootPrivacyRouteImport } from './routes/{-$lang}/(root)/privacy'
+import { Route as Char123LangChar125rootPricingRouteImport } from './routes/{-$lang}/(root)/pricing'
 import { Route as Char123LangChar125rootPaymentSuccessRouteImport } from './routes/{-$lang}/(root)/payment-success'
 import { Route as Char123LangChar125rootPaymentCancelRouteImport } from './routes/{-$lang}/(root)/payment-cancel'
 import { Route as Char123LangChar125rootMyWorksRouteImport } from './routes/{-$lang}/(root)/my-works'
@@ -189,6 +190,12 @@ const Char123LangChar125rootPrivacyRoute =
   Char123LangChar125rootPrivacyRouteImport.update({
     id: '/privacy',
     path: '/privacy',
+    getParentRoute: () => Char123LangChar125rootRouteRoute,
+  } as any)
+const Char123LangChar125rootPricingRoute =
+  Char123LangChar125rootPricingRouteImport.update({
+    id: '/pricing',
+    path: '/pricing',
     getParentRoute: () => Char123LangChar125rootRouteRoute,
   } as any)
 const Char123LangChar125rootPaymentSuccessRoute =
@@ -634,6 +641,7 @@ export interface FileRoutesByFullPath {
   '/{-$lang}/my-works': typeof Char123LangChar125rootMyWorksRoute
   '/{-$lang}/payment-cancel': typeof Char123LangChar125rootPaymentCancelRoute
   '/{-$lang}/payment-success': typeof Char123LangChar125rootPaymentSuccessRoute
+  '/{-$lang}/pricing': typeof Char123LangChar125rootPricingRoute
   '/{-$lang}/privacy': typeof Char123LangChar125rootPrivacyRoute
   '/{-$lang}/skinny-filter': typeof Char123LangChar125rootSkinnyFilterRoute
   '/{-$lang}/terms': typeof Char123LangChar125rootTermsRoute
@@ -723,6 +731,7 @@ export interface FileRoutesByTo {
   '/{-$lang}/my-works': typeof Char123LangChar125rootMyWorksRoute
   '/{-$lang}/payment-cancel': typeof Char123LangChar125rootPaymentCancelRoute
   '/{-$lang}/payment-success': typeof Char123LangChar125rootPaymentSuccessRoute
+  '/{-$lang}/pricing': typeof Char123LangChar125rootPricingRoute
   '/{-$lang}/privacy': typeof Char123LangChar125rootPrivacyRoute
   '/{-$lang}/skinny-filter': typeof Char123LangChar125rootSkinnyFilterRoute
   '/{-$lang}/terms': typeof Char123LangChar125rootTermsRoute
@@ -815,6 +824,7 @@ export interface FileRoutesById {
   '/{-$lang}/(root)/my-works': typeof Char123LangChar125rootMyWorksRoute
   '/{-$lang}/(root)/payment-cancel': typeof Char123LangChar125rootPaymentCancelRoute
   '/{-$lang}/(root)/payment-success': typeof Char123LangChar125rootPaymentSuccessRoute
+  '/{-$lang}/(root)/pricing': typeof Char123LangChar125rootPricingRoute
   '/{-$lang}/(root)/privacy': typeof Char123LangChar125rootPrivacyRoute
   '/{-$lang}/(root)/skinny-filter': typeof Char123LangChar125rootSkinnyFilterRoute
   '/{-$lang}/(root)/terms': typeof Char123LangChar125rootTermsRoute
@@ -907,6 +917,7 @@ export interface FileRouteTypes {
     | '/{-$lang}/my-works'
     | '/{-$lang}/payment-cancel'
     | '/{-$lang}/payment-success'
+    | '/{-$lang}/pricing'
     | '/{-$lang}/privacy'
     | '/{-$lang}/skinny-filter'
     | '/{-$lang}/terms'
@@ -996,6 +1007,7 @@ export interface FileRouteTypes {
     | '/{-$lang}/my-works'
     | '/{-$lang}/payment-cancel'
     | '/{-$lang}/payment-success'
+    | '/{-$lang}/pricing'
     | '/{-$lang}/privacy'
     | '/{-$lang}/skinny-filter'
     | '/{-$lang}/terms'
@@ -1087,6 +1099,7 @@ export interface FileRouteTypes {
     | '/{-$lang}/(root)/my-works'
     | '/{-$lang}/(root)/payment-cancel'
     | '/{-$lang}/(root)/payment-success'
+    | '/{-$lang}/(root)/pricing'
     | '/{-$lang}/(root)/privacy'
     | '/{-$lang}/(root)/skinny-filter'
     | '/{-$lang}/(root)/terms'
@@ -1307,6 +1320,13 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/{-$lang}/privacy'
       preLoaderRoute: typeof Char123LangChar125rootPrivacyRouteImport
+      parentRoute: typeof Char123LangChar125rootRouteRoute
+    }
+    '/{-$lang}/(root)/pricing': {
+      id: '/{-$lang}/(root)/pricing'
+      path: '/pricing'
+      fullPath: '/{-$lang}/pricing'
+      preLoaderRoute: typeof Char123LangChar125rootPricingRouteImport
       parentRoute: typeof Char123LangChar125rootRouteRoute
     }
     '/{-$lang}/(root)/payment-success': {
@@ -1855,6 +1875,7 @@ interface Char123LangChar125rootRouteRouteChildren {
   Char123LangChar125rootMyWorksRoute: typeof Char123LangChar125rootMyWorksRoute
   Char123LangChar125rootPaymentCancelRoute: typeof Char123LangChar125rootPaymentCancelRoute
   Char123LangChar125rootPaymentSuccessRoute: typeof Char123LangChar125rootPaymentSuccessRoute
+  Char123LangChar125rootPricingRoute: typeof Char123LangChar125rootPricingRoute
   Char123LangChar125rootPrivacyRoute: typeof Char123LangChar125rootPrivacyRoute
   Char123LangChar125rootSkinnyFilterRoute: typeof Char123LangChar125rootSkinnyFilterRoute
   Char123LangChar125rootTermsRoute: typeof Char123LangChar125rootTermsRoute
@@ -1879,6 +1900,7 @@ const Char123LangChar125rootRouteRouteChildren: Char123LangChar125rootRouteRoute
       Char123LangChar125rootPaymentCancelRoute,
     Char123LangChar125rootPaymentSuccessRoute:
       Char123LangChar125rootPaymentSuccessRoute,
+    Char123LangChar125rootPricingRoute: Char123LangChar125rootPricingRoute,
     Char123LangChar125rootPrivacyRoute: Char123LangChar125rootPrivacyRoute,
     Char123LangChar125rootSkinnyFilterRoute:
       Char123LangChar125rootSkinnyFilterRoute,

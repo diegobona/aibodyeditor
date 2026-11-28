@@ -35,6 +35,7 @@ export const creditsConfig = {
     packs: [
       { key: 'starter', planId: 'bodyStarter' as string | null },
       { key: 'pro', planId: 'bodyPro' as string | null },
+      { key: 'ultimate', planId: 'bodyUltimate' as string | null },
     ],
   },
 

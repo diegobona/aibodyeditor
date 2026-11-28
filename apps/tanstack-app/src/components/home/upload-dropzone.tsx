@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type DragEvent } from "react";
+import { useEffect, useId, useRef, useState, type DragEvent, type RefObject } from "react";
 import { ChevronDown, Download, ImageUp, LoaderCircle, PencilLine, RefreshCw, Sparkles, X } from "lucide-react";
 import { authClientReact } from "@libs/auth/authClient";
 import { Button } from "@libs/react-shared/ui/button";
@@ -78,6 +78,7 @@ async function sampleOriginal(sample: EditorSample): Promise<File> {
 export function UploadDropzone({
   className,
   layout = "card",
+  compactWorkbench = false,
   selectedMode,
   defaultMode = "slim",
   defaultIntensity = BODY_EDIT_INTENSITY.default,
@@ -86,11 +87,13 @@ export function UploadDropzone({
   onSampleClear,
   onPendingChange,
   onPhotoChange,
+  photoInputRef,
   onSettingsChange,
   preserveSettingsOnPhotoChange = false,
 }: {
   className?: string;
   layout?: "card" | "workbench";
+  compactWorkbench?: boolean;
   selectedMode?: BodyEditMode;
   defaultMode?: BodyEditMode;
   defaultIntensity?: BodyEditIntensity;
@@ -99,6 +102,7 @@ export function UploadDropzone({
   onSampleClear?: () => void;
   onPendingChange?: (pending: boolean) => void;
   onPhotoChange?: (source: EditorPhotoSource) => void;
+  photoInputRef?: RefObject<HTMLInputElement | null>;
   onSettingsChange?: (settings: EditorSettings) => void;
   preserveSettingsOnPhotoChange?: boolean;
 }) {
@@ -108,8 +112,9 @@ export function UploadDropzone({
   const session = authClientReact.useSession();
   const editing = useBodyEdit(session.data?.user?.id, session.isPending);
   const wallet = useBodyEditAccount(session.data?.user?.id, session.isPending);
-  const inputId = useId(),
-    inputRef = useRef<HTMLInputElement>(null);
+  const inputId = useId();
+  const localInputRef = useRef<HTMLInputElement>(null);
+  const inputRef = photoInputRef ?? localInputRef;
   const [file, setFile] = useState<File | null>(null);
   const [photoSource, setPhotoSource] = useState<EditorPhotoSource>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -467,7 +472,6 @@ export function UploadDropzone({
         </span>
         <span className="max-w-md text-xl font-semibold">{historyLoading ? editCopy.historyLoading : loadingSample ? workspace.loadingSample : copy.dropTitle}</span>
         <span className="text-sm text-muted-foreground">{copy.dropHint}</span>
-        {workbench && <span className="max-w-sm text-xs leading-relaxed text-muted-foreground">{workspace.emptyHint}</span>}
       </label>}
       {pending && !workbench && <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-[20px] bg-background/90" role="status">
         <LoaderCircle className="size-7 animate-spin text-primary" aria-hidden="true" /><p className="max-w-xs text-sm font-medium">{editCopy.pending}</p>
@@ -476,7 +480,7 @@ export function UploadDropzone({
   );
   const controls = <>
     <fieldset disabled={locked} className={cn("flex flex-wrap items-center gap-2", workbench ? "grid grid-cols-2" : "mt-3 px-1")}>
-      <legend className={workbench ? "mb-3 text-xs font-semibold text-muted-foreground" : "sr-only"}>{copy.modeLabel}</legend>
+      <legend className="sr-only">{copy.modeLabel}</legend>
       {BODY_EDIT_MODES.map((value) => <label key={value} className={cn(
         "rounded-xl border px-3 py-2.5 text-center text-sm font-semibold transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
         locked ? "cursor-default" : "cursor-pointer", mode === value ? "border-primary bg-accent text-foreground" : "border-border bg-card text-muted-foreground hover:text-foreground")}>
@@ -488,7 +492,7 @@ export function UploadDropzone({
       <BodyEditIntensitySlider value={intensity} onChange={(value) => { setIntensity(value); resetOnChange(); }} disabled={locked}
         label={editCopy.intensityLabel} lowLabel={editCopy.intensityLow} highLabel={editCopy.intensityHigh}
         valueLabel={editCopy.intensityValue.replace('{value}', String(intensity))}
-        description={editCopy.intensityDescriptions[mode]} hint={editCopy.intensityHint} />
+        description={editCopy.intensityDescriptions[mode]} hint={workbench ? "" : editCopy.intensityHint} />
       <div className="mt-4 min-w-0">
         <button type="button" disabled={locked} aria-expanded={instructionsOpen} aria-controls={inputId + "-instructions-panel"}
           onClick={() => setInstructionsOpen(value => !value)}
@@ -496,9 +500,9 @@ export function UploadDropzone({
           <ChevronDown className={cn("size-3.5 shrink-0 transition-transform", instructionsOpen && "rotate-180")} aria-hidden="true" />{editCopy.instructionsToggle}
         </button>
         <div id={inputId + "-instructions-panel"} hidden={!instructionsOpen} className="min-w-0 space-y-1.5 pt-1">
-          <label htmlFor={inputId + "-instructions"} className="text-xs font-semibold">{editCopy.instructionsLabel}</label>
+          <label htmlFor={inputId + "-instructions"} className="sr-only">{editCopy.instructionsLabel}</label>
           <Textarea id={inputId + "-instructions"} value={instructions} onChange={event => { inheritedInstructions.current = undefined; setInstructions(event.currentTarget.value); resetOnChange(); }}
-            disabled={locked} maxLength={bodyEditConfig.maxInstructionsLength} rows={workbench ? 5 : 2} placeholder={editCopy.instructionsPlaceholder}
+            disabled={locked} maxLength={bodyEditConfig.maxInstructionsLength} rows={workbench ? 3 : 2} placeholder={editCopy.instructionsPlaceholder}
             aria-invalid={code === "INVALID_INSTRUCTIONS" || undefined}
             aria-describedby={inputId + "-instructions-hint " + inputId + "-instructions-counter" + (code === "INVALID_INSTRUCTIONS" ? " " + inputId + "-error" : "")}
             className="min-h-20 resize-y rounded-xl" />
@@ -511,11 +515,12 @@ export function UploadDropzone({
       </div>
     </div>
   </>;
-  const action = <Button type="button" size="lg" className={cn("h-12 rounded-full px-6 text-base", workbench && "w-full")}
-    disabled={pending || loadingSample || continuing || session.isPending || wallet.loading}
-    onClick={unresolved ? () => { void editing.recover(); } : () => { void handleSubmit(); }}>
+  const needsPhoto = !file && !historyLoading && !historyError && !unresolved;
+  const action = <Button type="button" data-editor-primary-action size="lg" className={cn("h-12 rounded-full px-6 text-base", workbench && "w-full")}
+    disabled={pending || loadingSample || continuing || historyLoading || (!needsPhoto && (session.isPending || wallet.loading))}
+    onClick={unresolved ? () => { void editing.recover(); } : needsPhoto ? () => inputRef.current?.click() : () => { void handleSubmit(); }}>
     {(pending || historyLoading) && <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />}
-    {unresolved ? editCopy.checkEdit : wallet.error ? editCopy.retryBalance : needsCredits ? editCopy.getCredits : historyLoading ? editCopy.preparingNextEdit : historyError ? editCopy.retry : editing.isGuest && editing.guestRemaining === 0 ? editCopy.signinRequired : copy.submit}
+    {unresolved ? editCopy.checkEdit : needsPhoto ? copy.choosePhoto : wallet.error ? editCopy.retryBalance : needsCredits ? editCopy.getCredits : historyLoading ? editCopy.preparingNextEdit : historyError ? editCopy.retry : editing.isGuest && editing.guestRemaining === 0 ? editCopy.signinRequired : copy.submit}
   </Button>;
   const notices = <>
     {(error || (editError && !['INSUFFICIENT_CREDITS', 'TRIAL_EXHAUSTED'].includes(code))) && <p role="alert" id={inputId + "-error"} className="mt-3 text-sm font-medium text-destructive">
@@ -545,7 +550,8 @@ export function UploadDropzone({
     <div className={cn(workbench ? "overflow-hidden rounded-3xl border bg-card shadow-sm" : "rounded-[28px] bg-card p-3 shadow-sm", className)}
       data-body-editor data-layout={layout} data-photo-source={photoSource ?? "empty"} aria-busy={loadingSample || historyLoading}>
       {input}
-      {workbench ? <div className="grid min-w-0 lg:h-[calc(100dvh-236px)] lg:min-h-[320px] lg:max-h-[720px] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_288px]">
+      {workbench ? <div className={cn("grid min-w-0 lg:min-h-[320px] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_288px]",
+        compactWorkbench ? "lg:h-[calc(100dvh-300px)] lg:max-h-[640px]" : "lg:h-[calc(100dvh-236px)] lg:max-h-[720px]") }>
         <div className="min-w-0 lg:col-span-2 lg:min-h-0">
           {(file && previewUrl) || editing.result || reference ? <>
             <div role="tablist" aria-label={workspace.photoViews} className="flex border-b p-2 lg:hidden">
@@ -583,7 +589,7 @@ export function UploadDropzone({
                       <defs><clipPath id={inputId + "-sample-result-clip"}><rect width={768} height={1024} /></clipPath></defs>
                       <image href={reference.src} x={-768} width={1536} height={1024} clipPath={`url(#${inputId}-sample-result-clip)`} />
                     </svg>
-                    : <div className="flex max-w-xs flex-col items-center gap-3 p-6 text-center text-muted-foreground"><Sparkles className="size-7 text-primary/60" /><p className="text-sm font-medium">{photoSource === 'generated' ? editCopy.continueEditingReady : workspace.resultPlaceholder}</p><p className="text-xs leading-relaxed">{workspace.resultPlaceholderHint}</p></div>}
+                    : <div className="flex max-w-xs flex-col items-center gap-3 p-6 text-center text-muted-foreground"><Sparkles className="size-7 text-primary/60" /><p className="text-sm font-medium">{photoSource === 'generated' ? editCopy.continueEditingReady : workspace.resultPlaceholder}</p></div>}
                 </div></div>
                 <div className="flex min-h-20 shrink-0 flex-col justify-center gap-1 border-t px-4 py-2 text-xs leading-relaxed text-muted-foreground" aria-live="polite">
                   {resultSettings && <p data-result-settings className="font-semibold text-foreground">{copy.modes[resultSettings.mode]} · {t.home.realResults.intensity.replace("{value}", String(resultSettings.intensity ?? BODY_EDIT_INTENSITY.default))}</p>}
@@ -620,7 +626,7 @@ export function UploadDropzone({
         </DialogContent>
       </Dialog>
       <Dialog open={creditsOpen} onOpenChange={setCreditsOpen}>
-        <DialogContent>
+        <DialogContent className="max-h-[90vh] overflow-y-auto">
           <DialogHeader><DialogTitle>{editCopy.creditsTitle}</DialogTitle><DialogDescription>{editCopy.creditsDescription.replace('{credits}', String(cost))}</DialogDescription></DialogHeader>
           <CreditPackOptions />
           <p className="text-xs text-muted-foreground">{editCopy.packTerms}</p>

@@ -3,22 +3,24 @@ import { expect, test } from '@playwright/test'
 test('public packs are SSR-visible and purchase preserves the selected plan through sign-in', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
-  await page.goto('/#pricing')
+  await page.goto('/pricing')
   const pricing = page.locator('#pricing')
-  await expect(pricing.getByText('$5.00', { exact: true })).toBeVisible()
-  await expect(pricing.getByText('$15.00', { exact: true })).toBeVisible()
-  await expect(pricing.getByText('10 photo edits', { exact: true })).toBeVisible()
-  await expect(pricing.getByText('40 photo edits', { exact: true })).toBeVisible()
+  await expect(pricing.getByText('$4.99', { exact: true })).toBeVisible()
+  await expect(pricing.getByText('$9.99', { exact: true })).toBeVisible()
+  await expect(pricing.getByText('$29.99', { exact: true })).toBeVisible()
+  await expect(pricing.getByText('20 photo edits', { exact: true })).toBeVisible()
+  await expect(pricing.getByText('100 photo edits', { exact: true })).toBeVisible()
+  await expect(pricing.getByText('400 photo edits', { exact: true })).toBeVisible()
   await page.getByTestId('buy-bodyStarter').click()
   await expect(page).toHaveURL(/\/signin\?returnTo=/, { timeout: 20000 })
   const returnTo = new URL(page.url()).searchParams.get('returnTo')
-  expect(returnTo).toBe('/?buy=bodyStarter#pricing')
+  expect(returnTo).toBe('/pricing?buy=bodyStarter')
   await expect(page.getByText('Welcome back', { exact: true })).toBeVisible()
   expect(errors).toEqual([])
 })
 
 test('switching between sign-in and sign-up preserves the selected pack', async ({ page }) => {
-  const returnTo = '/?buy=bodyPro#pricing'
+  const returnTo = '/pricing?buy=bodyPro'
   await page.goto(`/signin?returnTo=${encodeURIComponent(returnTo)}`)
   await page.getByRole('link', { name: 'Sign up', exact: true }).click()
   await expect(page).toHaveURL(/\/signup\?returnTo=/)
@@ -34,7 +36,7 @@ test('a failed checkout shows a retryable error and does not redirect', async ({
     payload = route.request().postDataJSON()
     await route.fulfill({ status: 503, json: { error: 'PAYMENTS_UNAVAILABLE' } })
   })
-  await page.goto('/#pricing')
+  await page.goto('/pricing')
   await page.getByTestId('buy-bodyPro').click()
   await expect(page.getByRole('alert')).toContainText('Checkout is temporarily unavailable')
   await expect(page.getByTestId('buy-bodyPro')).toBeEnabled()

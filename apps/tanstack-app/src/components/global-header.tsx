@@ -174,11 +174,11 @@ export default function Header({ className }: HeaderProps) {
               </div>
             </details>
             <Link
-              to="/{-$lang}"
+              to="/{-$lang}/pricing"
               params={{ lang: langParam }}
-              hash="pricing"
+              aria-current={pathname === localizedPath('/pricing', currentLocale) ? 'page' : undefined}
               onClick={() => { if (toolsMenuRef.current) toolsMenuRef.current.open = false; }}
-              className={`${navLinkClass} rounded-full px-4 py-3 hover:bg-muted`}
+              className={`${navLinkClass} rounded-full px-4 py-3 hover:bg-muted aria-[current=page]:bg-primary/10`}
             >
               {t.home.nav.pricing}
             </Link>
@@ -237,11 +237,11 @@ export default function Header({ className }: HeaderProps) {
           <div className="flex shrink-0 items-center gap-1 lg:hidden">
             {user && <HeaderCreditBalance wallet={wallet} compact onNavigate={() => setIsMenuOpen(false)} />}
             <Link
-              to="/{-$lang}"
+              to="/{-$lang}/pricing"
               params={{ lang: langParam }}
-              hash="pricing"
+              aria-current={pathname === localizedPath('/pricing', currentLocale) ? 'page' : undefined}
               onClick={() => setIsMenuOpen(false)}
-              className="rounded-full px-2 py-3 text-sm font-medium text-foreground hover:bg-muted"
+              className="rounded-full px-2 py-3 text-sm font-medium text-foreground hover:bg-muted aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary"
             >
               {t.home.nav.pricing}
             </Link>

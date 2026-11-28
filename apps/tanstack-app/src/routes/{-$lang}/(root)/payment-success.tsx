@@ -62,7 +62,7 @@ function PaymentSuccessPage() {
       <div className="flex flex-wrap justify-center gap-4 pt-6">
         {!success && !failed && <Button disabled={polling} onClick={() => setAttempt(value => value + 1)}>{copy.retry}</Button>}
         <Button asChild><a href={localizedPath('/dashboard', locale)}>{copy.viewCredits}</a></Button>
-        <Button variant="outline" asChild><a href={localizedPath(failed ? PLANS_PATH : '/', locale)}>{t.payment.result.success.actions.backToHome}</a></Button>
+        <Button variant="outline" asChild><a href={localizedPath(failed ? PLANS_PATH : '/', locale)}>{failed ? t.common.viewPlans : t.payment.result.success.actions.backToHome}</a></Button>
       </div>
     </div>
   </div>

@@ -55,7 +55,7 @@ try {
   browser = await chromium.launch({ channel: 'msedge' });
   page = await browser.newPage({ locale: 'en-US', viewport: { width: 1280, height: 900 } });
 
-  for (const pack of [{ id: 'bodyStarter', cents: 500, credits: 100 }, { id: 'bodyPro', cents: 1500, credits: 400 }]) {
+  for (const pack of [{ id: 'bodyStarter', cents: 499, credits: 200 }, { id: 'bodyPro', cents: 999, credits: 1000 }, { id: 'bodyUltimate', cents: 2999, credits: 4000 }]) {
     const result = await api('/api/payment/initiate', { planId: pack.id, provider: 'stripe' });
     check(`${pack.id}: production checkout created (HTTP ${result.response.status})`, result.response.ok && !!result.data.providerOrderId);
     const session = await stripe.checkout.sessions.retrieve(result.data.providerOrderId);

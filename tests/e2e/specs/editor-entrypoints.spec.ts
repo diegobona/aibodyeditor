@@ -12,7 +12,7 @@ const TOOLS = [
   { path: '/breast-expansion', name: 'AI Breast Expansion' },
 ] as const;
 const INDEXABLE_PAGES = [{ path: '/', name: 'AI Body Editor' }, ...TOOLS.filter(tool => tool.path !== '/')];
-const AVAILABILITY = 'Choose a mode and intensity. Your first guest edit is free without signing in.';
+const UPLOAD_PROMPT = 'Click or drop a photo';
 const SHARED_EDITOR_INTRO = 'Every guide uses the same AI Body Editor with Slim, Muscle, Proportions and Breast modes, plus a continuous intensity slider.';
 const PREVIEW_NOTICE = 'Sign in to continue with account credits. Your selected photo will stay here.';
 const PREVIEW_PNG = readFileSync(resolve(__dirname, '../../../apps/tanstack-app/public/favicon-32x32.png'));
@@ -128,7 +128,8 @@ test.describe('One editor, homepage and topic entry points', () => {
       });
       await visit(page, path);
       const editor = page.locator('#try');
-      await expect(editor.getByText(AVAILABILITY, { exact: true })).toBeVisible();
+      await expect(editor.getByText(UPLOAD_PROMPT, { exact: true })).toBeVisible();
+      await expect(editor.getByRole('button', { name: 'Upload a photo', exact: true })).toBeVisible();
       await expect(editor.getByRole('radio')).toHaveCount(4);
       for (const mode of ['Slim', 'Muscle', 'Proportions', 'Breast']) {
         await expect(editor.locator('fieldset').getByText(mode, { exact: true })).toBeVisible();
@@ -166,7 +167,8 @@ test.describe('One editor, homepage and topic entry points', () => {
   test('the retired Body Editor guide redirects to the homepage', async ({ page, request }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await visit(page, '/');
-    await expect(page.locator('#features h2')).toHaveText('Choose what to edit');
+    await expect(page.locator('#real-results h2')).toHaveText('Before & after');
+    await expect(page.locator('#tools a[href="/waist-slimmer"]')).toHaveText('Waist Slimmer');
     await expect(page.locator('#pricing h2')).toBeVisible();
     const homeTitle = await page.title();
 
@@ -204,7 +206,9 @@ test.describe('One editor, homepage and topic entry points', () => {
             })),
             intro: text('#try'),
             guideText: ['#what', '#how-to', '#tips', '#faq'].map(text).join(' '),
-            hasFeatures: !!document.querySelector('#features'),
+            guideLinks: Array.from(document.querySelectorAll('#tools a'), (link) => ({
+              href: link.getAttribute('href'), text: link.textContent?.trim(),
+            })),
             hasPricing: !!document.querySelector('#pricing'),
             jsonLd: Array.from(document.querySelectorAll('script[type="application/ld+json"]'), (script) => JSON.parse(script.textContent ?? 'null')),
           };
@@ -220,7 +224,7 @@ test.describe('One editor, homepage and topic entry points', () => {
         expect(rendered.keywordsCount).toBe(0);
         expect(rendered.toolsOpen).toBe(false);
         expect(rendered.headerLinks).toEqual(TOOLS.map((tool) => ({ href: tool.path, text: tool.name })));
-        expect(rendered.intro).toContain(AVAILABILITY);
+        expect(rendered.intro).toContain(UPLOAD_PROMPT);
 
         const applications = rendered.jsonLd.filter((item) => item['@type'] === 'SoftwareApplication');
         expect(applications).toHaveLength(1);
@@ -229,7 +233,12 @@ test.describe('One editor, homepage and topic entry points', () => {
         const offers = applications[0].offers ?? [];
         expect(offers.some((offer: { name?: string }) => offer.name === 'Planned free trial')).toBe(false);
         if (entry.path === '/') {
-          expect(rendered.hasFeatures).toBe(true);
+          expect(rendered.guideLinks).toEqual(expect.arrayContaining([
+            { href: '/waist-slimmer', text: 'Waist Slimmer' },
+            { href: '/ai-muscle-generator', text: 'AI Muscle Generator' },
+            { href: '/leg-lengthener', text: 'Leg Lengthener' },
+            { href: '/breast-expansion', text: 'AI Breast Expansion' },
+          ]));
           expect(rendered.hasPricing).toBe(true);
         } else {
           expect(rendered.intro).toContain(SHARED_EDITOR_INTRO);

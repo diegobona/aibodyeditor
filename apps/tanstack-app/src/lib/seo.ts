@@ -65,9 +65,11 @@ interface PageDefinition {
 function softwareApplicationJsonLd(
   t: Translations,
   url: string,
+  offerUrl: string = url,
+  includeOffers: boolean = true,
 ): JsonLd {
   const offers: JsonLd[] = []
-  for (const pack of getCreditPacks()) {
+  for (const pack of includeOffers ? getCreditPacks() : []) {
     if (pack.price === null) continue
     offers.push({
       '@type': 'Offer',
@@ -75,7 +77,7 @@ function softwareApplicationJsonLd(
       description: pack.credits !== null ? t.home.pricing.credits.replace('{credits}', String(pack.credits)) : undefined,
       price: pack.price.toFixed(2),
       priceCurrency: pack.currency,
-      url,
+      url: offerUrl,
     })
   }
 
@@ -179,8 +181,26 @@ const PAGES = {
         url: SITE_URL,
         logo: `${SITE_URL}/android-chrome-512x512.png`,
       },
-      softwareApplicationJsonLd(t, url),
+      // The homepage links to pricing without displaying individual offers.
+      softwareApplicationJsonLd(t, url, url, false),
       faqPageJsonLd(t.home.faq.items),
+    ],
+  },
+  pricing: {
+    path: '/pricing',
+    indexable: true,
+    meta: (t) => t.pricingPage.metadata,
+    jsonLd: ({ t, lang, url }) => [
+      softwareApplicationJsonLd(t, canonicalUrl('/', lang), url),
+      {
+        '@context': 'https://schema.org',
+        '@type': 'WebPage',
+        name: t.pricingPage.title,
+        description: t.pricingPage.metadata.description,
+        url,
+        about: { '@id': `${SITE_URL}#editor` },
+      },
+      faqPageJsonLd(t.pricingPage.faq.items),
     ],
   },
   skinnyFilter: {

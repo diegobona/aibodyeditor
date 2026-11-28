@@ -14,12 +14,16 @@ export interface CreditPack {
   price: number | null
   currency: string
   credits: number | null
+  edits: number | null
+  unitPrice: number | null
+  recommended: boolean
 }
 
 interface PlanLike {
   amount?: number
   currency?: string
   credits?: number
+  recommended?: boolean
   duration?: { type?: string }
 }
 
@@ -31,12 +35,19 @@ export function getCreditPacks(): CreditPack[] {
   return config.credits.publicOffer.packs.map(({ key, planId }) => {
     const plan = planId ? plans[planId] : undefined
     const isCreditPlan = plan?.duration?.type === 'credits'
+    const price = isCreditPlan && typeof plan?.amount === 'number' ? plan.amount : null
+    const credits = isCreditPlan && typeof plan?.credits === 'number' ? plan.credits : null
+    const edits = credits !== null && CREDITS_PER_EDIT !== null && CREDITS_PER_EDIT > 0
+      ? credits / CREDITS_PER_EDIT : null
     return {
       key,
       planId,
-      price: isCreditPlan && typeof plan?.amount === 'number' ? plan.amount : null,
+      price,
       currency: plan?.currency ?? 'USD',
-      credits: isCreditPlan && typeof plan?.credits === 'number' ? plan.credits : null,
+      credits,
+      edits,
+      unitPrice: price !== null && edits !== null && edits > 0 ? price / edits : null,
+      recommended: isCreditPlan && plan?.recommended === true,
     }
   })
 }
@@ -44,6 +55,13 @@ export function getCreditPacks(): CreditPack[] {
 /** Formats a price exactly as it is shown on the page (and reused in JSON-LD text). */
 export function formatPrice(amount: number, currency: string): string {
   return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(amount)
+}
+
+/** Fractional-cent edit rates are approximate and labelled as such in the UI. */
+export function formatEditPrice(amount: number, currency: string): string {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency', currency, minimumFractionDigits: 2, maximumFractionDigits: 3,
+  }).format(amount)
 }
 
 /**

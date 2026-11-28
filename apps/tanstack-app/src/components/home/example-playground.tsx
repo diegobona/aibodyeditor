@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { DiptychPhoto } from "@libs/react-shared/components/photo-comparison";
+import { DiptychPhoto, PhotoComparison } from "@libs/react-shared/components/photo-comparison";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@libs/react-shared/ui/dialog";
+import { Button } from "@libs/react-shared/ui/button";
 import { cn } from "@libs/ui/utils/cn";
 import { useTranslation } from "@/hooks/use-translation";
 import type { BodyEditMode, BodyEditIntensity } from "../../../../../config/body-editor";
 import { UploadDropzone } from "./upload-dropzone";
 import { RealResultsGallery } from "./real-results-gallery";
-import { SettingsOnlyToggle } from "./settings-only-toggle";
 import { REAL_RESULT_CASES, REAL_RESULT_IMAGES, type EditorPhotoSource, type EditorSample } from "./showcase-data";
 
 type ExampleKey = (typeof REAL_RESULT_CASES)[number]["key"];
 
-export function ExamplePlayground({ selectedMode, onModeChange, pending, onPendingChange, title, introduction, breadcrumb, caseKeys, galleryTitle, galleryDescription, defaultIntensity }: {
+export function ExamplePlayground({ selectedMode, onModeChange, pending, onPendingChange, title, introduction, breadcrumb, caseKeys, galleryTitle, galleryDescription, defaultIntensity, uploadFirst = false, compactGallery = false }: {
   selectedMode: BodyEditMode;
   onModeChange: (mode: BodyEditMode) => void;
   pending: boolean;
@@ -23,13 +24,18 @@ export function ExamplePlayground({ selectedMode, onModeChange, pending, onPendi
   galleryTitle?: string;
   galleryDescription?: string;
   defaultIntensity?: BodyEditIntensity;
+  uploadFirst?: boolean;
+  compactGallery?: boolean;
 }) {
   const { t } = useTranslation();
   const copy = t.home.examples;
   const [selected, setSelected] = useState<ExampleKey>();
   const [sample, setSample] = useState<EditorSample>();
   const [photoSource, setPhotoSource] = useState<EditorPhotoSource>(null);
-  const [settingsOnly, setSettingsOnly] = useState(false);
+  const [viewing, setViewing] = useState<ExampleKey>();
+  const photoInput = useRef<HTMLInputElement>(null);
+  const appliedFromPreview = useRef(false);
+  const previewOpener = useRef<HTMLElement | null>(null);
   const rail = useRef<HTMLDivElement>(null);
   const cases = caseKeys ? REAL_RESULT_CASES.filter(item => caseKeys.includes(item.key)) : REAL_RESULT_CASES;
 
@@ -57,15 +63,65 @@ export function ExamplePlayground({ selectedMode, onModeChange, pending, onPendi
     return () => cancelAnimationFrame(frame);
   }, [pending]);
 
-  const choose = (key: ExampleKey, onlySettings = settingsOnly) => {
+  const viewExample = (key: ExampleKey) => {
+    if (pending) return;
+    previewOpener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    appliedFromPreview.current = false;
+    setViewing(key);
+  };
+  const focusEditor = () => photoInput.current?.closest("[data-body-editor]")
+    ?.querySelector<HTMLButtonElement>("[data-editor-primary-action]")?.focus({ preventScroll: true });
+
+  const applyEffect = (key: ExampleKey) => {
     if (pending) return;
     const chosen = REAL_RESULT_CASES.find((value) => value.key === key)!;
     const details = t.home.realResults[key];
+    appliedFromPreview.current = Boolean(viewing);
+    setViewing(undefined);
     setSelected(key);
     setSample({ id: key, src: REAL_RESULT_IMAGES[key], alt: details.beforeAlt, afterAlt: details.afterAlt,
       mode: chosen.mode, intensity: chosen.intensity, instructions: details.instructions,
-      loadPhoto: !(onlySettings && photoSource) });
+      loadPhoto: false });
+    document.getElementById("try")?.scrollIntoView({ block: "start" });
+    if (!viewing) focusEditor();
+    // Keep the picker in the click gesture; choosing an effect never starts a generation.
+    if (!photoSource) photoInput.current?.click();
   };
+  const viewedCase = viewing ? REAL_RESULT_CASES.find(item => item.key === viewing) : undefined;
+  const viewedCopy = viewing ? t.home.realResults[viewing] : undefined;
+
+  const samplePicker = (
+    <section id="samples" aria-labelledby="sample-heading" className={cn("min-w-0", uploadFirst ? "mt-3" : "mb-2")}>
+      <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+        <h2 id="sample-heading" className="text-xs font-semibold">{copy.title}</h2>
+      </div>
+      <div className="flex min-w-0 items-center gap-2">
+        <button type="button" aria-label={copy.previousExamples} onClick={() => rail.current?.scrollBy({ left: -440, behavior: "smooth" })}
+          className="hidden size-10 shrink-0 items-center justify-center rounded-full border bg-card text-muted-foreground hover:text-primary sm:flex"><ChevronLeft className="size-4" /></button>
+        <div ref={rail} data-example-rail role="group" aria-label={copy.selectorLabel} className="flex min-w-0 flex-1 gap-2 overflow-x-auto overscroll-x-contain py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {cases.map((value) => (
+            <div key={value.key} data-example={value.key} data-subject={value.subject}
+              className={cn("flex w-64 shrink-0 items-center gap-2 overflow-hidden rounded-xl border p-1.5 text-left", selected === value.key ? "border-primary bg-accent ring-1 ring-primary/30" : "border-border bg-card")}>
+              <DiptychPhoto src={REAL_RESULT_IMAGES[value.key]} alt={t.home.realResults[value.key].beforeAlt} className="w-9 shrink-0 rounded-lg" />
+              <div className="min-w-0 flex-1">
+                <span className="block truncate text-xs font-semibold leading-snug">{copy.labels[value.key]}</span>
+                <div className="mt-0.5 flex items-center gap-2">
+                  <button type="button" data-view-example={value.key} disabled={pending} onClick={() => viewExample(value.key)}
+                    aria-label={copy.viewExampleLabel.replace("{name}", copy.labels[value.key])}
+                    className="min-h-7 shrink-0 rounded-sm text-[11px] font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50">{copy.viewExample}</button>
+                  <button type="button" data-apply-example={value.key} disabled={pending} onClick={() => applyEffect(value.key)}
+                    aria-label={copy.applyEffectLabel.replace("{name}", copy.labels[value.key])} aria-pressed={selected === value.key}
+                    className="min-h-7 shrink-0 rounded-md bg-primary/10 px-1.5 text-[11px] font-semibold text-primary hover:bg-primary/20 focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50">{copy.applyEffect}</button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+        <button type="button" aria-label={copy.nextExamples} onClick={() => rail.current?.scrollBy({ left: 440, behavior: "smooth" })}
+          className="hidden size-10 shrink-0 items-center justify-center rounded-full border bg-card text-muted-foreground hover:text-primary sm:flex"><ChevronRight className="size-4" /></button>
+      </div>
+    </section>
+  );
 
   return (
     <>
@@ -76,38 +132,34 @@ export function ExamplePlayground({ selectedMode, onModeChange, pending, onPendi
           {introduction && <p className={cn("mb-2 text-sm leading-relaxed text-muted-foreground", breadcrumb && "order-last w-full")}>{introduction}</p>}
           {breadcrumb}
         </div>
-        <section id="samples" aria-labelledby="sample-heading" className="mb-2 min-w-0">
-          <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-            <h2 id="sample-heading" className="text-xs font-semibold">{copy.title}</h2>
-            <SettingsOnlyToggle checked={settingsOnly} disabled={!photoSource || pending} needsPhoto={!photoSource && !pending} onChange={setSettingsOnly} />
-          </div>
-          <div className="flex min-w-0 items-center gap-2">
-            <button type="button" aria-label={copy.previousExamples} onClick={() => rail.current?.scrollBy({ left: -440, behavior: "smooth" })}
-              className="hidden size-10 shrink-0 items-center justify-center rounded-full border bg-card text-muted-foreground hover:text-primary sm:flex"><ChevronLeft className="size-4" /></button>
-            <div ref={rail} data-example-rail role="group" aria-label={copy.selectorLabel} className="flex min-w-0 flex-1 gap-2 overflow-x-auto overscroll-x-contain py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {cases.map((value) => (
-                <button key={value.key} type="button" data-example={value.key} data-subject={value.subject}
-                  aria-label={copy.chooseLabel.replace("{name}", copy.labels[value.key])} aria-pressed={selected === value.key}
-                  disabled={pending} onClick={() => choose(value.key)}
-                  className={cn("flex w-40 shrink-0 items-center gap-2 overflow-hidden rounded-xl border p-1 text-left focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50", selected === value.key ? "border-primary bg-accent ring-1 ring-primary/30" : "border-border bg-card hover:border-primary/60")}>
-                  <DiptychPhoto src={REAL_RESULT_IMAGES[value.key]} alt={t.home.realResults[value.key].beforeAlt} className="w-9 shrink-0 rounded-lg" />
-                  <span className="min-w-0 text-xs font-semibold leading-snug">{copy.labels[value.key]}</span>
-                </button>
-              ))}
-            </div>
-            <button type="button" aria-label={copy.nextExamples} onClick={() => rail.current?.scrollBy({ left: 440, behavior: "smooth" })}
-              className="hidden size-10 shrink-0 items-center justify-center rounded-full border bg-card text-muted-foreground hover:text-primary sm:flex"><ChevronRight className="size-4" /></button>
-          </div>
-        </section>
-        <UploadDropzone layout="workbench" selectedMode={selectedMode} onModeChange={onModeChange} defaultIntensity={defaultIntensity}
-          onPendingChange={onPendingChange} onPhotoChange={setPhotoSource} preserveSettingsOnPhotoChange
+        {!uploadFirst && samplePicker}
+        <UploadDropzone layout="workbench" compactWorkbench={uploadFirst} selectedMode={selectedMode} onModeChange={onModeChange} defaultIntensity={defaultIntensity}
+          onPendingChange={onPendingChange} onPhotoChange={setPhotoSource} photoInputRef={photoInput} preserveSettingsOnPhotoChange
           sample={sample} onSampleClear={() => { setSample(undefined); setSelected(undefined); }} />
+        {uploadFirst && samplePicker}
       </div>
     </section>
-    <RealResultsGallery pending={pending} caseKeys={caseKeys} title={galleryTitle} description={galleryDescription} onTry={(key) => {
-      choose(key, false);
-      rail.current?.querySelector(`[data-example="${key}"]`)?.scrollIntoView({ block: "nearest", inline: "center" });
-    }} />
+    <RealResultsGallery compact={compactGallery} pending={pending} caseKeys={caseKeys} title={galleryTitle} description={galleryDescription}
+      onView={viewExample} onApply={applyEffect} />
+    <Dialog open={Boolean(viewing)} onOpenChange={(open) => { if (!open) setViewing(undefined); }}>
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto p-4 sm:max-w-[480px]" onCloseAutoFocus={(event) => {
+        event.preventDefault();
+        if (appliedFromPreview.current) focusEditor();
+        else previewOpener.current?.focus({ preventScroll: true });
+      }}>
+        {viewing && viewedCase && viewedCopy && <>
+          <DialogHeader className="pr-6">
+            <DialogTitle>{copy.labels[viewing]}</DialogTitle>
+            <DialogDescription className="sr-only">{viewedCopy.description}</DialogDescription>
+          </DialogHeader>
+          <PhotoComparison key={viewing} src={REAL_RESULT_IMAGES[viewing]} beforeAlt={viewedCopy.beforeAlt} afterAlt={viewedCopy.afterAlt}
+            beforeLabel={t.home.realResults.before} afterLabel={t.home.realResults.after} controlLabel={t.home.realResults.compareLabel}
+            hint={t.home.showcase.compareHint} eager className="mx-auto w-full max-w-[min(400px,calc((100dvh-15rem)*0.75))]" />
+          <p className="text-center text-xs text-muted-foreground">{t.home.upload.modes[viewedCase.mode]} · {t.home.realResults.intensity.replace("{value}", String(viewedCase.intensity))}</p>
+          <Button type="button" disabled={pending} onClick={() => applyEffect(viewing)}>{copy.applyEffect}</Button>
+        </>}
+      </DialogContent>
+    </Dialog>
     </>
   );
 }

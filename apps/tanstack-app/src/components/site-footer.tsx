@@ -7,8 +7,8 @@ import { localizedPath } from '@/lib/i18n-path'
 /**
  * Site-wide footer for every content page in the (root) layout.
  * Contains the full site navigation: one keyword-anchored link to EVERY
- * indexable page (home + each published tool from lib/tools.ts).
- * When a page ships, it appears here automatically via TOOL_PAGES.
+ * indexable page (home, pricing and each published tool from lib/tools.ts).
+ * Published tools appear here automatically via TOOL_PAGES.
  */
 export function SiteFooter() {
   const { t, langParam, locale } = useTranslation()
@@ -30,6 +30,11 @@ export function SiteFooter() {
             <li>
               <Link to="/{-$lang}" params={{ lang: langParam }} className={linkClass}>
                 {footer.homeLinkText}
+              </Link>
+            </li>
+            <li>
+              <Link to="/{-$lang}/pricing" params={{ lang: langParam }} className={linkClass}>
+                {t.header.navigation.pricing}
               </Link>
             </li>
             {TOOL_PAGES.map((tool) => (

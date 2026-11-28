@@ -12,6 +12,7 @@ import { isNoindexPath } from '@/lib/url-policy'
 
 export const SITEMAP_PATHS: readonly string[] = [
   '/',
+  '/pricing',
   '/skinny-filter',
   '/breast-expansion',
   '/ai-muscle-generator',
