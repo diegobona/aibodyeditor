@@ -21,8 +21,10 @@ async function openEditor(page: Page, remaining = 0) {
     if (route.request().method() === 'POST') posts++;
     return route.fulfill({ json: { available: true, costCredits: 10, freeTrialEdits: 1 } });
   });
-  await page.goto('/');
-  await expect(editor(page).getByRole('button', { name: remaining === 0 ? 'Sign in for a free edit' : 'Edit Photo', exact: true })).toBeEnabled({ timeout: 15_000 });
+  await Promise.all([
+    page.waitForResponse(response => new URL(response.url()).pathname === '/api/body-edit/guest-session'),
+    page.goto('/', { waitUntil: 'domcontentloaded' }),
+  ]);
   return () => posts;
 }
 
@@ -179,8 +181,8 @@ test.describe('Live local body contour preview', () => {
     const posts = await openEditor(page);
     await selectPhoto(page, 'old.png');
     await expect(editor(page).getByRole('img', { name: 'Preview of the photo you selected', exact: true })).toBeVisible();
-    await expect(page.locator('[data-contour-status]').getByRole('status')).toHaveText('Preparing outline…');
-    await expect(page.locator('[data-contour-status] .animate-spin')).toBeVisible();
+    await expect(page.locator('[data-contour-status]').getByRole('status')).toHaveText('Local outline preview · Free');
+    await expect(page.locator('[data-contour-status] .animate-spin')).toHaveCount(0);
     await selectPhoto(page, 'new.png');
     await expect(page.locator('[data-contour-overlay]')).toHaveAttribute('viewBox', '0 0 200 160');
     await page.waitForTimeout(1400);
@@ -225,8 +227,8 @@ test.describe('Live local body contour preview', () => {
       expect(posts()).toBe(0);
 
       await retry.click();
-      await expect(status).toHaveText('Preparing outline…');
-      await expect(preview.locator('.animate-spin')).toBeVisible();
+      await expect(status).toHaveText('Local outline preview · Free');
+      await expect(preview.locator('.animate-spin')).toHaveCount(0);
       await expect(retry).toHaveCount(0);
       await expect.poll(() => attempts).toBe(2);
       releaseRetry!();
@@ -260,8 +262,8 @@ test.describe('Live local body contour preview', () => {
     await selectPhoto(page);
     const preview = page.locator('[data-body-contour-preview]');
     await expect(preview.getByRole('img', { name: 'Preview of the photo you selected', exact: true })).toBeVisible();
-    await expect(preview.locator('[data-contour-status]').getByRole('status')).toHaveText('Preparing outline…');
-    await expect(preview.locator('.animate-spin')).toBeVisible();
+    await expect(preview.locator('[data-contour-status]').getByRole('status')).toHaveText('Local outline preview · Free');
+    await expect(preview.locator('.animate-spin')).toHaveCount(0);
     await expect(preview.getByRole('button')).toHaveCount(0);
     await expect(target(page)).toHaveCount(0);
     await editor(page).getByText('Muscle', { exact: true }).click();

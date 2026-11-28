@@ -153,12 +153,14 @@ for (const path of sitemapPaths) {
   for (const target of sitemapPaths.filter((p) => p !== '/' && KEYWORDS[p] !== undefined)) {
     if (!a.headerLinks.some((l) => l.href === target)) issue(path, `header nav missing ${target}`)
   }
+  if (!a.headerLinks.some((link) => link.href === '/pricing' && link.anchor === 'Pricing')) issue(path, 'header nav missing Pricing')
   for (const link of a.headerLinks) {
     const target = link.href.split(/[?#]/)[0]
     if (KEYWORDS[target] === undefined) continue
     if (link.href.includes('#')) {
-      // Non-editor pages legitimately send their edit CTA back to the homepage.
-      if (!(KEYWORDS[path] === undefined && link.href === '/#try')) issue(path, `header has cross-page hash link ${link.href} "${link.anchor}"`)
+      const editorCta = KEYWORDS[path] === undefined && link.href === '/#try'
+      const howItWorks = path !== '/' && link.href === '/#how-it-works' && link.anchor === 'How it works'
+      if (!editorCta && !howItWorks) issue(path, `header has cross-page hash link ${link.href} "${link.anchor}"`)
     }
     else if (!validAnchor(target, link.anchor)) issue(path, `header link to ${target} uses anchor "${link.anchor}"`)
   }

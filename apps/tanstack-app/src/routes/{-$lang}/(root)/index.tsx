@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Gift, Image, Images, Infinity as InfinityIcon, Smartphone, Sparkles } from "lucide-react";
 import { Button } from "@libs/react-shared/ui/button";
 import { useTranslation } from "@/hooks/use-translation";
 import { routeHead } from "@/lib/seo";
@@ -18,6 +18,16 @@ export const Route = createFileRoute("/{-$lang}/(root)/")({
 
 type Item = { title: string; description: string };
 
+const guideScreenshots = ["intensity", "target", "reuse"] as const;
+const editorBenefits = [
+  { key: "guestTrial", icon: Sparkles, style: "bg-violet-100 text-violet-950" },
+  { key: "signupCredits", icon: Gift, style: "bg-amber-100 text-amber-950" },
+  { key: "batch", icon: Images, style: "bg-indigo-100 text-indigo-950" },
+  { key: "localPreview", icon: Image, style: "bg-teal-100 text-teal-950" },
+  { key: "creditExpiry", icon: InfinityIcon, style: "bg-sky-100 text-sky-950" },
+  { key: "mobile", icon: Smartphone, style: "bg-rose-100 text-rose-950" },
+] as const;
+
 function HomePage() {
   const { t, langParam } = useTranslation();
   const home = t.home;
@@ -27,7 +37,27 @@ function HomePage() {
 
   return (
     <div className="bg-background">
-      <ExamplePlayground introduction={home.hero.seoIntro} selectedMode={editMode} onModeChange={setEditMode} pending={editingPending} onPendingChange={setEditingPending} uploadFirst compactGallery />
+      <ExamplePlayground introduction={home.hero.seoIntro} batchEntryBenefit={home.batchEditing.zipBenefit}
+        selectedMode={editMode} onModeChange={setEditMode} pending={editingPending} onPendingChange={setEditingPending} uploadFirst compactGallery />
+
+      <Section id="about-the-editor" className="border-y border-border py-8 md:py-12">
+        <div className="grid max-w-5xl items-baseline gap-3 md:grid-cols-[2fr_3fr] md:gap-12">
+          <h2 className="font-display text-3xl font-semibold tracking-tight text-foreground md:text-4xl">
+            {home.productGuide.introTitle}
+          </h2>
+          <p className="max-w-prose text-base leading-relaxed text-muted-foreground md:text-lg">
+            {home.productGuide.introText}
+          </p>
+        </div>
+        <ul className="mt-5 flex flex-wrap gap-2 md:mt-7">
+          {editorBenefits.map(({ key, icon: Icon, style }) => (
+            <li key={key} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold ${style}`}>
+              <Icon className="size-4 shrink-0" aria-hidden="true" />
+              {home.productGuide.benefits[key]}
+            </li>
+          ))}
+        </ul>
+      </Section>
 
       <Section id="how-it-works" className="bg-card py-14 md:py-20">
         <SectionHeading title={home.howItWorks.title} />
@@ -49,6 +79,34 @@ function HomePage() {
             </li>
           ))}
         </ol>
+      </Section>
+
+      <Section id="editing-guide" className="py-10 md:py-14">
+        <SectionHeading title={home.productGuide.featuresTitle} />
+        <div className="grid gap-8 lg:grid-cols-3 lg:gap-6">
+          {guideScreenshots.map((key) => {
+            const feature = home.productGuide[key];
+            return (
+              <figure key={key} className="grid min-w-0 items-center gap-4 sm:grid-cols-2 sm:gap-6 lg:block">
+                <div className="flex aspect-[4/3] items-center justify-center rounded-2xl border border-border bg-card p-3 sm:p-4">
+                  <img
+                    src={`/guides/editor/${key}.webp`}
+                    alt={feature.alt}
+                    width={800}
+                    height={600}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full object-contain"
+                  />
+                </div>
+                <figcaption className="lg:mt-4">
+                  <h3 className="text-xl font-semibold tracking-tight text-foreground">{feature.title}</h3>
+                  <p className="mt-2 max-w-prose text-sm leading-relaxed text-muted-foreground">{feature.description}</p>
+                </figcaption>
+              </figure>
+            );
+          })}
+        </div>
       </Section>
 
       <Section id="pricing" className="py-8 md:py-10">

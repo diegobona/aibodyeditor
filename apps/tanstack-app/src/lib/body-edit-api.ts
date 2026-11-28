@@ -9,7 +9,7 @@ import { bodyEditExpiresAt, type BodyEditHistory } from '../../../../libs/credit
 const noStore = { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' };
 const statuses: Record<string, number> = {
   UNAUTHORIZED: 401, FORBIDDEN: 403, INVALID_ORIGIN: 403, INVALID_INPUT: 400, INVALID_INSTRUCTIONS: 400, NOT_CONFIGURED: 503, SESSION_UNAVAILABLE: 503,
-  NOT_FOUND: 404, IDEMPOTENCY_CONFLICT: 409, INSUFFICIENT_CREDITS: 402, TIMEOUT: 504,
+  NOT_FOUND: 404, IDEMPOTENCY_CONFLICT: 409, PRICE_CHANGED: 409, INSUFFICIENT_CREDITS: 402, TIMEOUT: 504,
   CANCELLED: 502, UPSTREAM_ERROR: 502, INVALID_RESPONSE: 502, OUTPUT_TOO_LARGE: 502,
   ASYNC_RESPONSE: 502, STORAGE_ERROR: 502, RESULT_UNAVAILABLE: 502, INTERNAL_ERROR: 500,
   TRIAL_EXHAUSTED: 403, TRIAL_IN_PROGRESS: 409, RATE_LIMITED: 429,
@@ -79,6 +79,13 @@ export function createBodyEditHandlers(deps: {
       throw new BodyEditError('SESSION_UNAVAILABLE', 503);
     }
     if (found?.banned) throw new BodyEditError('FORBIDDEN', 403);
+    // An account change in a different tab must not spend another user's credits
+    // or turn a confirmed paid edit into a guest trial.
+    const expectedAccount = request.headers.get('X-Body-Edit-Account');
+    if (expectedAccount !== null) {
+      if (!found?.id) throw new BodyEditError('UNAUTHORIZED', 401);
+      if (found.id !== expectedAccount) throw new BodyEditError('FORBIDDEN', 403);
+    }
     return found;
   };
   const principal = async (request: Request) => {
@@ -95,7 +102,9 @@ export function createBodyEditHandlers(deps: {
         const result = await read(deps.service, current.id);
         if (result.job.userId !== current.id) throw new BodyEditError('FORBIDDEN', 403);
         return result;
-      } catch (error) { if (!(error instanceof BodyEditError) || error.code !== 'NOT_FOUND') throw error; }
+      } catch (error) {
+        if (request.headers.has('X-Body-Edit-Account') || !(error instanceof BodyEditError) || error.code !== 'NOT_FOUND') throw error;
+      }
     }
     const guest = await deps.guest?.getIdentity(request, false);
     if (!guest) throw new BodyEditError(current ? 'NOT_FOUND' : 'UNAUTHORIZED', current ? 404 : 401);
@@ -111,10 +120,15 @@ export function createBodyEditHandlers(deps: {
     async account(request: Request) {
       try {
         if (request.headers.get('Origin') !== new URL(request.url).origin) throw new BodyEditError('INVALID_ORIGIN', 403);
+        const started = performance.now();
         const current = await user(request);
+        const authenticated = performance.now();
         if (!current?.id) throw new BodyEditError('UNAUTHORIZED', 401);
         if (!deps.initializeAccount) throw new BodyEditError('NOT_CONFIGURED', 503);
-        return json({ ownerId: current.id, ...await deps.initializeAccount(current.id, new Date()) });
+        const account = await deps.initializeAccount(current.id, new Date());
+        return json({ ownerId: current.id, ...account }, 200, {
+          'Server-Timing': `auth;dur=${(authenticated - started).toFixed(1)},account;dur=${(performance.now() - authenticated).toFixed(1)}`,
+        });
       } catch (error) { return failure(error); }
     },
     async history(request: Request) {
@@ -166,6 +180,9 @@ export function createBodyEditHandlers(deps: {
       try {
         const current = await principal(request);
         if (request.headers.get('Origin') !== new URL(request.url).origin) throw new BodyEditError('INVALID_ORIGIN', 403);
+        if (request.headers.has('X-Body-Edit-Account') && request.headers.get('X-Body-Edit-Cost') !== String(BODY_EDIT_CREDIT_COST)) {
+          throw new BodyEditError('PRICE_CHANGED', 409);
+        }
         const form = await boundedForm(request);
         const image = form.get('image');
         if (!(image instanceof File) || form.getAll('image').length !== 1 || !image.size) throw new BodyEditError('INVALID_INPUT', 400);
@@ -211,19 +228,23 @@ export function createBodyEditHandlers(deps: {
     },
     async image(request: Request, jobId: string) {
       try {
+        const started = performance.now();
         const current = await user(request);
+        const authenticated = performance.now();
         if (new URL(request.url).searchParams.get('continue') === '1') {
           if (!current?.id) throw new BodyEditError('UNAUTHORIZED', 401);
           const balance = current.creditBalance ?? 0;
           if (!Number.isFinite(balance) || balance < BODY_EDIT_CREDIT_COST) throw new BodyEditError('INSUFFICIENT_CREDITS', 402);
         }
         const { job } = await owned(request, jobId, current);
+        const authorized = performance.now();
         if (job.status !== 'succeeded' || !job.resultKey || bodyEditExpiresAt(job.createdAt).getTime() <= Date.now()) throw new BodyEditError('NOT_FOUND', 404);
         const image = await deps.readImage(job.resultKey); if (!image) throw new BodyEditError('NOT_FOUND', 404);
         if (!bodyEditConfig.allowedMimeTypes.includes(image.mimeType as any) || image.bytes.byteLength > bodyEditConfig.maxOutputBytes) throw new BodyEditError('STORAGE_ERROR', 502);
         const extension = image.mimeType.slice('image/'.length);
         const disposition = new URL(request.url).searchParams.get('download') === '1' ? 'attachment' : 'inline';
         return new Response(new Uint8Array(image.bytes), { headers: { ...noStore, 'Content-Type': image.mimeType,
+          'Server-Timing': `auth;dur=${(authenticated - started).toFixed(1)},ownership;dur=${(authorized - authenticated).toFixed(1)},storage;dur=${(performance.now() - authorized).toFixed(1)}`,
           'Content-Disposition': `${disposition}; filename="ai-body-edit-${jobId}.${extension}"` } });
       } catch (error) { return failure(error); }
     },

@@ -1,5 +1,5 @@
-import { useEffect, useId, useRef, useState, type DragEvent, type RefObject } from "react";
-import { ChevronDown, Download, ImageUp, LoaderCircle, PencilLine, RefreshCw, Sparkles, X } from "lucide-react";
+import { useEffect, useId, useMemo, useRef, useState, type DragEvent, type RefObject } from "react";
+import { ChevronDown, Download, Images, ImageUp, LoaderCircle, PencilLine, RefreshCw, Sparkles, X } from "lucide-react";
 import { authClientReact } from "@libs/auth/authClient";
 import { Button } from "@libs/react-shared/ui/button";
 import { CreditPackOptions } from "@/components/credit-pack-purchase";
@@ -18,10 +18,12 @@ import { loadBodyEditResultFile, loadSavedBodyEdit } from '@libs/react-shared/ut
 import { readSavedBodyEdit, clearSavedBodyEdit } from '@libs/react-shared/utils/body-edit-history-handoff';
 import { BodyEditIntensitySlider } from "@libs/react-shared/components/body-edit-intensity";
 import { BodyContourPreview } from "@libs/react-shared/components/body-contour-preview";
-import { useBodyEdit } from "@libs/react-shared/hooks/use-body-edit";
+import { useBodyEdit, type BodyEditView } from "@libs/react-shared/hooks/use-body-edit";
+import { useBodyEditBatch } from "@libs/react-shared/hooks/use-body-edit-batch";
 import { useBodyEditAccount } from "@libs/react-shared/hooks/use-body-edit-account";
 import { cn } from "@libs/ui/utils/cn";
 import {
+  BODY_EDIT_BATCH_MAX_FILES,
   BODY_EDIT_MODES,
   BODY_EDIT_INTENSITY,
   bodyEditConfig,
@@ -32,7 +34,15 @@ import { BODY_EDIT_CREDIT_COST } from "../../../../../config/credits";
 import { useTranslation } from "@/hooks/use-translation";
 import { LoginForm } from "@/components/login-form";
 import { SignupForm } from "@/components/signup-form";
+import { localizedPath } from "@/lib/i18n-path";
+import { BodyEditBatchPanel } from "./body-edit-batch-panel";
+import { PreparedPhotoList } from "./prepared-photo-list";
+import { photoKey } from "./batch-photo-thumbnail";
+import { BatchPickerHint, BatchPickerLaunch } from "./batch-photo-picker";
 import type { EditorPhotoSource, EditorSample, EditorSettings } from "./showcase-data";
+
+type SavedPhoto = { file?: File; name: string; result: BodyEditView };
+type PreparedPhotos = { first: File; remaining: File[]; saved?: SavedPhoto };
 
 /** Load the original half as a photo for the shared outline and editing flow. */
 async function sampleOriginal(sample: EditorSample): Promise<File> {
@@ -79,6 +89,7 @@ export function UploadDropzone({
   className,
   layout = "card",
   compactWorkbench = false,
+  batchEntryBenefit,
   selectedMode,
   defaultMode = "slim",
   defaultIntensity = BODY_EDIT_INTENSITY.default,
@@ -94,6 +105,7 @@ export function UploadDropzone({
   className?: string;
   layout?: "card" | "workbench";
   compactWorkbench?: boolean;
+  batchEntryBenefit?: string;
   selectedMode?: BodyEditMode;
   defaultMode?: BodyEditMode;
   defaultIntensity?: BodyEditIntensity;
@@ -112,10 +124,16 @@ export function UploadDropzone({
   const session = authClientReact.useSession();
   const editing = useBodyEdit(session.data?.user?.id, session.isPending);
   const wallet = useBodyEditAccount(session.data?.user?.id, session.isPending);
+  const batch = useBodyEditBatch(session.data?.user?.id);
   const inputId = useId();
   const localInputRef = useRef<HTMLInputElement>(null);
   const inputRef = photoInputRef ?? localInputRef;
+  const editorRef = useRef<HTMLDivElement>(null);
   const [file, setFile] = useState<File | null>(null);
+  const [prepared, setPrepared] = useState<PreparedPhotos>();
+  const [queueError, setQueueError] = useState("");
+  const selectionOwner = useRef(session.data?.user?.id);
+  const [pickerSession, setPickerSession] = useState(0);
   const [photoSource, setPhotoSource] = useState<EditorPhotoSource>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [localMode, setLocalMode] = useState<BodyEditMode>(defaultMode);
@@ -132,6 +150,9 @@ export function UploadDropzone({
   const [loadingSample, setLoadingSample] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [continuing, setContinuing] = useState(false);
+  const batchUncertain = batch.items.some(item => item.status === 'uncertain');
+  const batchChecking = batch.items.some(item => item.status === 'checking');
+  const batchBusy = batch.running || batchUncertain;
   const [historyLoading, setHistoryLoading] = useState(false), [historyError, setHistoryError] = useState(false), [historyAttempt, setHistoryAttempt] = useState(0);
   const continuationRequest = useRef<AbortController | null>(null);
   const mounted = useRef(true);
@@ -147,11 +168,22 @@ export function UploadDropzone({
   const startLock = useRef(false);
   const mode = selectedMode ?? localMode,
     pending = editing.pending || preparing;
+  const pendingLabel = editing.checkingPrevious ? editCopy.checkingPrevious : editCopy.pending;
   const unresolved = editing.error?.uncertain === true,
-    locked = pending || unresolved || continuing;
+    locked = pending || unresolved || continuing || batchBusy;
   const available = editing.config?.available,
     cost = editing.config?.costCredits ?? BODY_EDIT_CREDIT_COST;
   const needsCredits = Boolean(session.data?.user && wallet.account && wallet.account.balance < cost);
+  useEffect(() => {
+    if (session.isPending) return;
+    const nextOwner = session.data?.user?.id;
+    if (selectionOwner.current && selectionOwner.current !== nextOwner) {
+      clearDraft();
+      setCreditsOpen(false);
+      setPickerSession(value => value + 1);
+    }
+    selectionOwner.current = nextOwner;
+  }, [session.data?.user?.id, session.isPending]);
   const aliases: Record<string, string> = {
     UNAUTHORIZED: "UNAUTHENTICATED",
     INVALID_ORIGIN: "FORBIDDEN",
@@ -168,6 +200,8 @@ export function UploadDropzone({
     : "";
   useEffect(() => {
     mounted.current = true;
+    // The native picker can return files before React has hydrated the upload area.
+    if (inputRef.current?.files?.length) takeSelection(inputRef.current);
     return () => { mounted.current = false; continuationRequest.current?.abort(); };
   }, []);
   useEffect(() => {
@@ -195,6 +229,7 @@ export function UploadDropzone({
     }
     if (locked) return;
     let active = true;
+    if (batch.items.length) batch.reset();
     clearSavedBodyEdit(); setHistoryError(false);
     setError("");
     setLocalMode(sample.mode);
@@ -207,6 +242,7 @@ export function UploadDropzone({
       setLoadingSample(false);
       return;
     }
+    setPrepared(undefined);
     editing.reset();
     setReference(undefined);
     setSampleNeedsGeneration(false);
@@ -241,23 +277,22 @@ export function UploadDropzone({
   useEffect(() => {
     if (session.data?.user?.id) setSigninOpen(false);
   }, [session.data?.user?.id]);
-  const pickFile = (candidate: File | undefined) => {
-    if (!candidate || locked) return;
-    if (
-      !bodyEditConfig.allowedMimeTypes.includes(
-        candidate.type as (typeof bodyEditConfig.allowedMimeTypes)[number],
-      )
-    ) {
-      setError(copy.errors.type);
-      return;
-    }
-    if (candidate.size > bodyEditConfig.maxInputBytes) {
-      setError(copy.errors.size);
-      return;
-    }
+  function photoError(candidate: File) {
+    if (!(bodyEditConfig.allowedMimeTypes as readonly string[]).includes(candidate.type)) return copy.errors.type;
+    if (!candidate.size) return editCopy.errors.INVALID_INPUT;
+    if (candidate.size > bodyEditConfig.maxInputBytes) return copy.errors.size;
+    return "";
+  }
+  const pickFile = (candidate: File | undefined, group?: PreparedPhotos, keepSettings = preserveSettingsOnPhotoChange) => {
+    if (!candidate || locked || startLock.current) return;
+    const message = photoError(candidate);
+    if (message) { setError(message); return; }
+    if (batch.items.length && !batch.reset()) return;
     setError("");
+    setQueueError("");
+    setPrepared(group);
     editing.reset();
-    if (!preserveSettingsOnPhotoChange) {
+    if (!keepSettings) {
       inheritedInstructions.current = undefined;
       setInstructions("");
       setInstructionsOpen(false);
@@ -271,14 +306,93 @@ export function UploadDropzone({
     clearSavedBodyEdit(); setHistoryError(false);
     onSampleClear?.();
   };
+  function mergeSelection(selection: FileList | File[], existing: File[], saved?: SavedPhoto) {
+    const batchCopy = t.home.batchEditing;
+    const photos = new Map(existing.map(photo => [photoKey(photo), photo]));
+    for (const photo of Array.from(selection)) {
+      if (photoError(photo)) return { error: batchCopy.invalidFile.replace("{name}", () => photo.name) };
+      const key = photoKey(photo);
+      if (saved?.file && key === photoKey(saved.file)) continue;
+      if (!photos.has(key)) photos.set(key, photo);
+    }
+    const limit = BODY_EDIT_BATCH_MAX_FILES - (saved ? 1 : 0);
+    if (photos.size > limit) return { error: batchCopy.entryLimit.replace("{max}", String(limit)) };
+    if (photos.size === existing.length) return { error: batchCopy.duplicate };
+    const [first, ...remaining] = photos.values();
+    return { group: { first, remaining, saved } };
+  }
+  function selectPhotos(selection: FileList | File[]) {
+    if (locked || startLock.current || !selection?.length) return;
+    if (selection.length === 1) {
+      pickFile(selection[0]);
+      return;
+    }
+    const { group, error } = mergeSelection(selection, []);
+    if (group) pickFile(group.first, group.remaining.length ? group : undefined);
+    else setError(error);
+  }
+  function takeSelection(input: HTMLInputElement) {
+    const files = Array.from(input.files ?? []);
+    input.value = "";
+    if (input.disabled || !files.length) return;
+    if (!prepared) {
+      selectPhotos(files);
+      return;
+    }
+    // Replacing the preview photo keeps the rest of the selected queue.
+    const [first] = files;
+    if (prepared.saved?.file && photoKey(first) === photoKey(prepared.saved.file)) {
+      setQueueError(t.home.batchEditing.duplicate);
+      return;
+    }
+    if (photoKey(first) !== photoKey(prepared.first)) {
+      const remaining = prepared.remaining.filter(photo => photoKey(photo) !== photoKey(first));
+      pickFile(first, remaining.length || prepared.saved ? { ...prepared, first, remaining } : undefined);
+    }
+  }
+  function addPrepared(selection: FileList | File[] | null) {
+    if (!selection?.length || !prepared || locked) return "";
+    const { group, error } = mergeSelection(selection, [prepared.first, ...prepared.remaining], prepared.saved);
+    if (group) setPrepared(group);
+    setQueueError(error ?? "");
+    return error ?? "";
+  }
+  function removePrepared(index: number) {
+    if (!prepared || locked) return;
+    setQueueError("");
+    if (index > 0) {
+      const remaining = prepared.remaining.filter((_, i) => i !== index - 1);
+      setPrepared(remaining.length || prepared.saved ? { ...prepared, remaining } : undefined);
+      return;
+    }
+    const [first, ...remaining] = prepared.remaining;
+    if (first) pickFile(first, remaining.length || prepared.saved ? { ...prepared, first, remaining } : undefined, true);
+    else clearPhoto();
+  }
+  function movePrepared(photo: File, destination: File) {
+    if (!prepared || locked || startLock.current || loadingSample || historyLoading) return;
+    const photos = [prepared.first, ...prepared.remaining];
+    const from = photos.indexOf(photo), to = photos.indexOf(destination);
+    if (from < 0 || to < 0 || from === to) return;
+    photos.splice(from, 1);
+    photos.splice(to, 0, photo);
+    const [first, ...remaining] = photos;
+    if (first === prepared.first) setPrepared({ ...prepared, first, remaining });
+    else pickFile(first, { ...prepared, first, remaining }, true);
+  }
   const onDrop = (event: DragEvent<HTMLElement>) => {
     event.preventDefault();
     setDragging(false);
-    pickFile(event.dataTransfer.files?.[0]);
+    if (prepared) addPrepared(event.dataTransfer.files);
+    else selectPhotos(event.dataTransfer.files);
   };
   const handleSubmit = async () => {
     if (locked || loadingSample || startLock.current) return;
     if (session.data?.user && wallet.error) { await wallet.refresh(); return; }
+    if (prepared && !session.data?.user) {
+      window.open(localizedPath('/signin', locale), '_blank', 'noopener,noreferrer');
+      return;
+    }
     if (needsCredits) { setCreditsOpen(true); return; }
     if (historyError) { setHistoryAttempt(value => value + 1); return; }
     if (!file) {
@@ -291,6 +405,23 @@ export function UploadDropzone({
     }
     if (available === false) {
       setError(editCopy.errors.NOT_CONFIGURED);
+      return;
+    }
+    if (prepared) {
+      const account = wallet.account;
+      if (!account || account.ownerId !== session.data?.user?.id || wallet.loading) return;
+      const photos = [prepared.first, ...prepared.remaining];
+      if (account.balance < photos.length * cost) { setCreditsOpen(true); return; }
+      if (batch.start(photos, { mode, intensity, instructions }, cost, account.balance, prepared.saved)) {
+        clearPhoto();
+        requestAnimationFrame(() => {
+          const results = editorRef.current?.querySelector<HTMLElement>('[data-batch-results]');
+          if (!results) return;
+          results.focus({ preventScroll: true });
+          const top = results.getBoundingClientRect().top;
+          if (top < 0 || top > window.innerHeight - 80) results.scrollIntoView({ block: 'start', behavior: 'instant' });
+        });
+      }
       return;
     }
     startLock.current = true;
@@ -376,6 +507,7 @@ export function UploadDropzone({
         if (account.balance < BODY_EDIT_CREDIT_COST) throw new Error('INSUFFICIENT_CREDITS');
         const saved = await loadSavedBodyEdit({ jobId, origin: window.location.origin, signal: controller.signal });
         if (!active || currentOwner.current !== owner) return;
+        setPrepared(undefined);
         editing.reset();
         setReference(undefined); setGeneratedSettings(undefined); setResultMetadata(null); setSampleNeedsGeneration(false);
         inheritedInstructions.current = undefined; setInstructions(''); setInstructionsOpen(false);
@@ -409,23 +541,46 @@ export function UploadDropzone({
   };
   const clearOriginal = () => {
     if (locked) return;
+    if (prepared) { removePrepared(0); return; }
+    setPrepared(undefined);
     clearSavedBodyEdit(); setHistoryError(false);
     setFile(null); setPhotoSource(null); setMobileView("original"); onSampleClear?.();
     if (inputRef.current) inputRef.current.value = "";
   };
-  const clearPhoto = () => {
-    // Clear only local editor state; previous saved results remain in My works.
-    if (locked) return;
-    clearSavedBodyEdit(); setHistoryError(false);
-    editing.reset(); setReference(undefined); setGeneratedSettings(undefined);
+  function clearDraft() {
+    setPrepared(undefined); setQueueError("");
+    setHistoryError(false); setReference(undefined); setGeneratedSettings(undefined);
+    setPreviewUrl(null); setResultMetadata(null);
     setSampleNeedsGeneration(false);
     setError("");
     inheritedInstructions.current = undefined;
     setInstructions(""); setInstructionsOpen(false); setFile(null); setPhotoSource(null);
     setMobileView("original"); onSampleClear?.();
     if (inputRef.current) inputRef.current.value = "";
+  }
+  const clearPhoto = () => {
+    if (locked) return;
+    clearDraft();
+    clearSavedBodyEdit();
+    editing.reset();
   };
-  const savedSettings = editing.result ? generatedSettings : reference;
+  const batchSettings = useMemo(() => {
+    const result = editing.result;
+    if (!result || result.sourceInstructions === undefined) return undefined;
+    return { mode: result.result.mode, intensity: result.result.intensity, instructions: result.sourceInstructions };
+  }, [editing.result]);
+  function applyToMorePhotos(photos: File[]) {
+    if (!photos.length || !batchSettings || !editing.result || locked) return;
+    const saved = { result: editing.result, file: file ?? undefined, name: file?.name ?? t.home.batchEditing.firstPhoto };
+    const selection = mergeSelection(photos, [], saved);
+    if (!selection.group) { setError(selection.error); return; }
+    pickFile(selection.group.first, selection.group, true);
+    inheritedInstructions.current = undefined;
+    setLocalMode(batchSettings.mode); onModeChange?.(batchSettings.mode);
+    setIntensity(batchSettings.intensity); setInstructions(batchSettings.instructions);
+    setInstructionsOpen(Boolean(batchSettings.instructions));
+  }
+  const savedSettings = editing.result ? batchSettings : reference;
   const settingsChanged = !!savedSettings && (savedSettings.mode !== mode || savedSettings.intensity !== intensity ||
     (savedSettings.instructions ?? "").trim() !== instructions.trim());
   const changedSample = !!reference && settingsChanged;
@@ -440,9 +595,10 @@ export function UploadDropzone({
   const resultExists = !!editing.result || !!reference;
   const resultSettings = editing.result?.result ?? (needsSampleResult ? { mode, intensity } : generatedSettings && (pending || editing.error || error) ? generatedSettings : reference);
   const generationIncomplete = !!generatedSettings && !editing.result && !!(editing.error || error);
-  const input = <input ref={inputRef} id={inputId} type="file" accept={bodyEditConfig.allowedMimeTypes.join(",")}
-    disabled={locked} className="sr-only" aria-label={copy.inputLabel}
-    onChange={(event) => pickFile(event.target.files?.[0])} />;
+  const showBatchEntry = !file && !resultExists && !historyLoading && !loadingSample;
+  const input = <input key={pickerSession} ref={inputRef} id={inputId} data-editor-photo-input type="file"
+    multiple={!prepared} accept={bodyEditConfig.allowedMimeTypes.join(",")} disabled={locked}
+    hidden aria-label={copy.inputLabel} onChange={event => takeSelection(event.currentTarget)} />;
   const photoActions = <div className="flex shrink-0 items-center gap-1.5">
     <button type="button" disabled={locked} aria-label={copy.replace} title={copy.replace} onClick={() => inputRef.current?.click()}
       className={cn("flex items-center justify-center gap-1.5 rounded-full border border-primary bg-primary text-xs font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50", workbench ? "min-h-9 px-2.5" : "min-h-10 px-3")}>
@@ -463,18 +619,37 @@ export function UploadDropzone({
           className={workbench ? "flex h-full flex-col rounded-none border-0 [&>div:last-child]:min-h-20" : undefined}
           frameClassName={workbench ? "h-[420px] sm:h-[480px] lg:h-auto lg:min-h-0 lg:flex-1" : undefined} />
         {!workbench && <div className="absolute right-2 top-2 flex max-w-[calc(100%-1rem)] flex-wrap justify-end gap-2">{photoActions}</div>}
-      </> : <label htmlFor={inputId} className={cn(
-        "flex min-h-80 flex-col items-center justify-center gap-4 border-2 border-dashed p-8 text-center transition-colors",
+      </> : <div className={cn(
+        "relative isolate flex min-h-80 flex-col items-center justify-center gap-4 border-2 border-dashed p-5 text-center transition-colors sm:p-8",
         workbench ? "h-full min-h-0 rounded-2xl" : "rounded-[20px]",
-        locked ? "cursor-wait" : "cursor-pointer", dragging ? "border-primary bg-accent" : "border-input bg-background hover:border-primary/60") }>
-        <span className="flex size-16 items-center justify-center rounded-2xl bg-accent text-primary">
-          {loadingSample || historyLoading ? <LoaderCircle className="size-8 animate-spin" aria-hidden="true" /> : <ImageUp className="size-8" aria-hidden="true" />}
-        </span>
-        <span className="max-w-md text-xl font-semibold">{historyLoading ? editCopy.historyLoading : loadingSample ? workspace.loadingSample : copy.dropTitle}</span>
-        <span className="text-sm text-muted-foreground">{copy.dropHint}</span>
-      </label>}
+        dragging ? "border-primary bg-accent" : "border-input bg-background hover:border-primary/60") }>
+        <div className="flex flex-col items-center gap-2">
+          <span className="mb-1 flex size-16 items-center justify-center rounded-2xl bg-accent text-primary">
+            {loadingSample || historyLoading ? <LoaderCircle className="size-8 animate-spin" aria-hidden="true" /> : <ImageUp className="size-8" aria-hidden="true" />}
+          </span>
+          <span className="max-w-md text-xl font-semibold">{historyLoading ? editCopy.historyLoading : loadingSample ? workspace.loadingSample : copy.dropTitle}</span>
+          <span className="text-sm text-muted-foreground">{copy.dropHint}</span>
+        </div>
+        {showBatchEntry && <div data-batch-intro className="flex max-w-sm flex-col items-center gap-1.5">
+          <Button asChild className="h-10 cursor-pointer rounded-full px-5 font-semibold after:absolute after:inset-0">
+            <label htmlFor={inputId} role="button" tabIndex={locked ? -1 : 0} aria-disabled={locked}
+              aria-haspopup="dialog" aria-describedby={inputId + "-batch-intro"}
+              onKeyDown={event => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  if (!locked && !event.repeat) inputRef.current?.click();
+                }
+              }}>
+              {t.home.batchEditing.choose}
+            </label>
+          </Button>
+          <BatchPickerHint id={inputId + "-batch-intro"} max={BODY_EDIT_BATCH_MAX_FILES} />
+          {batchEntryBenefit && <span className="text-xs font-medium text-foreground">{batchEntryBenefit}</span>}
+          {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
+        </div>}
+      </div>}
       {pending && !workbench && <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-[20px] bg-background/90" role="status">
-        <LoaderCircle className="size-7 animate-spin text-primary" aria-hidden="true" /><p className="max-w-xs text-sm font-medium">{editCopy.pending}</p>
+        <LoaderCircle className="size-7 animate-spin text-primary" aria-hidden="true" /><p className="max-w-xs text-sm font-medium">{pendingLabel}</p>
       </div>}
     </div>
   );
@@ -516,18 +691,41 @@ export function UploadDropzone({
     </div>
   </>;
   const needsPhoto = !file && !historyLoading && !historyError && !unresolved;
-  const action = <Button type="button" data-editor-primary-action size="lg" className={cn("h-12 rounded-full px-6 text-base", workbench && "w-full")}
-    disabled={pending || loadingSample || continuing || historyLoading || (!needsPhoto && (session.isPending || wallet.loading))}
-    onClick={unresolved ? () => { void editing.recover(); } : needsPhoto ? () => inputRef.current?.click() : () => { void handleSubmit(); }}>
-    {(pending || historyLoading) && <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />}
-    {unresolved ? editCopy.checkEdit : needsPhoto ? copy.choosePhoto : wallet.error ? editCopy.retryBalance : needsCredits ? editCopy.getCredits : historyLoading ? editCopy.preparingNextEdit : historyError ? editCopy.retry : editing.isGuest && editing.guestRemaining === 0 ? editCopy.signinRequired : copy.submit}
+  const batchCopy = t.home.batchEditing;
+  const count = prepared ? 1 + prepared.remaining.length : 0;
+  const queueTitle = count === 1 ? batchCopy.queuePhotoOne : batchCopy.queuePhotos.replace("{count}", String(count));
+  const total = count * cost;
+  const balanceAfterBatch = prepared && wallet.account?.ownerId === session.data?.user?.id && wallet.account &&
+    !session.isPending && !wallet.loading && !wallet.error ? wallet.account.balance - total : undefined;
+  const shortOnBatch = balanceAfterBatch !== undefined && balanceAfterBatch < 0;
+  const batchQuote = (count === 1 ? batchCopy.totalOne : batchCopy.totalMany)
+    .replace("{count}", String(count)).replace("{cost}", String(cost)).replace("{total}", String(total));
+  let submitLabel = copy.submit;
+  if (prepared) {
+    if (!session.data?.user) submitLabel = batchCopy.signIn;
+    else if (shortOnBatch) submitLabel = t.payment.checkout.buy;
+    else submitLabel = (count === 1 ? batchCopy.startBatchOne : batchCopy.startBatch)
+      .replace("{count}", String(count)).replace("{total}", String(total));
+  }
+  const action = !needsPhoto && <Button type="button" data-editor-primary-action size="lg" className={cn("h-12 rounded-full px-6 text-base", workbench && "w-full")}
+    disabled={pending || loadingSample || continuing || batch.running || historyLoading || session.isPending || wallet.loading}
+    onClick={batchUncertain ? batch.checkStatus : unresolved ? () => { void editing.recover(); } : () => { void handleSubmit(); }}>
+    {((pending && !editing.checkingPrevious) || historyLoading) && <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />}
+    {editing.checkingPrevious || batchChecking ? editCopy.checkingPrevious : unresolved || batchUncertain ? editCopy.checkEdit : wallet.error ? editCopy.retryBalance : prepared ? submitLabel : needsCredits ? editCopy.getCredits : historyLoading ? editCopy.preparingNextEdit : historyError ? editCopy.retry : editing.isGuest && editing.guestRemaining === 0 ? editCopy.signinRequired : submitLabel}
   </Button>;
   const notices = <>
-    {(error || (editError && !['INSUFFICIENT_CREDITS', 'TRIAL_EXHAUSTED'].includes(code))) && <p role="alert" id={inputId + "-error"} className="mt-3 text-sm font-medium text-destructive">
+    {((error && !showBatchEntry) || (editError && !['INSUFFICIENT_CREDITS', 'TRIAL_EXHAUSTED'].includes(code))) && <p role="alert" id={inputId + "-error"} className="mt-3 text-sm font-medium text-destructive">
       {error || editError}{editing.error?.refunded && <span className="mt-1 block">{editing.error.guest ? editCopy.guestRetryNote : editCopy.refunded}</span>}
     </p>}
-    <p className="mt-3 text-xs leading-relaxed text-muted-foreground" role="status">{editing.isGuest ? editing.guestRemaining === 0 ? editCopy.guestUsedNote : editCopy.trialNote
-      : wallet.loading ? editCopy.loadingBalance : wallet.error ? editCopy.balanceError : editCopy.balanceNote.replace('{balance}', String(wallet.account?.balance ?? 0)).replace('{credits}', String(cost))}</p>
+    {prepared && (!session.data?.user || shortOnBatch) && <p data-batch-estimate role="status" className="mt-2 text-sm font-semibold">{batchQuote}</p>}
+    {balanceAfterBatch !== undefined && wallet.account ? <div data-batch-balance role="status" className="mt-2 text-xs leading-relaxed tabular-nums">
+      <p className="text-muted-foreground">{batchCopy.balance.replace("{balance}", String(wallet.account.balance))}</p>
+      {shortOnBatch
+        ? <p className="font-semibold text-destructive">{batchCopy.shortage.replace("{missing}", String(-balanceAfterBatch))}</p>
+        : <p className="font-semibold">{batchCopy.projectedBalance.replace("{balance}", String(balanceAfterBatch))}</p>}
+    </div> : !prepared && <p className="mt-3 text-xs leading-relaxed text-muted-foreground" role="status">{editing.isGuest ? editing.guestRemaining === 0 ? editCopy.guestUsedNote : editCopy.trialNote
+      : wallet.loading ? editCopy.loadingBalance : wallet.error ? editCopy.balanceError
+      : editCopy.balanceNote.replace('{balance}', String(wallet.account?.balance ?? 0)).replace('{credits}', String(cost))}</p>}
     {wallet.account?.bonusGranted && <p className="mt-1 text-xs text-primary" role="status">{editCopy.welcomeNote.replace('{credits}', String(wallet.account.welcomeCredits))}</p>}
   </>;
   const download = editing.result && <Button asChild variant="outline" size="sm" className="rounded-full">
@@ -535,7 +733,7 @@ export function UploadDropzone({
       <Download className="size-4" aria-hidden="true" /><span className={workbench ? 'hidden xl:inline' : undefined}>{editCopy.download}</span>
     </a>
   </Button>;
-  const continueAction = editing.result && <Button type="button" variant="outline" size="sm" disabled={locked || loadingSample || session.isPending || wallet.loading}
+  const continueAction = editing.result && !prepared && <Button type="button" variant="outline" size="sm" disabled={locked || loadingSample || session.isPending || wallet.loading}
     title={editCopy.continueEditingRequirement.replace('{credits}', String(BODY_EDIT_CREDIT_COST))}
     aria-label={editCopy.continueEditing} onClick={() => void continueEditing()} className="h-8 rounded-full border-primary/30 px-2.5 text-xs text-primary hover:bg-accent">
     {continuing ? <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" /> : <PencilLine className="size-3.5" aria-hidden="true" />}
@@ -546,14 +744,19 @@ export function UploadDropzone({
     className="h-8 rounded-full px-2.5 text-xs text-muted-foreground hover:text-destructive">
     <X className="size-3.5" aria-hidden="true" /><span className={workbench ? 'hidden xl:inline' : undefined}>{editCopy.clearResult}</span>
   </Button>;
+  const showBatchResults = batch.items.length > 0 && !file && !prepared && !historyLoading && !historyError;
+  const queueFull = count + (prepared?.saved ? 1 : 0) >= BODY_EDIT_BATCH_MAX_FILES;
   return (
-    <div className={cn(workbench ? "overflow-hidden rounded-3xl border bg-card shadow-sm" : "rounded-[28px] bg-card p-3 shadow-sm", className)}
+    <div ref={editorRef} className={cn("flex flex-col", workbench ? "overflow-hidden rounded-3xl border bg-card shadow-sm" : "rounded-[28px] bg-card p-3 shadow-sm", className)}
       data-body-editor data-layout={layout} data-photo-source={photoSource ?? "empty"} aria-busy={loadingSample || historyLoading}>
       {input}
-      {workbench ? <div className={cn("grid min-w-0 lg:min-h-[320px] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_288px]",
+      {showBatchResults ? <>
+        <BodyEditBatchPanel batch={batch} onChoosePhotos={() => inputRef.current?.click()} />
+        {error && <p role="alert" className="px-4 pb-3 text-sm text-destructive">{error}</p>}
+      </> : <>{workbench ? <div className={cn("grid min-w-0 lg:min-h-[320px] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_288px]",
         compactWorkbench ? "lg:h-[calc(100dvh-300px)] lg:max-h-[640px]" : "lg:h-[calc(100dvh-236px)] lg:max-h-[720px]") }>
         <div className="min-w-0 lg:col-span-2 lg:min-h-0">
-          {(file && previewUrl) || editing.result || reference ? <>
+          {prepared ? photo : (file && previewUrl) || editing.result || reference ? <>
             <div role="tablist" aria-label={workspace.photoViews} className="flex border-b p-2 lg:hidden">
               {(["original", "result"] as const).map(view => <button key={view} type="button" role="tab" id={inputId + "-" + view + "-tab"}
                 aria-selected={mobileView === view} aria-controls={inputId + "-" + view} onClick={() => setMobileView(view)}
@@ -568,11 +771,11 @@ export function UploadDropzone({
               <section id={inputId + "-result"} aria-label={workspace.result} data-photo-panel="result"
                 className={cn("min-h-0 min-w-0 flex-col lg:flex", mobileView === "result" ? "flex" : "hidden")}>
                 <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b px-4 text-xs font-semibold">
-                  <span className="min-w-0 truncate">{editing.result ? editCopy.resultTitle : pending ? editCopy.pending : generationIncomplete ? workspace.generationIncomplete : reference && !needsSampleResult ? workspace.sampleResult : workspace.result}</span><div className="flex shrink-0 items-center gap-1.5">{continueAction}{download}{clearResultAction}</div>
+                  <span className="min-w-0 truncate">{editing.result ? editCopy.resultTitle : pending ? pendingLabel : generationIncomplete ? workspace.generationIncomplete : reference && !needsSampleResult ? workspace.sampleResult : workspace.result}</span><div className="flex shrink-0 items-center gap-1.5">{continueAction}{download}{clearResultAction}</div>
                 </div>
                 <div id="editor-result" className="contents"><div id="hero-showcase" data-result-example={!editing.result && !needsSampleResult ? reference?.id : undefined}
                   className="relative flex h-[420px] min-h-0 items-center justify-center bg-background sm:h-[480px] lg:h-auto lg:flex-1">
-                  {pending ? <div role="status" className="flex max-w-xs flex-col items-center gap-3 p-6 text-center"><LoaderCircle className="size-7 animate-spin text-primary" /><p className="text-sm">{editCopy.pending}</p></div>
+                  {pending ? <div role="status" className="flex max-w-xs flex-col items-center gap-3 p-6 text-center"><LoaderCircle className="size-7 animate-spin text-primary" /><p className="text-sm">{pendingLabel}</p></div>
                     : editing.result ? <BodyEditComparison key={editing.result.jobId} beforeSrc={null} afterSrc={editing.result.result.imageUrl}
                       beforeAlt={editCopy.beforeAlt} afterAlt={editCopy.afterAlt} beforeLabel={editCopy.before} afterLabel={editCopy.after}
                       controlLabel={editCopy.compareLabel} hint={editCopy.compareHint} loadingLabel={editCopy.loadingResult}
@@ -594,7 +797,7 @@ export function UploadDropzone({
                 <div className="flex min-h-20 shrink-0 flex-col justify-center gap-1 border-t px-4 py-2 text-xs leading-relaxed text-muted-foreground" aria-live="polite">
                   {resultSettings && <p data-result-settings className="font-semibold text-foreground">{copy.modes[resultSettings.mode]} · {t.home.realResults.intensity.replace("{value}", String(resultSettings.intensity ?? BODY_EDIT_INTENSITY.default))}</p>}
                   {editing.result && resultMetadata?.jobId === editing.result.jobId && <ImageFileDetails metadata={resultMetadata.metadata} copy={t.imageDetails} locale={locale} />}
-                  {settingsChanged && resultExists ? <p role="status" className="text-primary">{workspace.currentSettingsDiffer}</p> : <p>{editing.result ? workspace.reviewResult : pending ? editCopy.pending : unresolved ? editCopy.checkEdit : reference ? workspace.sampleNote : workspace.resultPlaceholderHint}</p>}
+                  {settingsChanged && resultExists ? <p role="status" className="text-primary">{workspace.currentSettingsDiffer}</p> : <p>{editing.result ? workspace.reviewResult : pending ? pendingLabel : unresolved ? editCopy.checkEdit : reference ? workspace.sampleNote : workspace.resultPlaceholderHint}</p>}
                 </div>
               </section>
             </div>
@@ -617,6 +820,31 @@ export function UploadDropzone({
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3"><Button type="button" variant="outline" disabled={locked} className="rounded-full" onClick={clearPhoto}>{editCopy.editAnother}</Button><div className="flex flex-wrap items-center gap-2">{continueAction}{download}{clearResultAction}</div></div>
         </div> : <>{photo}{controls}<div className="mt-4 flex justify-end">{action}</div></>}
         <div className="px-2 pb-1">{notices}</div>
+      </>}
+      {prepared && <section data-prepared-queue aria-label={queueTitle}
+        className="order-first space-y-2 border-b bg-accent/25 px-3 py-3 sm:px-4"
+        onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); addPrepared(event.dataTransfer.files); }}>
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="mr-auto text-sm font-semibold">{queueTitle}</h2>
+          <BatchPickerLaunch onSelect={addPrepared} disabled={locked || queueFull}>
+            {({ openPicker }) => <Button type="button" size="sm" variant="outline" disabled={locked || queueFull}
+              aria-haspopup="dialog" onClick={openPicker} className="h-9 rounded-full border-primary/40 text-primary">
+              <Images aria-hidden="true" />{batchCopy.add}
+            </Button>}
+          </BatchPickerLaunch>
+          <Button type="button" size="sm" variant="ghost" disabled={locked} onClick={clearPhoto}
+            className="h-9 px-2 text-xs text-muted-foreground">{batchCopy.cancelQueue}</Button>
+        </div>
+        <PreparedPhotoList photos={[prepared.first, ...prepared.remaining]}
+          disabled={locked || loadingSample || historyLoading} onMove={movePrepared} onRemove={removePrepared} />
+        {queueError && <p role="alert" className="text-sm text-destructive">{queueError}</p>}
+      </section>}
+      {editing.result && batchSettings && !prepared && <div className="border-t px-4 py-2">
+        <BatchPickerLaunch disabled={locked} onSelect={applyToMorePhotos}>
+          {({ openPicker }) => <Button type="button" size="sm" variant="outline" disabled={locked}
+            aria-haspopup="dialog" onClick={openPicker}><Images aria-hidden="true" />{batchCopy.apply}</Button>}
+        </BatchPickerLaunch>
+      </div>}
       </>}
       <Dialog open={signinOpen} onOpenChange={setSigninOpen}>
         <DialogContent className="max-h-[90vh] overflow-y-auto">

@@ -9,6 +9,8 @@ import type {
 export interface BodyEditView {
   jobId: string;
   status: "succeeded";
+  /** Known only in the tab that submitted the edit, or for a preset with no custom text. */
+  sourceInstructions?: string;
   result: {
     imageUrl: string;
     downloadUrl: string;
@@ -30,6 +32,7 @@ type Recovery = {
   requestId: string;
   jobId?: string;
   startedAt: number;
+  presetOnly?: true;
 };
 type EditFailure = { code: string; refunded?: boolean; uncertain?: boolean; guest?: boolean };
 const savedJobKey = BODY_EDIT_RECOVERY_KEY;
@@ -62,11 +65,11 @@ export function useBodyEdit(accountId?: string, authPending = false) {
     freeTrialEdits: number;
     guestTrialEdits?: number;
   } | null>(null);
-  const [pending, setPending] = useState(false),
-    [result, setResult] = useState<BodyEditView | null>(null);
+  const [activity, setActivity] = useState<'idle' | 'editing' | 'checking'>('idle');
+  const [result, setResult] = useState<BodyEditView | null>(null);
   const [error, setError] = useState<EditFailure | null>(null);
-  const attempt = useRef<Attempt | null>(null),
-    recovery = useRef<Recovery | null>(null);
+  const recovery = useRef<Recovery | null>(null);
+  const lastInstructions = useRef<{ requestId: string; text: string } | null>(null);
   const busy = useRef(false),
     mounted = useRef(true),
     currentOwner = useRef(ownerId);
@@ -94,7 +97,7 @@ export function useBodyEdit(accountId?: string, authPending = false) {
   }
   function finish() {
     busy.current = false;
-    if (mounted.current) setPending(false);
+    if (mounted.current) setActivity('idle');
   }
   function networkFailure() {
     if (isCurrent()) setError({ code: "NETWORK", uncertain: true });
@@ -132,7 +135,7 @@ export function useBodyEdit(accountId?: string, authPending = false) {
     return () => { active = false; };
   }, [accountId, authPending]);
 
-  async function read(response: Response, expectedRequest: string, expectedOwner: string): Promise<void> {
+  async function read(response: Response, expectedRequest: string, expectedOwner: string, lookupByRequestId = false): Promise<void> {
     const body = await response.json();
     if (!isCurrent() || recovery.current?.requestId !== expectedRequest || recovery.current.ownerId !== expectedOwner) return;
     if (
@@ -157,22 +160,23 @@ export function useBodyEdit(accountId?: string, authPending = false) {
       body.result?.imageUrl &&
       body.result?.downloadUrl
     ) {
-      setResult(body);
+      const source = lastInstructions.current;
+      const sourceInstructions = source?.requestId === expectedRequest ? source.text
+        : recovery.current?.presetOnly === true ? '' : undefined;
+      setResult({ ...body, sourceInstructions });
       if (expectedOwner === 'guest') setGuestRemaining(0);
       setError(null);
-      attempt.current = null;
+      // Keep completed results in this page only; recovery is for unfinished edits.
+      recovery.current = null;
+      clearSaved();
       finish();
       return;
     }
     const code =
       typeof body.error?.code === "string" ? body.error.code : "UNKNOWN";
     // Allow a brief upload/reservation race on refresh, then release stale recovery.
-    if (
-      code === "NOT_FOUND" &&
-      !recovery.current?.jobId &&
-      recovery.current &&
-      Date.now() - recovery.current.startedAt < reservationGraceMs
-    ) {
+    const missingReservation = lookupByRequestId && response.status === 404 && code === 'NOT_FOUND' && !recovery.current.jobId;
+    if (missingReservation && Date.now() - recovery.current.startedAt < reservationGraceMs) {
       schedule();
       return;
     }
@@ -200,10 +204,9 @@ export function useBodyEdit(accountId?: string, authPending = false) {
       finish();
       return;
     }
-    setError({ code, refunded: body.error?.refunded === true, guest: expectedOwner === 'guest' });
+    setError(missingReservation ? null : { code, refunded: body.error?.refunded === true, guest: expectedOwner === 'guest' });
     if (code === 'TRIAL_EXHAUSTED') setGuestRemaining(0);
     else if (expectedOwner === 'guest' && terminal) setGuestRemaining(1);
-    attempt.current = null;
     recovery.current = null;
     clearSaved();
     finish();
@@ -220,21 +223,21 @@ export function useBodyEdit(accountId?: string, authPending = false) {
         : "/api/body-edit?requestId=" + saved.requestId;
       await read(
         await fetch(url, { credentials: "same-origin", cache: "no-store" }),
-        saved.requestId, saved.ownerId,
+        saved.requestId, saved.ownerId, !saved.jobId,
       );
     } catch {
-      networkFailure();
+      if (isCurrent() && recovery.current === saved) networkFailure();
     }
   }
   async function send(value: Attempt) {
     const sendingOwner = ownerId!;
     busy.current = true;
-    setPending(true);
+    setActivity('editing');
     setError(null);
     setResult(null);
     pollStarted.current = Date.now();
     const form = new FormData();
-    form.set("image", value.image);
+    form.set("image", value.image, value.image.name);
     form.set("mode", value.mode);
     form.set("intensity", String(value.intensity));
     if (value.instructions) form.set("instructions", value.instructions);
@@ -249,7 +252,7 @@ export function useBodyEdit(accountId?: string, authPending = false) {
         }), value.requestId, sendingOwner,
       );
     } catch {
-      networkFailure();
+      if (isCurrent() && recovery.current?.requestId === value.requestId) networkFailure();
     }
   }
   async function submit(
@@ -267,7 +270,7 @@ export function useBodyEdit(accountId?: string, authPending = false) {
       return;
     }
     if (!accountId) {
-      busy.current = true; setPending(true); setError(null);
+      busy.current = true; setActivity('editing'); setError(null);
       try {
         const session = await initializeGuest();
         if (!mounted.current || currentOwner.current !== ownerId) { finish(); return; }
@@ -279,30 +282,24 @@ export function useBodyEdit(accountId?: string, authPending = false) {
       }
     }
     const requestId = crypto.randomUUID();
-    recovery.current = { ownerId, requestId, startedAt: Date.now() };
+    lastInstructions.current = { requestId, text: normalizedInstructions };
+    recovery.current = { ownerId, requestId, startedAt: Date.now(), ...(normalizedInstructions ? {} : { presetOnly: true as const }) };
     save(); // Persist before starting the paid request, even before the server returns a job ID.
-    attempt.current = { image, mode, intensity, instructions: normalizedInstructions, requestId };
-    await send(attempt.current);
+    await send({ image, mode, intensity, instructions: normalizedInstructions, requestId });
   }
   async function recover() {
     if (busy.current || !recovery.current) return;
-    // A guest upload with an uncertain response must never be replayed as a paid
-    // account request after login. Cookie-owned lookup can still recover it.
-    if (!recovery.current.jobId && attempt.current && recovery.current.ownerId === ownerId) await send(attempt.current);
-    else {
-      busy.current = true;
-      setPending(true);
-      setError(null);
-      pollStarted.current = Date.now();
-      await check();
-    }
+    busy.current = true;
+    setActivity('checking');
+    setError(null);
+    pollStarted.current = Date.now();
+    await check();
   }
   useEffect(() => {
     clearTimeout(poll.current);
     busy.current = false;
-    attempt.current = null;
     recovery.current = null;
-    setPending(false);
+    setActivity('idle');
     setError(null);
     setResult(null);
     if (!ownerId) return;
@@ -316,10 +313,7 @@ export function useBodyEdit(accountId?: string, authPending = false) {
         (!saved.jobId || uuid.test(saved.jobId))
       ) {
         recovery.current = saved;
-        busy.current = true;
-        setPending(true);
-        pollStarted.current = Date.now();
-        void check();
+        void recover();
       }
     } catch {
       /* Ignore malformed optional recovery data. */
@@ -331,11 +325,11 @@ export function useBodyEdit(accountId?: string, authPending = false) {
   function reset() {
     if (busy.current) return;
     clearTimeout(poll.current);
-    attempt.current = null;
+    lastInstructions.current = null;
     recovery.current = null;
     setError(null);
     setResult(null);
     clearSaved();
   }
-  return { config, pending, result, error, submit, recover, reset, guestRemaining, isGuest: !accountId };
+  return { config, pending: activity !== 'idle', checkingPrevious: activity === 'checking', result, error, submit, recover, reset, guestRemaining, isGuest: !accountId };
 }

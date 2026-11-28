@@ -12,13 +12,14 @@ import { REAL_RESULT_CASES, REAL_RESULT_IMAGES, type EditorPhotoSource, type Edi
 
 type ExampleKey = (typeof REAL_RESULT_CASES)[number]["key"];
 
-export function ExamplePlayground({ selectedMode, onModeChange, pending, onPendingChange, title, introduction, breadcrumb, caseKeys, galleryTitle, galleryDescription, defaultIntensity, uploadFirst = false, compactGallery = false }: {
+export function ExamplePlayground({ selectedMode, onModeChange, pending, onPendingChange, title, introduction, batchEntryBenefit, breadcrumb, caseKeys, galleryTitle, galleryDescription, defaultIntensity, uploadFirst = false, compactGallery = false }: {
   selectedMode: BodyEditMode;
   onModeChange: (mode: BodyEditMode) => void;
   pending: boolean;
   onPendingChange: (pending: boolean) => void;
   title?: string;
   introduction?: string;
+  batchEntryBenefit?: string;
   breadcrumb?: ReactNode;
   caseKeys?: readonly ExampleKey[];
   galleryTitle?: string;
@@ -37,31 +38,64 @@ export function ExamplePlayground({ selectedMode, onModeChange, pending, onPendi
   const appliedFromPreview = useRef(false);
   const previewOpener = useRef<HTMLElement | null>(null);
   const rail = useRef<HTMLDivElement>(null);
+  const autoDirection = useRef(1);
+  const manualScroll = useRef({ target: 0, resumeAt: 0 });
+  const [canScroll, setCanScroll] = useState(false);
   const cases = caseKeys ? REAL_RESULT_CASES.filter(item => caseKeys.includes(item.key)) : REAL_RESULT_CASES;
 
   useEffect(() => {
     const element = rail.current;
-    if (!element || pending || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let frame = 0, last = 0, position = element.scrollLeft, direction = 1;
+    if (!element) return;
+    const measure = () => setCanScroll(element.scrollWidth > element.clientWidth + 1);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [cases.length]);
+
+  useEffect(() => {
+    const element = rail.current;
+    if (!element || !canScroll || pending || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const hover = window.matchMedia("(hover: hover)");
+    let frame = 0, last = 0, position = element.scrollLeft;
     const move = (now: number) => {
       const elapsed = last ? Math.min(now - last, 50) : 0;
       last = now;
       const limit = element.scrollWidth - element.clientWidth;
-      if (document.hidden || element.matches(":hover, :focus-within, :active") || limit <= 0) {
+      if (now < manualScroll.current.resumeAt || document.hidden || element.matches(":focus-within, :active") ||
+        (hover.matches && element.parentElement?.matches(":hover")) || limit <= 0) {
         position = element.scrollLeft;
       } else {
         // Keep fractional pixels so slow movement also works with integer scrollLeft.
         if (Math.abs(element.scrollLeft - position) > 2) position = element.scrollLeft;
-        position += direction * elapsed * 0.018;
-        if (position >= limit) { position = limit; direction = -1; }
-        if (position <= 0) { position = 0; direction = 1; }
+        position += autoDirection.current * elapsed * 0.018;
+        if (position >= limit) { position = limit; autoDirection.current = -1; }
+        if (position <= 0) { position = 0; autoDirection.current = 1; }
         element.scrollLeft = position;
       }
       frame = requestAnimationFrame(move);
     };
     frame = requestAnimationFrame(move);
     return () => cancelAnimationFrame(frame);
-  }, [pending]);
+  }, [canScroll, pending]);
+
+  function scrollExamples(direction: 1 | -1) {
+    const element = rail.current;
+    if (!element) return;
+    const limit = element.scrollWidth - element.clientWidth;
+    if (limit <= 1) return;
+    const [first, second] = element.children;
+    const step = second ? second.getBoundingClientRect().left - first.getBoundingClientRect().left : element.clientWidth;
+    const now = performance.now();
+    // Rapid clicks should advance from the last destination, even mid-animation.
+    const from = now < manualScroll.current.resumeAt ? manualScroll.current.target : element.scrollLeft;
+    const wrap = direction === 1 ? from >= limit - 1 : from <= 1;
+    const target = wrap ? (direction === 1 ? 0 : limit) : Math.max(0, Math.min(limit, from + direction * step));
+    manualScroll.current = { target, resumeAt: now + 1500 };
+    autoDirection.current = direction;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    element.scrollTo({ left: target, behavior: wrap || reducedMotion ? "instant" : "smooth" });
+  }
 
   const viewExample = (key: ExampleKey) => {
     if (pending) return;
@@ -96,12 +130,12 @@ export function ExamplePlayground({ selectedMode, onModeChange, pending, onPendi
         <h2 id="sample-heading" className="text-xs font-semibold">{copy.title}</h2>
       </div>
       <div className="flex min-w-0 items-center gap-2">
-        <button type="button" aria-label={copy.previousExamples} onClick={() => rail.current?.scrollBy({ left: -440, behavior: "smooth" })}
-          className="hidden size-10 shrink-0 items-center justify-center rounded-full border bg-card text-muted-foreground hover:text-primary sm:flex"><ChevronLeft className="size-4" /></button>
+        <button type="button" aria-label={copy.previousExamples} disabled={!canScroll} onClick={() => scrollExamples(-1)}
+          className="flex size-9 shrink-0 items-center justify-center rounded-full border bg-card text-muted-foreground hover:text-primary disabled:opacity-40 sm:size-10"><ChevronLeft className="size-4" /></button>
         <div ref={rail} data-example-rail role="group" aria-label={copy.selectorLabel} className="flex min-w-0 flex-1 gap-2 overflow-x-auto overscroll-x-contain py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {cases.map((value) => (
             <div key={value.key} data-example={value.key} data-subject={value.subject}
-              className={cn("flex w-64 shrink-0 items-center gap-2 overflow-hidden rounded-xl border p-1.5 text-left", selected === value.key ? "border-primary bg-accent ring-1 ring-primary/30" : "border-border bg-card")}>
+              className={cn("flex w-64 max-w-full shrink-0 items-center gap-2 overflow-hidden rounded-xl border p-1.5 text-left", selected === value.key ? "border-primary bg-accent ring-1 ring-primary/30" : "border-border bg-card")}>
               <DiptychPhoto src={REAL_RESULT_IMAGES[value.key]} alt={t.home.realResults[value.key].beforeAlt} className="w-9 shrink-0 rounded-lg" />
               <div className="min-w-0 flex-1">
                 <span className="block truncate text-xs font-semibold leading-snug">{copy.labels[value.key]}</span>
@@ -117,8 +151,8 @@ export function ExamplePlayground({ selectedMode, onModeChange, pending, onPendi
             </div>
           ))}
         </div>
-        <button type="button" aria-label={copy.nextExamples} onClick={() => rail.current?.scrollBy({ left: 440, behavior: "smooth" })}
-          className="hidden size-10 shrink-0 items-center justify-center rounded-full border bg-card text-muted-foreground hover:text-primary sm:flex"><ChevronRight className="size-4" /></button>
+        <button type="button" aria-label={copy.nextExamples} disabled={!canScroll} onClick={() => scrollExamples(1)}
+          className="flex size-9 shrink-0 items-center justify-center rounded-full border bg-card text-muted-foreground hover:text-primary disabled:opacity-40 sm:size-10"><ChevronRight className="size-4" /></button>
       </div>
     </section>
   );
@@ -133,7 +167,7 @@ export function ExamplePlayground({ selectedMode, onModeChange, pending, onPendi
           {breadcrumb}
         </div>
         {!uploadFirst && samplePicker}
-        <UploadDropzone layout="workbench" compactWorkbench={uploadFirst} selectedMode={selectedMode} onModeChange={onModeChange} defaultIntensity={defaultIntensity}
+        <UploadDropzone layout="workbench" compactWorkbench={uploadFirst} batchEntryBenefit={batchEntryBenefit} selectedMode={selectedMode} onModeChange={onModeChange} defaultIntensity={defaultIntensity}
           onPendingChange={onPendingChange} onPhotoChange={setPhotoSource} photoInputRef={photoInput} preserveSettingsOnPhotoChange
           sample={sample} onSampleClear={() => { setSample(undefined); setSelected(undefined); }} />
         {uploadFirst && samplePicker}

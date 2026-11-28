@@ -1,5 +1,82 @@
 # E2E 测试流程目录
 
+## 完成后刷新回到上传入口（2026-11-29）
+
+- 发布状态：本地 typecheck、build 及五项 Edge 检查通过；按用户 2026-11-29 最新要求暂不上线，等待明确部署指令。
+
+- 单张或整批编辑完成后，刷新首页或点击 Logo 默认回到上传区，不重新恢复已完成的结果面板，也不重新生成。
+- 旧版只含已结束任务的浏览器记录不再恢复；仍有处理或待核对任务时继续按原请求查询，不重复提交，未发送照片不自动开始。
+- 返回上传区仅清理页面状态，不发送作品删除请求；服务端保存的结果仍由 My works 管理。
+- ZIP 验收不再依赖刷新恢复已完成批次，仍覆盖当前页面的缓存打包和缺失图片重试。
+- 验收结果：正式 Worker 构建在 Edge 的五项针对性模拟检查全部通过（6.3 秒）：批量完成后刷新和 Logo、单张完成后刷新、处理中按原请求恢复、当前页面 ZIP 缓存/缺失重试。旧合法全终态记录被清除，未出现额外生成或作品删除请求。日志 `test-results/completed-upload-e2e.log`；未调用真实生成或支付。
+
+## 结果页统一重新选图入口（2026-11-28）
+
+- 批量完成后的入口显示中性的 “Choose photos”，打开支持单张或多张的同一个系统选图窗口。
+- 选一张进入单张编辑；选多张进入待编辑队列并显示对应数量和积分。两种选择都不自动生成，须明确点击编辑。
+- 取消选图保留现有结果和下载入口，不清空照片、不新增生成请求；恢复的旧批次结果也使用同一入口。
+- 验收结果：正式 Worker 构建在 Edge 通过三项针对性模拟验收（6.5 秒）：完成批次后选择单张、多张以及恢复旧结果后重新选图。取消保留结果和下载入口，新选择均不自动生成。日志 `test-results/choose-photos-results-e2e.log`；未调用真实生成或支付。
+- typecheck、build 通过；已上线至 `https://aibodyeditor.net`，Worker 版本 `a7339d44-931b-4976-a8a2-76b0fdead7cd`。结果页复用原有 “Choose photos” 翻译和统一选图处理，删除限定下一次仍为批量的旧文案。
+
+## 积分与结果加载优化（2026-11-28）
+
+- 首次没有账户数据时才显示积分加载状态；已有余额在后台刷新时继续显示，编辑按钮不因该刷新而被禁用。
+- 账户数据 30 秒内的普通挂载、回到窗口和恢复可见不重复请求；到期后可刷新。显式积分变更通知立即刷新，仍保留同账户请求合并和账户切换隔离。
+- 已发放首赠的账户日常积分读取走只读路径，首赠、扣费和退款继续保持原子处理；不把公开匿名接口耗时当作登录账户积分耗时。
+- 批量结果原图对比加载完成后，打开放大和关闭直接复用已加载图片，不增加结果图片 GET；卡片位置不变，ZIP 缓存与失败重试维持正常。
+- 真实网络只读证据：全新无 Cookie 的 Edge context，所有 GET 实际联网、非 GET/HEAD 请求中止。首页 DOMContentLoaded 10.15 秒、load 15.00 秒，TLS 1.787 秒；返回的 Server-Timing 为 cfWorker 129 毫秒、cfEdge 417 毫秒。主 JS 一次请求首字节 179 毫秒、完整传输 13.31 秒；部分约 2 KB 且 CF 缓存 HIT 的小 JS 首字节约 10 秒。匿名配置 GET 总耗时 299 毫秒、匿名会话 GET 193 毫秒。两域都到 SJC，未见 Workers 域名稳定更快；本机启用代理，不能把观测推广为全部用户的固定耗时。
+- 数据范围：未使用用户 Cookie，未实测登录余额接口或真实生成。完整 Navigation/ResourceTiming、请求大小、CF headers、curl 两域比较及代理摘要：`test-results/public-network-diagnostic.json`；任务浏览器已关闭。
+- 结果图片验收：本轮合并后的正式 Worker 构建在 Edge 通过原地对比图片复用与 ZIP 缓存两项模拟验收（4.9 秒）。每张结果首次各 GET 一次，打开放大并关闭后没有额外图片 GET；ZIP 点击后没有 JS 或已缓存图片请求，缺失图片失败重试正常。日志 `test-results/result-reuse-e2e.log`；未调用真实生成或支付。积分刷新由独立针对性验收记录。
+- 积分刷新验收：正式包 Edge 3/3 通过（3.7 秒），覆盖首次合并读取、30 秒内复用、慢后台刷新保留余额和编辑按钮、退款后强制刷新。业务接口均为模拟请求。
+- 最终验证与上线：仓储相关 52 项、API 101 项通过；typecheck 与 build 通过。Worker `4acc295f-e919-4cf4-bb61-3f26bed991a9` 已发布至 `https://aibodyeditor.net`。上线后在用户已有 Edge 登录环境只读查看，首页和 My works 均显示实际余额；作品列表返回，但图片仍有明显传输等待。此 UI 检查未取得完整登录接口 Server-Timing，不能量化其提速幅度或认定全部延迟已解决。任务新建标签页已关闭，用户原标签页保留。
+
+## 批量 ZIP 下载等待优化（2026-11-28）
+
+- 已显示的结果图片直接复用浏览器中的原始文件字节打包，不为 ZIP 再次下载。
+- 缺少本地图片时最多并行下载三张，乱序完成后 ZIP 文件仍按选图顺序命名和排列，显示准备进度。
+- 失败或无数据中断时结束等待并提供重试；未成功的 ZIP 不触发文件下载。重试只取结果图片，不重复编辑或扣积分。
+- 验收结果：正式 Worker 构建的四项 Edge 模拟验收已通过：预览原始字节零重复 GET、缺失图片最多三并行及 ZIP 顺序、30 秒无数据超时后重试、卡片内原地对比。并行、超时、对比首轮通过；缓存用例修正刷新后不存在原图滑杆的等待条件，单项复跑通过（3.5 秒）。日志 `test-results/zip-batch-e2e.log`、`test-results/zip-batch-cache-e2e.log`；未调用真实生成或支付。
+- 旧版复现：三张预览已完成后，ZIP 再发三次图片 GET，且前一张响应结束后才取下一张；已有编辑请求仍为三次。Edge 模拟证据：`test-results/zip-batch-baseline.log`（1 项通过，4.9 秒）。
+- 线上冷加载补充诊断：已缓存图片的 ZIP 点击后仍需依次加载 helper 与 fflate 模块，本次 Edge 时序分别为 13.987 秒和 11.276 秒；模块到齐后约 132 毫秒归档完成。刷新后的 helper 冷加载 17.771 秒使默认五秒错误提示验收超时，模拟图片 503 本身仅六毫秒。完整证据 `test-results/zip-live-network-diagnostic.log`；这些是该次无缓存网络观测，并非所有用户的固定耗时。
+- 最终修正将两层模块改为静态导入。正式包缓存用例复跑通过（3.4 秒），新增断言点击 ZIP 后零 JS 资源请求、已加载预览零重复图片 GET，缺失图片失败后仍可重试。日志 `test-results/zip-eager-cache-e2e.log`。
+- 最终上线：typecheck、build 通过；Worker 版本 `7eec04a8-3e26-420b-a72a-a8ef41525ff8` 已发布至 `https://aibodyeditor.net`。线上 Edge 模拟验收通过（37.0 秒，包含页面加载与刷新），缓存样例从点击到文件就绪 177 毫秒，零额外 JS 或图片请求，缺失图片失败重试正常。日志 `test-results/zip-eager-live-smoke.log`；样例耗时不代表所有图片大小或设备的性能。
+
+## 批量结果卡片内对比（2026-11-28）
+
+- 每张完成的结果卡片直接显示原图、生成图和对比滑杆，不必先打开放大弹窗。
+- 拖动或用方向键调整某张卡片的对比位置，仅影响该卡片；不会打开弹窗或再次提交生成。
+- 独立的放大按钮仍能查看所选照片；关闭弹窗后保留卡片的对比位置，下载操作维持原有行为。
+- 验收结果：正式 Worker 构建在 Microsoft Edge 通过三项相关验收（5.5 秒）：卡片内独立拖动/键盘对比与放大、并发顺序、已完成首张复用。日志 `test-results/inline-batch-e2e.log`，结果区截图保存在 `test-results/inline-batch-edge`；未调用真实生成或支付。
+- 上线确认：typecheck 与 build 通过，发布到 `https://aibodyeditor.net`（Worker `854f331d-777a-445a-966c-90482f23fc42`）。线上 Edge 原地对比模拟验收通过（11.1 秒），日志 `test-results/inline-compare-live-smoke.log`。
+
+## 三张并行批量编辑（2026-11-28）
+
+- 选图和设置只准备照片，必须明确点击编辑才提交；同一次快速重复点击不会增加任务。
+- 最多同时生成三张，任意一张完成后补入下一张。进度显示已完成数量和当前编辑数量，结果始终按上传顺序排列，已完成图片立即可看。
+- 提交响应丢失时只按原请求 ID 查询；核对后仍无法确认的任务暂停新提交，其余在途任务正常结算。手动检查先恢复未知任务，再启动剩余照片，不重复提交或计费。
+- 账户级拒绝停止未开始照片，已在途任务仍收齐。未开始照片可删除；提供商失败退款、首张复用、按顺序下载 ZIP 及下载失败重试保持正常。
+- 验收结果：本次正式 Cloudflare 构建在 Microsoft Edge 通过全部 19 项批量验收（16.1 秒），日志 `test-results/parallel-batch-e2e.log`。账户、积分、编辑和结果图片使用模拟接口；未调用真实生成或支付。
+- 上线确认：typecheck、build 通过；已发布到 `https://aibodyeditor.net`，Worker 版本 `769a7049-ebea-4fa9-98f5-09cb131c9062`。线上 Edge 两项模拟接口验收通过（18.7 秒）：选图等待明确点击、最多三张并发并维持结果顺序，日志 `test-results/parallel-batch-live-smoke.log`。
+
+## 选图等待与旧编辑状态查询（2026-11-28）
+
+- 原生选图窗口返回多张照片后，显示所选数量和等待开始的状态。本地轮廓预览、键盘操作、调整设置及停留均不提交编辑或改变积分。
+- 恢复上次处于处理中的批次只查询之前的请求。查询期间明确显示正在核对旧编辑，未提交的照片不会重新排队。
+- 单张编辑的提交响应不明确时，点击「检查编辑状态」只按原请求 ID 查询；不重新上传照片或发送生成请求。
+
+正式构建在 Microsoft Edge 的 8 项针对性验收全部通过（10.2 秒）。覆盖键盘选图后等待、旧编辑查询、单张明确点击后生成和一次启动顺序批量，共使用模拟账户与图片。
+
+## 顺序批量编辑（2026-11-28）
+
+- 原生选图和拖放支持一张或多张；单张进入普通编辑，多个文件按原顺序列出，开始前可追加、删除和排序，取消选图保留现状。
+- 批量开始按钮显示本次数量和总积分。余额不足时显示差额和一个购买入口，无法提前提交首张。游客登录后方可提交整批。
+- 点击一次便按当前设置串行生成。页面显示「正在处理第几张」，已完成照片即刻出现在各自的位置，不需要确认余图。重复点击、查看结果和丢失响应后查询都不产生额外编辑。
+- 同一张已保存结果的分块下载可超过 30 秒；在每 12 秒收到一块的 36 秒模拟传输中仍然只取一次图片。整批每张只提交一次。
+- 下载 ZIP 按选择顺序包含已完成照片，可在处理期间下载已完成的部分。失败或排队中的照片不入包。图片下载失败后重试不会重复生成。
+- 登录用户对已完成单张复用设置时只支付新增照片的费用。结果恢复兼容旧批次，已提交或已成功的照片不再提交。
+
+最终 Cloudflare 构建在 Microsoft Edge 通过本组 15 项验收（14.0 秒）。账户、积分和编辑均使用模拟接口；追加三张后两次重排仍保留原成品，仅新增照片消耗 30 积分。
+
 ## OG image and crawl metadata audit (2026-11-11)
 
 - Default OG/Twitter image uses `/ai-body-editor-og.jpg`, a 1200×630 JPEG built directly from the existing actual muscle comparison with one text line; check asset response and decoded dimensions, image metadata and descriptive alt.
@@ -237,6 +314,14 @@ Verification: the final lightweight CSS hover/keyboard hint passed its targeted 
 Verification: both targeted E2E scenarios passed (5.6 s): clearing a sample, choosing/clearing the same local file twice, and disabling Clear photo during pending generation. Typecheck passed (17.211 s); Workers build passed (59.554 s; existing chunk warnings). No live generation or database changes.
 
 ## Automatically scrolling example strip — verified (2026-10-17)
+
+### Manual arrow navigation (2026-11-28)
+
+- On the homepage, the right arrow brings later examples into view and the left arrow returns to earlier examples, even while the automatic scroll is running.
+- Moving the pointer away after manual navigation allows automatic movement to resume. Selecting an example still opens its preview.
+- On phones the arrows also work by touch. Pressing an arrow at the end takes the user back to the beginning, and vice versa.
+
+Verified both regression scenarios in Microsoft Edge against the production Worker build (9.2 seconds). The old release reproduced the desktop arrow failure.
 
 - Hide the top strip's native horizontal scrollbar and slowly scroll through the ten examples automatically, reversing gently at either end. Hover, keyboard focus, touch interaction, pending edits and reduced-motion preferences pause automatic movement; selection and manual navigation remain available.
 - Check the hidden scrollbar, automatic movement and one exact recipe selection. No generation or broad audit.

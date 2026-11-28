@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { createBodyEditHandlers } from '../../../apps/tanstack-app/src/lib/body-edit-api';
 import { BodyEditError, type BodyEditJob, type BodyEditOutcome } from '../../../libs/credits/body-edit-types';
 import type { BodyEditorService } from '../../../libs/ai/body-editor-service';
+import { BODY_EDIT_CREDIT_COST } from '../../../config/credits';
 
 const ORIGIN = 'https://aibodyeditor.net';
 const API_URL = `${ORIGIN}/api/body-edit`;
@@ -13,6 +14,19 @@ const PNG = new Uint8Array(readFileSync(resolve('apps/tanstack-app/public/favico
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const WIRE_LIMIT = MAX_IMAGE_BYTES + 64 * 1024;
 const PRIVATE_ERROR = 'sk-private-unit-only upstream-detail private/storage-path';
+
+test('batch submissions require the account and unit price shown at confirmation', async () => {
+  const { handlers, service, getUser } = setup();
+  const headers = { 'X-Body-Edit-Account': 'user-owner', 'X-Body-Edit-Cost': String(BODY_EDIT_CREDIT_COST) };
+  await expectError(await handlers.submit(formRequest({}, { ...headers, 'X-Body-Edit-Cost': '0' })), 409, 'PRICE_CHANGED');
+  getUser.mockResolvedValueOnce({ id: 'another-owner' });
+  await expectError(await handlers.submit(formRequest({}, headers)), 403, 'FORBIDDEN');
+  getUser.mockResolvedValueOnce(null);
+  await expectError(await handlers.submit(formRequest({}, headers)), 401, 'UNAUTHORIZED');
+  expect(service.submit).not.toHaveBeenCalled();
+  expect((await handlers.submit(formRequest({}, headers))).status).toBe(200);
+  expect(service.submit).toHaveBeenCalledTimes(1);
+});
 
 test('optional body instructions are normalized and forwarded without client prompt/model overrides', async () => {
   const { handlers, service } = setup();
@@ -76,8 +90,8 @@ function outcome(overrides: Partial<BodyEditJob> = {}, reused = false): BodyEdit
       id: JOB_ID, userId: 'user-owner', requestId: REQUEST_ID, inputHash: 'a'.repeat(64),
       mode: 'slim', intensity: 70, model: 'gpt-image-2.5-1k', status: 'succeeded', costCredits: 15,
       resultKey: `private/body-edits/${JOB_ID}.png`, resultMimeType: 'image/png', errorCode: null, refunded: false,
-      createdAt: new Date('2026-10-14T12:00:00Z'), updatedAt: new Date('2026-10-14T12:01:00Z'),
-      deadlineAt: new Date('2026-10-14T12:03:05Z'), ...overrides,
+      createdAt: new Date(Date.now() - 60_000), updatedAt: new Date(),
+      deadlineAt: new Date(Date.now() + 125_000), ...overrides,
     },
     balance: 45, reused,
   };

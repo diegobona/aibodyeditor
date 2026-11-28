@@ -7,12 +7,14 @@ import { TIMEOUTS } from '../helpers/constants';
 const SITE_URL = 'https://aibodyeditor.net';
 const EDITOR_ID = `${SITE_URL}#editor`;
 const TOOLS = [
-  { path: '/', name: 'Body Editor' },
   { path: '/skinny-filter', name: 'Skinny Filter' },
+  { path: '/waist-slimmer', name: 'Waist Slimmer' },
+  { path: '/ai-muscle-generator', name: 'AI Muscle Generator' },
   { path: '/breast-expansion', name: 'AI Breast Expansion' },
+  { path: '/leg-lengthener', name: 'Leg Lengthener' },
 ] as const;
-const INDEXABLE_PAGES = [{ path: '/', name: 'AI Body Editor' }, ...TOOLS.filter(tool => tool.path !== '/')];
-const UPLOAD_PROMPT = 'Click or drop a photo';
+const INDEXABLE_PAGES = [{ path: '/', name: 'AI Body Editor' }, ...TOOLS];
+const UPLOAD_PROMPT = 'Drop photos here';
 const SHARED_EDITOR_INTRO = 'Every guide uses the same AI Body Editor with Slim, Muscle, Proportions and Breast modes, plus a continuous intensity slider.';
 const PREVIEW_NOTICE = 'Sign in to continue with account credits. Your selected photo will stay here.';
 const PREVIEW_PNG = readFileSync(resolve(__dirname, '../../../apps/tanstack-app/public/favicon-32x32.png'));
@@ -25,20 +27,24 @@ async function visit(page: Page, path: string) {
 }
 
 test.describe('One editor, homepage and topic entry points', () => {
-  test('desktop Tools supports its links, outside dismissal and the 768px breakpoint', async ({ page }) => {
-    for (const width of [1280, 768]) {
+  test('desktop Tools lists the five editors beside How it works and Pricing', async ({ page }) => {
+    for (const width of [1280, 1024]) {
       await test.step(`${width}px desktop navigation`, async () => {
         await page.setViewportSize({ width, height: 900 });
         await visit(page, '/');
-        const details = page.locator('header details');
+        const nav = page.getByRole('banner').getByRole('navigation');
+        const details = nav.locator('details');
         const summary = details.locator('summary');
         await expect(summary).toHaveText('Tools');
         await expect(summary).toBeVisible();
         await expect(page.getByRole('button', { name: 'Open main menu' })).toBeHidden();
         await expect(details).toHaveJSProperty('open', false);
+        await expect(nav.getByRole('link', { name: 'How it works' })).toHaveAttribute('href', '#how-it-works');
+        await expect(nav.getByRole('link', { name: 'Pricing' })).toHaveAttribute('href', '/pricing');
 
         await summary.click();
         await expect(details).toHaveJSProperty('open', true);
+        await expect(details.getByRole('link')).toHaveCount(TOOLS.length);
         for (const tool of TOOLS) {
           const link = details.getByRole('link', { name: tool.name, exact: true });
           await expect(link).toBeVisible();
@@ -56,35 +62,38 @@ test.describe('One editor, homepage and topic entry points', () => {
           await summary.click();
           await details.getByRole('link', { name: tool.name, exact: true }).click();
           await expect(page).toHaveURL(new RegExp(`${tool.path}$`));
-          await expect(page.getByRole('heading', { level: 1 })).toHaveText(tool.path === '/' ? 'AI Body Editor' : tool.name);
+          await expect(page.getByRole('heading', { level: 1 })).toHaveText(tool.name);
           await expect(details).toHaveJSProperty('open', false);
         }
+        await nav.getByRole('link', { name: 'How it works' }).click();
+        await expect(page).toHaveURL(/\/#how-it-works$/);
+        await expect(page.locator('#how-it-works h2')).toBeInViewport();
       });
     }
   });
 
   test('Tools can be opened, dismissed and followed with the keyboard', async ({ page }) => {
     await visit(page, '/');
-    const details = page.locator('header details');
+    const details = page.getByRole('banner').getByRole('navigation').locator('details');
     const summary = details.locator('summary');
-    const bodyEditor = details.getByRole('link', { name: 'Body Editor', exact: true });
+    const firstTool = details.getByRole('link', { name: TOOLS[0].name, exact: true });
 
     await summary.focus();
     await summary.press('Enter');
     await expect(details).toHaveJSProperty('open', true);
     await summary.press('Tab');
-    await expect(bodyEditor).toBeFocused();
-    await bodyEditor.press('Escape');
+    await expect(firstTool).toBeFocused();
+    await firstTool.press('Escape');
     await expect(details).toHaveJSProperty('open', false);
     await expect(summary).toBeFocused();
 
     await summary.press('Space');
     await expect(details).toHaveJSProperty('open', true);
     await summary.press('Tab');
-    await expect(bodyEditor).toBeFocused();
-    await bodyEditor.press('Enter');
-    await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('AI Body Editor');
+    await expect(firstTool).toBeFocused();
+    await firstTool.press('Enter');
+    await expect(page).toHaveURL(/\/skinny-filter$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(TOOLS[0].name);
     await expect(details).toHaveJSProperty('open', false);
   });
 
@@ -92,20 +101,24 @@ test.describe('One editor, homepage and topic entry points', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await visit(page, '/');
     const header = page.locator('header');
-    const toggle = header.getByRole('button', { name: 'Open main menu' });
+    const toggle = header.getByRole('button', { name: /main menu/i });
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(header.getByRole('link', { name: 'Pricing', exact: true })).toBeVisible();
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     const navigation = header.getByRole('navigation');
-    await expect(navigation.getByText('Tools', { exact: true })).toBeVisible();
+    const details = navigation.locator('details');
+    await expect(details).toHaveJSProperty('open', false);
+    await expect(navigation.getByRole('link', { name: 'How it works' })).toHaveAttribute('href', '#how-it-works');
+    await details.locator('summary').click();
     for (const tool of TOOLS) {
       const link = navigation.getByRole('link', { name: tool.name, exact: true });
       await expect(link).toBeVisible();
       await expect(link).toHaveAttribute('href', tool.path);
     }
-    await navigation.getByRole('link', { name: 'Body Editor', exact: true }).click();
-    await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('AI Body Editor');
+    await navigation.getByRole('link', { name: 'Waist Slimmer', exact: true }).click();
+    await expect(page).toHaveURL(/\/waist-slimmer$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Waist Slimmer');
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await expect(header.getByRole('navigation')).toHaveCount(0);
   });
@@ -129,7 +142,7 @@ test.describe('One editor, homepage and topic entry points', () => {
       await visit(page, path);
       const editor = page.locator('#try');
       await expect(editor.getByText(UPLOAD_PROMPT, { exact: true })).toBeVisible();
-      await expect(editor.getByRole('button', { name: 'Upload a photo', exact: true })).toBeVisible();
+      await expect(editor.getByRole('button', { name: 'Choose photos', exact: true })).toBeVisible();
       await expect(editor.getByRole('radio')).toHaveCount(4);
       for (const mode of ['Slim', 'Muscle', 'Proportions', 'Breast']) {
         await expect(editor.locator('fieldset').getByText(mode, { exact: true })).toBeVisible();

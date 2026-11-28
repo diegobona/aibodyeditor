@@ -38,7 +38,7 @@ async function publicFixtures(page: Page) {
       return route.fulfill({ contentType: 'application/javascript', body: "self.onmessage=()=>self.postMessage({type:'error',code:'NO_PERSON'});" });
     }
     if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method())) {
-      requests.push(`${request.method()} ${request.url()}`);
+      if (path.startsWith('/api/')) requests.push(`${request.method()} ${request.url()}`);
       return route.abort('blockedbyclient');
     }
     return route.continue();
@@ -108,16 +108,46 @@ test.describe('Editor workbench and explicit example selection', () => {
     }
   });
 
-  test('example strip hides its scrollbar, slowly scrolls automatically and retains exact case selection', async ({ page }) => {
+  test('example strip arrows scroll in both directions and automatic motion resumes', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
-    await visit(page);
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
     const rail = page.locator('[data-example-rail]');
+    const position = () => rail.evaluate(element => element.scrollLeft);
     await expect(rail).toHaveCSS('scrollbar-width', 'none');
+    await rail.scrollIntoViewIfNeeded();
     await page.mouse.move(0, 0);
-    await expect.poll(() => rail.evaluate(element => element.scrollLeft)).toBeGreaterThan(8);
-    await choose(page, 'breastSubtle'); await expectRecipe(page, 'breastSubtle');
-    await expect(page.locator('#samples [data-example]')).toHaveCount(10);
-    await page.screenshot({ path: 'test-results/example-auto-scroll.png' });
+    await expect.poll(position).toBeGreaterThan(8);
+    const next = page.getByRole('button', { name: 'More examples' });
+    await next.hover();
+    const start = await position();
+    await next.click();
+    await expect.poll(position).toBeGreaterThan(start + 140);
+    await page.getByRole('button', { name: 'Previous examples' }).click();
+    await expect.poll(position).toBeLessThan(start + 3);
+    await page.mouse.move(0, 0);
+    const afterClick = await position();
+    await expect.poll(async () => Math.abs(await position() - afterClick), { timeout: 10_000 }).toBeGreaterThan(15);
+    await rail.locator('[data-view-example="breastSubtle"]').click();
+    await expect(page.getByRole('dialog')).toHaveAccessibleName('Breast · Subtle');
+  });
+
+  test.describe('phone example strip', () => {
+    test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, contextOptions: { reducedMotion: 'reduce' } });
+
+    test('example strip arrows support touch and wrap at both ends', async ({ page }) => {
+      const hydrated = page.waitForResponse(response => new URL(response.url()).pathname === '/api/body-edit');
+      await page.goto('/', { waitUntil: 'domcontentloaded' });
+      await hydrated;
+      const rail = page.locator('[data-example-rail]');
+      const position = () => rail.evaluate(element => element.scrollLeft);
+      const end = await rail.evaluate(element => element.scrollWidth - element.clientWidth);
+      await page.getByRole('button', { name: 'Previous examples' }).tap();
+      await expect.poll(position).toBeGreaterThan(end - 2);
+      await page.getByRole('button', { name: 'More examples' }).tap();
+      await expect.poll(position).toBeLessThan(2);
+      await page.getByRole('button', { name: 'More examples' }).tap();
+      await expect.poll(position).toBeGreaterThan(140);
+    });
   });
 
   test('Clear photo resets a sample and allows the same uploaded file to be chosen again', async ({ page }) => {

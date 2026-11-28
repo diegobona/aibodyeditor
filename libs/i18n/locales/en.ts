@@ -1607,6 +1607,34 @@ export const en: Locale = {
     }
   },
   home: {
+    productGuide: {
+      benefits: {
+        guestTrial: "Free edit, no sign-up",
+        signupCredits: "10 free credits at sign-up",
+        localPreview: "Local photo preview",
+        batch: "Batch photo editing",
+        creditExpiry: "Credits never expire",
+        mobile: "Works on phones",
+      },
+      introTitle: "Body retouching for portraits",
+      introText: "Slim a waist, define muscle, lengthen legs or adjust the bust in a portrait. Compare your edit with the original before saving it to your phone or computer.",
+      featuresTitle: "Fine-tune your edit",
+      intensity: {
+        title: "Adjust the strength",
+        description: "Move the Intensity slider left for a subtle change or right for a stronger effect.",
+        alt: "The Intensity slider beneath the editing modes.",
+      },
+      target: {
+        title: "Focus on one area",
+        description: "Open “Extra instructions (optional)” and describe what to change. For a waist edit, ask to keep the arms and hips as they are.",
+        alt: "Extra instructions expanded with a request to slim only the waist.",
+      },
+      reuse: {
+        title: "Try a look on your photo",
+        description: "Select “View example” to see the result, then “Use on my photo” to copy its settings.",
+        alt: "The example controls for previewing a look and applying its settings to your photo.",
+      },
+    },
     metadata: {
       title: "AI Body Editor – Free Online Body Retouch, No Sign Up",
       imageAlt: "AI Body Editor before and after: a man in a green T-shirt with broader shoulders and fuller arms after a muscle edit",
@@ -1615,7 +1643,16 @@ export const en: Locale = {
     nav: {
       tryFree: "Edit a photo",
       pricing: "Pricing",
+      howItWorks: "How it works",
+      myAccount: "My account",
       tools: "Tools",
+      toolItems: {
+        skinnyFilter: { name: "Skinny Filter", description: "Slim your overall silhouette." },
+        waistSlimmer: { name: "Waist Slimmer", description: "Narrow your waistline." },
+        muscleGenerator: { name: "AI Muscle Generator", description: "Add muscle definition." },
+        breastExpansion: { name: "AI Breast Expansion", description: "Adjust the bust under clothing." },
+        legLengthener: { name: "Leg Lengthener", description: "Adjust leg length in a full-body photo." },
+      },
       toolsDescription: "Photo editing guides"
     },
     hero: {
@@ -1823,9 +1860,9 @@ export const en: Locale = {
     },
     upload: {
       inputLabel: "Upload a photo to edit",
-      dropTitle: "Click or drop a photo",
+      dropTitle: "Drop photos here",
       choosePhoto: "Upload a photo",
-      dropHint: "JPG, PNG or WebP · up to 10 MB",
+      dropHint: "JPG, PNG or WebP · up to 10 MB each",
       modeLabel: "Choose an edit",
       modes: {
         slim: "Slim",
@@ -1844,6 +1881,59 @@ export const en: Locale = {
       availability: "Choose a mode and intensity. Your first guest edit is free without signing in.",
       comingSoon: "Choose a mode and intensity, then generate your free guest edit."
     },
+    batchEditing: {
+      zipBenefit: "One-click ZIP download",
+      entryHint: "Select multiple photos to start a batch (up to {max}).",
+      multiSelectCtrl: "Hold Ctrl to select multiple photos for batch editing.",
+      multiSelectCommand: "Hold ⌘ to select multiple photos for batch editing.",
+      entryLimit: "Choose up to {max} photos.",
+      firstPhoto: "First photo",
+      previewPhoto: "Settings preview",
+      reorder: "Reorder {name}",
+      reorderHint: "Drag photos to reorder.",
+      reorderKeys: "Use the arrow keys to move a photo.",
+      queuePhotoOne: "1 photo ready to edit",
+      queuePhotos: "{count} photos ready to edit",
+      hiddenActiveHint: "A hidden photo is still being processed.",
+      cancelQueue: "Clear queue",
+      apply: "Apply these settings to other photos",
+      resultsTitle: "Batch results",
+      downloadAll: "Download all (ZIP)",
+      downloadReady: "Download ready photos ({count})",
+      preparingZip: "Preparing ZIP…",
+      downloadingPhotos: "Downloading photos · {done}/{total}",
+      zipError: "Couldn’t download every photo. Try again.",
+      choose: "Choose photos",
+      add: "Add photos",
+      remove: "Remove {name}",
+      invalidFile: "Choose a JPG, PNG or WebP photo up to 10 MB to replace {name}.",
+      duplicate: "That photo is already selected.",
+      totalOne: "1 photo × {cost} credits = {total} credits",
+      totalMany: "{count} photos × {cost} credits = {total} credits",
+      startBatch: "Edit {count} photos · {total} credits",
+      startBatchOne: "Edit 1 photo · {total} credits",
+      processingPhotos: "{done} of {count} finished · {active} editing",
+      projectedBalance: "Estimated balance after batch: {balance} credits",
+      balance: "Your balance is {balance} credits.",
+      shortage: "You need {missing} more credits for these photos.",
+      signIn: "Sign in to batch edit",
+      progress: "{done} of {count} finished",
+      stay: "Keep this page open while your photos are being edited.",
+      preview: "Preview {name}",
+      resultAlt: "Edited photo: {name}",
+      originalAlt: "Original photo: {name}",
+      check: "Check status",
+      refunded: "Credits returned",
+      status: {
+        queued: "Queued",
+        processing: "Editing…",
+        checking: "Checking…",
+        succeeded: "Ready",
+        failed: "Failed",
+        uncertain: "Status unconfirmed",
+        skipped: "Skipped · no charge"
+      }
+    },
     editing: {
       intensityLabel: "Intensity",
       intensityLow: "Subtle",
@@ -1857,7 +1947,7 @@ export const en: Locale = {
       instructionsHint: "The outline previews mode and intensity only.",
       instructionsCounter: "{count}/{max} characters",
       contourPreview: {
-        loading: "Preparing outline…",
+        loading: "Local outline preview · Free",
         noPerson: "No clear body outline found. Try a clearer photo, or continue to edit.",
         unavailable: "Outline preview could not load. Retry, or continue to edit.",
         retry: "Retry outline",
@@ -1924,6 +2014,7 @@ export const en: Locale = {
       guestRetryNote: "Your free edit is still available. You can try again within the retry limits.",
       refunded: "The credits for this edit were returned.",
       checkEdit: "Check edit status",
+      checkingPrevious: "Checking previous edit…",
       retry: "Try again",
       errors: {
         TRIAL_EXHAUSTED: "Your free guest edit has been used. Sign in to continue.",
@@ -1938,6 +2029,7 @@ export const en: Locale = {
         FORBIDDEN: "You cannot access this edit.",
         INVALID_ORIGIN: "Open the editor on this site to submit your photo.",
         INSUFFICIENT_CREDITS: "You need more credits for this edit.",
+        PRICE_CHANGED: "The credit price changed. Reload the editor to see the new total.",
         CONFLICT: "This request belongs to a different photo or setting. Start a new edit.",
         IDEMPOTENCY_CONFLICT: "This request belongs to a different photo or setting. Start a new edit.",
         UPSTREAM_ERROR: "The image service could not finish this edit.",
@@ -2011,8 +2103,8 @@ export const en: Locale = {
       title: "Three simple steps",
       steps: [
         {
-          title: "Upload a photo",
-          description: "Choose a clear portrait."
+          title: "Choose photos",
+          description: "Select one portrait or several for a batch."
         },
         {
           title: "Pick a mode",
@@ -2020,7 +2112,7 @@ export const en: Locale = {
         },
         {
           title: "Edit and download",
-          description: "Generate, compare, and save."
+          description: "Results appear in order. Save each photo or download the batch as a ZIP."
         }
       ]
     },
@@ -2109,11 +2201,11 @@ export const en: Locale = {
         },
         {
           question: "When is my photo uploaded?",
-          answer: "Only when you select Edit Photo, for processing by Rabbit API. Results are private; the app does not permanently store your original photo."
+          answer: "Each photo is uploaded to Rabbit API when its edit starts. Results are private. The app does not permanently store your original photo."
         },
         {
           question: "Can I edit on my phone?",
-          answer: "Yes, one photo at a time in your mobile browser. No app needed."
+          answer: "Yes. Use your mobile browser for a single edit, or sign in to edit several photos together."
         }
       ]
     },
@@ -2359,7 +2451,7 @@ export const en: Locale = {
           },
           {
             question: "Can I use it on a video or a batch of photos?",
-            answer: "The editor accepts one JPG, PNG or WebP image at a time, up to 10 MB. It does not support video or batch editing. Choose another photo to start a separate edit."
+            answer: "Batch editing works with photos only. Sign in, select your photos and choose the settings once. The edit button shows the total credit cost. Each result appears as it finishes."
           },
           {
             question: "Will a slimming edit always look natural?",

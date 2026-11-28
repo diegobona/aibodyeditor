@@ -38,7 +38,7 @@ test('the upload-first editor switches all four modes directly', async ({ page }
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   const editor = page.locator('[data-body-editor]');
   await expect(editor.getByRole('radio')).toHaveCount(4);
-  await expect(editor.getByRole('button', { name: 'Upload a photo', exact: true })).toBeVisible();
+  await expect(editor.getByRole('button', { name: 'Choose photos', exact: true })).toBeVisible();
   expect(await editor.evaluate(element => {
     const samples = document.querySelector('#samples');
     return !!samples && !!(element.compareDocumentPosition(samples) & Node.DOCUMENT_POSITION_FOLLOWING);

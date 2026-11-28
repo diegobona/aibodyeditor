@@ -1888,6 +1888,34 @@ export const zhCN: Locale = {
     }
   },
   home: {
+    productGuide: {
+      benefits: {
+        guestTrial: "免注册免费试用",
+        signupCredits: "注册即送 10 积分",
+        localPreview: "照片本地预览",
+        batch: "支持批量编辑",
+        creditExpiry: "积分永不过期",
+        mobile: "手机可用",
+      },
+      introTitle: "人像体型调整",
+      introText: "给人像瘦腰、勾勒肌肉线条、拉长腿部或调整胸型。对照原图查看效果，再将照片保存到手机或电脑。",
+      featuresTitle: "按你的想法调整效果",
+      intensity: {
+        title: "调节效果强度",
+        description: "将强度滑块向左拖动可轻微调整，向右拖动可增强效果。",
+        alt: "编辑模式下方的强度滑块。",
+      },
+      target: {
+        title: "只调整一个部位",
+        description: "打开“额外修改说明（选填）”，写清楚想改哪里。例如“只收一点腰，手臂和臀部保持原样”。",
+        alt: "展开的额外修改说明中填有仅调整腰部的要求。",
+      },
+      reuse: {
+        title: "把示例效果用在自己的照片上",
+        description: "点“查看示例”看效果，再点“用于我的照片”套用相同设置。",
+        alt: "示例预览和将示例设置应用到自己照片的操作入口。",
+      },
+    },
     metadata: {
       title: "AI Body Editor | 在线照片体型与比例编辑",
       imageAlt: "AI Body Editor 编辑前后对比：穿绿色 T 恤的男子在增肌编辑后肩部更宽、手臂更饱满",
@@ -1896,7 +1924,16 @@ export const zhCN: Locale = {
     nav: {
       tryFree: "编辑照片",
       pricing: "定价",
+      howItWorks: "使用步骤",
+      myAccount: "我的账户",
       tools: "工具",
+      toolItems: {
+        skinnyFilter: { name: "瘦身滤镜", description: "让整体身形更显纤细。" },
+        waistSlimmer: { name: "瘦腰", description: "收窄照片中的腰线。" },
+        muscleGenerator: { name: "AI 增肌", description: "让肌肉线条更分明。" },
+        breastExpansion: { name: "AI 胸型调整", description: "调整衣物下的胸部轮廓。" },
+        legLengthener: { name: "长腿", description: "调整全身照中的腿长。" },
+      },
       toolsDescription: "照片编辑指南"
     },
     hero: {
@@ -2104,9 +2141,9 @@ export const zhCN: Locale = {
     },
     upload: {
       inputLabel: "上传照片以编辑",
-      dropTitle: "点击或拖入照片",
+      dropTitle: "将照片拖到这里",
       choosePhoto: "上传照片",
-      dropHint: "JPG、PNG 或 WebP · 最大 10 MB",
+      dropHint: "JPG、PNG 或 WebP · 每张最大 10 MB",
       modeLabel: "选择编辑类型",
       modes: {
         slim: "瘦身",
@@ -2125,6 +2162,59 @@ export const zhCN: Locale = {
       availability: "选择模式与强度，首次免登录免费生成编辑结果。",
       comingSoon: "选择模式与强度，然后免费生成首张游客编辑照片。"
     },
+    batchEditing: {
+      zipBenefit: "一键打包下载",
+      entryHint: "选多张即可批量编辑，最多 {max} 张。",
+      multiSelectCtrl: "按住 Ctrl 可多选照片，进行批量编辑。",
+      multiSelectCommand: "按住 ⌘ 可多选照片，进行批量编辑。",
+      entryLimit: "最多可选 {max} 张照片。",
+      firstPhoto: "首张",
+      previewPhoto: "设置预览",
+      reorder: "调整 {name} 的顺序",
+      reorderHint: "拖动照片可调整顺序。",
+      reorderKeys: "使用方向键移动照片。",
+      queuePhotoOne: "已选 1 张，等待开始",
+      queuePhotos: "已选 {count} 张，等待开始",
+      hiddenActiveHint: "已隐藏的照片仍在处理中。",
+      cancelQueue: "清空待编辑照片",
+      apply: "把相同设置用于其他照片",
+      resultsTitle: "批量编辑结果",
+      downloadAll: "下载全部（ZIP）",
+      downloadReady: "下载已完成的 {count} 张",
+      preparingZip: "正在打包…",
+      downloadingPhotos: "正在下载照片 · {done}/{total}",
+      zipError: "部分照片下载失败，请重试。",
+      choose: "选择照片",
+      add: "添加照片",
+      remove: "移除 {name}",
+      invalidFile: "无法使用 {name}，请选择不超过 10 MB 的 JPG、PNG 或 WebP 照片。",
+      duplicate: "已选择这张照片。",
+      totalOne: "1 张 × {cost} 积分 = {total} 积分",
+      totalMany: "{count} 张 × {cost} 积分 = {total} 积分",
+      startBatch: "编辑 {count} 张照片 · {total} 积分",
+      startBatchOne: "编辑 1 张照片 · {total} 积分",
+      processingPhotos: "已完成 {done}/{count} 张 · 正在处理 {active} 张",
+      projectedBalance: "整批完成后预计剩余 {balance} 积分",
+      balance: "当前余额为 {balance} 积分。",
+      shortage: "还差 {missing} 积分。",
+      signIn: "登录后批量编辑",
+      progress: "已处理 {done}/{count} 张",
+      stay: "照片生成期间请保持此页面打开。",
+      preview: "查看 {name}",
+      resultAlt: "{name} 的编辑结果",
+      originalAlt: "{name} 的原图",
+      check: "查询状态",
+      refunded: "积分已退回",
+      status: {
+        queued: "等待中",
+        processing: "正在生成…",
+        checking: "查询中…",
+        succeeded: "已完成",
+        failed: "生成失败",
+        uncertain: "状态待确认",
+        skipped: "已跳过，未扣积分"
+      }
+    },
     editing: {
       intensityLabel: "调整强度",
       intensityLow: "轻微",
@@ -2138,7 +2228,7 @@ export const zhCN: Locale = {
       instructionsHint: "轮廓仅预览模式和强度。",
       instructionsCounter: "{count}/{max} 字符",
       contourPreview: {
-        loading: "正在准备轮廓…",
+        loading: "本地轮廓预览 · 免费",
         noPerson: "未找到清晰的人体轮廓。请换一张更清晰的照片，或继续编辑。",
         unavailable: "轮廓预览无法加载。请重试，或继续编辑。",
         retry: "重试轮廓预览",
@@ -2205,6 +2295,7 @@ export const zhCN: Locale = {
       guestRetryNote: "免费编辑机会仍然可用，可在重试限额内再次尝试。",
       refunded: "本次编辑消耗的积分已退回。",
       checkEdit: "查看编辑状态",
+      checkingPrevious: "正在查询上次编辑…",
       retry: "重试",
       errors: {
         TRIAL_EXHAUSTED: "游客免费编辑已使用，请登录以继续。",
@@ -2219,6 +2310,7 @@ export const zhCN: Locale = {
         FORBIDDEN: "你无权访问这次编辑。",
         INVALID_ORIGIN: "请在本网站打开编辑器并提交照片。",
         INSUFFICIENT_CREDITS: "积分不足，无法进行本次编辑。",
+        PRICE_CHANGED: "每张所需积分已变更，请刷新编辑器后查看新的总积分。",
         CONFLICT: "此请求已用于其他照片或设置，请发起新的编辑。",
         IDEMPOTENCY_CONFLICT: "此请求已用于其他照片或设置，请发起新的编辑。",
         UPSTREAM_ERROR: "图像服务未能完成本次编辑。",
@@ -2292,8 +2384,8 @@ export const zhCN: Locale = {
       title: "简单三步",
       steps: [
         {
-          title: "上传照片",
-          description: "选择一张清晰人像。"
+          title: "选择照片",
+          description: "选一张人像，或多选几张一起编辑。"
         },
         {
           title: "选择模式",
@@ -2301,7 +2393,7 @@ export const zhCN: Locale = {
         },
         {
           title: "编辑并下载",
-          description: "生成结果，对比后保存。"
+          description: "结果依次显示，可单张保存，也可整批打包下载。"
         }
       ]
     },
@@ -2390,11 +2482,11 @@ export const zhCN: Locale = {
         },
         {
           question: "照片何时会上传？",
-          answer: "点击“编辑照片”后才上传至兔子 API 处理。结果私有，应用不永久保存原图。"
+          answer: "每张照片轮到处理时才上传至兔子 API。结果仅自己可见，应用不永久保存原图。"
         },
         {
           question: "可以在手机上编辑吗？",
-          answer: "可以，在手机浏览器中一次编辑一张照片，无需安装 App。"
+          answer: "可以。用手机浏览器即可编辑单张照片，也可以登录后一次编辑多张。"
         }
       ]
     },
@@ -2640,7 +2732,7 @@ export const zhCN: Locale = {
           },
           {
             question: "支持视频或批量照片吗？",
-            answer: "编辑器一次接受一张不超过 10 MB 的 JPG、PNG 或 WebP 图片，不支持视频或批量编辑。需要继续时，选择另一张照片发起单独编辑。"
+            answer: "批量编辑仅支持照片。登录后选好照片，设置一次效果，编辑按钮会显示所需总积分。点一次开始，每完成一张就能看到结果。"
           },
           {
             question: "瘦身编辑一定自然吗？",

@@ -1,22 +1,24 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 
 type Account = { ownerId: string; balance: number; bonusGranted: boolean; welcomeCredits: number };
-type Snapshot = { account: Account | null; loading: boolean; error: boolean };
+type Snapshot = { account: Account | null; refreshing: boolean; error: boolean };
 type Entry = {
   snapshot: Snapshot;
   listeners: Set<() => void>;
   revision: number;
+  updatedAt: number;
   request?: Promise<Account | null>;
   refreshAgain: boolean;
 };
-const empty: Snapshot = { account: null, loading: false, error: false };
+const ACCOUNT_FRESH_MS = 30_000;
+const empty: Snapshot = { account: null, refreshing: false, error: false };
 const accounts = new Map<string, Entry>();
 const serverSnapshot = () => empty;
 
 function entryFor(id: string): Entry {
   let entry = accounts.get(id);
   if (!entry) {
-    entry = { snapshot: empty, listeners: new Set(), revision: 0, refreshAgain: false };
+    entry = { snapshot: empty, listeners: new Set(), revision: 0, updatedAt: 0, refreshAgain: false };
     accounts.set(id, entry);
   }
   return entry;
@@ -33,7 +35,10 @@ function loadAccount(id: string, entry: Entry, force = false): Promise<Account |
     if (force) entry.refreshAgain = true;
     return entry.request;
   }
-  publish(entry, { loading: true, error: false });
+  if (!force && entry.snapshot.account && !entry.snapshot.error && Date.now() - entry.updatedAt < ACCOUNT_FRESH_MS) {
+    return Promise.resolve(entry.snapshot.account);
+  }
+  publish(entry, { refreshing: true, error: false });
   entry.request = Promise.resolve().then(async () => {
     let result: Account | null = null;
     do {
@@ -49,7 +54,10 @@ function loadAccount(id: string, entry: Entry, force = false): Promise<Account |
         }
         if (accounts.get(id) !== entry) return null;
         // An earlier HTTP read cannot undo a newer balance returned by an edit.
-        if (entry.revision === revision) publish(entry, { account: body as Account, error: false });
+        if (entry.revision === revision) {
+          entry.updatedAt = Date.now();
+          publish(entry, { account: body as Account, error: false });
+        }
         result = entry.snapshot.account;
       } catch {
         if (accounts.get(id) !== entry) return null;
@@ -62,7 +70,7 @@ function loadAccount(id: string, entry: Entry, force = false): Promise<Account |
     return result;
   }).finally(() => {
     entry.request = undefined;
-    if (accounts.get(id) === entry) publish(entry, { loading: false });
+    if (accounts.get(id) === entry) publish(entry, { refreshing: false });
   });
   return entry.request;
 }
@@ -117,12 +125,14 @@ export function useBodyEditAccount(accountId?: string, authPending = false) {
     const entry = accounts.get(accountId);
     if (!entry?.snapshot.account) return;
     entry.revision += 1;
+    entry.updatedAt = Date.now();
     publish(entry, { account: { ...entry.snapshot.account, balance, bonusGranted: false }, error: false });
   }, [accountId]);
 
   return {
     account: state.account,
-    loading: Boolean(accountId) && (state.loading || (!state.account && !state.error)),
+    loading: Boolean(accountId) && !state.account && (state.refreshing || !state.error),
+    refreshing: state.refreshing,
     error: state.error,
     refresh,
     setBalance,

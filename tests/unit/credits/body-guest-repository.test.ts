@@ -83,10 +83,12 @@ test('missing trusted network identity fails closed before reserving', async () 
   expect(db.prepare('SELECT * FROM body_guest_edit').all()).toHaveLength(0);
 });
 
-test('a signed-in zero-balance account receives no extra trial or provider call', async () => {
+test('a signed-in account that spent its welcome credits receives no extra trial or provider call', async () => {
   db.exec(`CREATE TABLE user (id TEXT PRIMARY KEY,banned INTEGER DEFAULT 0,credit_balance TEXT DEFAULT '0',updated_at INTEGER);
     CREATE TABLE credit_transaction (id TEXT PRIMARY KEY,user_id TEXT,type TEXT,amount TEXT,balance TEXT,description TEXT,metadata TEXT,created_at INTEGER);
-    INSERT INTO user (id) VALUES ('account');`);
+    INSERT INTO user (id) VALUES ('account');
+    INSERT INTO credit_transaction (id,user_id,type,amount,balance,description,created_at)
+      VALUES ('body_edit_trial:account','account','bonus','10','10','body_edit_trial',0);`);
   db.exec(readFileSync('libs/database/drizzle-sqlite/0006_body_image_edit.sql', 'utf8'));
   const editImage = vi.fn();
   const service = createBodyEditorService({ repository: createBodyEditRepository({ dialect: 'sqlite', sqlite: db }),
@@ -94,6 +96,6 @@ test('a signed-in zero-balance account receives no extra trial or provider call'
   await expect(service.submit({ userId: 'account', requestId: crypto.randomUUID(), mode: 'slim',
     image: { bytes: new Uint8Array([137,80,78,71,13,10,26,10]), mimeType: 'image/png' } })).rejects.toMatchObject({ code: 'INSUFFICIENT_CREDITS' });
   expect(editImage).not.toHaveBeenCalled();
-  expect(db.prepare('SELECT * FROM credit_transaction').all()).toHaveLength(0);
+  expect(db.prepare('SELECT id FROM credit_transaction').all()).toEqual([{ id: 'body_edit_trial:account' }]);
   expect(db.prepare('SELECT * FROM body_image_edit').all()).toHaveLength(0);
 });

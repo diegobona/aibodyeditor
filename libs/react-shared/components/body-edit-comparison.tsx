@@ -5,6 +5,8 @@ import { bodyEditConfig } from "../../../config/body-editor";
 import { cn } from "@libs/ui/utils/cn";
 import type { ImageFileMetadata } from '../utils/image-file-metadata';
 
+const PREVIEW_IDLE_TIMEOUT_MS = 30_000;
+
 /** Actual source and saved output are separate images, unlike the promotional diptychs. */
 export function BodyEditComparison({
   beforeSrc,
@@ -21,6 +23,8 @@ export function BodyEditComparison({
   className,
   frameClassName,
   onMetadataChange,
+  onBlobReady,
+  cachedBlob,
 }: {
   beforeSrc: string | null;
   afterSrc: string;
@@ -36,6 +40,8 @@ export function BodyEditComparison({
   className?: string;
   frameClassName?: string;
   onMetadataChange?: (metadata: ImageFileMetadata | null) => void;
+  onBlobReady?: (blob: Blob) => void;
+  cachedBlob?: Blob;
 }) {
   const [position, setPosition] = useState(50);
   const [imageState, setImageState] = useState<'loading' | 'loaded' | 'retrying' | 'failed'>('loading');
@@ -44,6 +50,7 @@ export function BodyEditComparison({
   const automaticRetries = useRef(0);
   const hintId = useId();
   const fileInfo = useRef<{ mimeType: string; byteLength: number } | null>(null);
+  const resultBlob = useRef<Blob | null>(null);
   function failImage() {
     if (automaticRetries.current < 2) {
       automaticRetries.current += 1;
@@ -54,9 +61,14 @@ export function BodyEditComparison({
     const controller = new AbortController();
     let disposed = false;
     let objectUrl: string | undefined;
-    const timer = setTimeout(() => controller.abort(), 15_000);
+    let idleTimer: number | undefined;
+    function allowTimeForNextChunk() {
+      window.clearTimeout(idleTimer);
+      idleTimer = window.setTimeout(() => controller.abort(), PREVIEW_IDLE_TIMEOUT_MS);
+    }
     setImageUrl(null);
     fileInfo.current = null;
+    resultBlob.current = null;
     onMetadataChange?.(null);
     setImageState('loading');
     // Private dynamic API paths must be fetched with the session. In Node dev,
@@ -66,27 +78,47 @@ export function BodyEditComparison({
         // Let a discarded development effect clean up before starting its request.
         await Promise.resolve();
         if (disposed) return;
-        const response = await fetch(afterSrc, { credentials: 'same-origin', cache: 'no-store', signal: controller.signal });
-        const mime = response.headers.get('Content-Type')?.split(';')[0] ?? '';
-        if (!response.ok || !(bodyEditConfig.allowedMimeTypes as readonly string[]).includes(mime)
-          || Number(response.headers.get('Content-Length')) > bodyEditConfig.maxOutputBytes) throw new Error('RESULT_UNAVAILABLE');
-        const blob = await response.blob();
-        if (!blob.size || blob.size > bodyEditConfig.maxOutputBytes) throw new Error('RESULT_UNAVAILABLE');
+        let blob = cachedBlob;
+        if (!blob) {
+          allowTimeForNextChunk();
+          const response = await fetch(afterSrc, { credentials: 'same-origin', cache: 'no-store', signal: controller.signal });
+          const mime = response.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() ?? '';
+          if (!response.ok || !response.body || !(bodyEditConfig.allowedMimeTypes as readonly string[]).includes(mime)
+            || Number(response.headers.get('Content-Length')) > bodyEditConfig.maxOutputBytes) throw new Error('RESULT_UNAVAILABLE');
+          allowTimeForNextChunk();
+          let bytesReceived = 0;
+          const checkedBody = response.body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
+            transform(chunk, output) {
+              if (!chunk.byteLength) return;
+              bytesReceived += chunk.byteLength;
+              if (bytesReceived > bodyEditConfig.maxOutputBytes) throw new Error('RESULT_UNAVAILABLE');
+              allowTimeForNextChunk();
+              output.enqueue(chunk);
+            },
+          }), { signal: controller.signal });
+          blob = await new Response(checkedBody, { headers: { 'Content-Type': mime } }).blob();
+        }
+        const mime = blob.type.split(';')[0].trim().toLowerCase();
+        if (!blob.size || blob.size > bodyEditConfig.maxOutputBytes
+          || !(bodyEditConfig.allowedMimeTypes as readonly string[]).includes(mime)) throw new Error('RESULT_UNAVAILABLE');
         if (disposed) return;
         fileInfo.current = { mimeType: mime, byteLength: blob.size };
+        resultBlob.current = blob;
         objectUrl = URL.createObjectURL(blob);
         setImageUrl(objectUrl);
       } catch {
+        controller.abort();
         if (!disposed) failImage();
-      } finally { clearTimeout(timer); }
+      } finally { window.clearTimeout(idleTimer); }
     })();
     return () => {
       disposed = true;
-      clearTimeout(timer);
+      window.clearTimeout(idleTimer);
       controller.abort();
+      resultBlob.current = null;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [afterSrc, attempt]);
+  }, [afterSrc, attempt, cachedBlob]);
   useEffect(() => {
     if (imageState !== 'retrying') return;
     const timer = setTimeout(() => {
@@ -109,6 +141,7 @@ export function BodyEditComparison({
           onLoad={event => {
             setImageState('loaded');
             if (fileInfo.current) onMetadataChange?.({ ...fileInfo.current, width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight });
+            if (resultBlob.current) onBlobReady?.(resultBlob.current);
           }}
           onError={() => { onMetadataChange?.(null); failImage(); }}
         />}

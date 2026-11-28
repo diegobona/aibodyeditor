@@ -89,6 +89,14 @@ export function createBodyGuestRepository(options: Options): BodyGuestRepository
   };
   const expire = (client: Client, owner: string, now: Date) => client.query("UPDATE body_guest_edit SET status='failed',error_code='TIMEOUT',refunded=true,updated_at=$1 WHERE guest_id=$2 AND status='processing' AND deadline_at<=$1", [now, owner]);
   const find = async (client: Client, owner: string, id: string) => (await client.query('SELECT * FROM body_guest_edit WHERE guest_id=$1 AND id=$2', [owner, id])).rows[0];
+  const readOutcome = async (owner: string, field: 'id' | 'request_id', value: string, now: Date): Promise<BodyEditOutcome | undefined> => {
+    const client = await options.pool.connect();
+    try {
+      const row = (await client.query(`SELECT * FROM body_guest_edit WHERE guest_id=$1 AND ${field}=$2`, [owner, value])).rows[0];
+      if (row?.status === 'processing' && new Date(row.deadline_at).getTime() <= now.getTime()) return undefined;
+      return outcome(row, false, true);
+    } finally { client.release(); }
+  };
   return {
     async allowance(owner, now) { return tx(owner, false, async client => { await expire(client, owner, now); return (await client.query("SELECT id FROM body_guest_edit WHERE guest_id=$1 AND status IN ('processing','succeeded')", [owner])).rows.length ? 0 : 1; }); },
     async reserve(input) {
@@ -114,8 +122,16 @@ export function createBodyGuestRepository(options: Options): BodyGuestRepository
         return outcome(created, false);
       });
     },
-    async get(owner, id, now) { return tx(owner, false, async client => { await expire(client, owner, now); return outcome(await find(client, owner, id), false, true); }); },
-    async getByRequest(owner, request, now) { return tx(owner, false, async client => { await expire(client, owner, now); return outcome((await client.query('SELECT * FROM body_guest_edit WHERE guest_id=$1 AND request_id=$2', [owner, request])).rows[0], false, true); }); },
+    async get(owner, id, now) {
+      const current = await readOutcome(owner, 'id', id, now);
+      if (current) return current;
+      return tx(owner, false, async client => { await expire(client, owner, now); return outcome(await find(client, owner, id), false, true); });
+    },
+    async getByRequest(owner, request, now) {
+      const current = await readOutcome(owner, 'request_id', request, now);
+      if (current) return current;
+      return tx(owner, false, async client => { await expire(client, owner, now); return outcome((await client.query('SELECT * FROM body_guest_edit WHERE guest_id=$1 AND request_id=$2', [owner, request])).rows[0], false, true); });
+    },
     async succeed(owner, id, key, mime, now) { return tx(owner, false, async client => {
       await expire(client, owner, now); outcome(await find(client, owner, id), false);
       await client.query("UPDATE body_guest_edit SET status='succeeded',result_key=$1,result_mime_type=$2,updated_at=$3 WHERE guest_id=$4 AND id=$5 AND status='processing'", [key, mime, now, owner, id]);

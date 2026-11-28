@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
-import { Eye, EyeOff, LoaderCircle, Move, RotateCcw } from 'lucide-react';
+import { Eye, EyeOff, Move, RotateCcw } from 'lucide-react';
 import type { BodyEditMode } from '../../../config/body-editor';
 import { buildBodyContourPreview } from '../../body-preview/geometry';
 import type { BodyPhotoAnalysis, PreviewRegion } from '../../body-preview/types';
@@ -141,7 +141,6 @@ export function BodyContourPreview({ file, previewUrl, mode, intensity, disabled
       </div>
       {!analysis && (
         <div className="flex min-h-20 items-center gap-2 border-t border-border bg-card px-3 py-2 text-xs text-muted-foreground" data-contour-status>
-          {!analysisError && <LoaderCircle className="size-3.5 shrink-0 animate-spin" aria-hidden="true" />}
           <p className="min-w-0 flex-1 leading-relaxed" role="status">
             {analysisError === 'NO_PERSON' ? copy.noPerson : analysisError ? copy.unavailable : copy.loading}
           </p>

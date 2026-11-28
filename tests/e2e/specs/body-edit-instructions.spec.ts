@@ -48,11 +48,10 @@ async function setup(page: Page, options: { account?: boolean; remaining?: numbe
     } else state.lookups.push(url.pathname + url.search);
     await state.respond(route);
   });
-  const ready = !state.account ? page.waitForResponse(response => response.url().endsWith('/api/body-edit/guest-session')) : undefined;
-  await page.goto('/');
-  await ready;
-  const action = state.account || state.remaining > 0 ? 'Edit Photo' : 'Sign in for a free edit';
-  await expect(editor(page).getByRole('button', { name: action, exact: true })).toBeEnabled();
+  await Promise.all([
+    page.waitForResponse(response => new URL(response.url()).pathname === (state.account ? '/api/body-edit/account' : '/api/body-edit/guest-session')),
+    page.goto('/', { waitUntil: 'domcontentloaded' }),
+  ]);
   return state;
 }
 async function upload(page: Page, name = 'portrait.png') {
@@ -112,12 +111,12 @@ test.describe('Optional body-edit instructions', () => {
     });
   }
 
-  test('pending and uncertain edits lock inputs; retry keeps its text snapshot and UUID, while storage contains only recovery data', async ({ page }) => {
+  test('pending and uncertain edits lock inputs and check the saved ID without resending instructions', async ({ page }) => {
     const state = await setup(page);
     let release!: () => void;
     const held = new Promise<void>(resolve => { release = resolve; });
     state.respond = async route => {
-      if (state.posts.length === 1) { await held; return json(route, { error: { code: 'INTERNAL_ERROR' } }, 500); }
+      if (route.request().method() === 'POST') { await held; return json(route, { error: { code: 'INTERNAL_ERROR' } }, 500); }
       return json(route, success());
     };
     try {
@@ -137,10 +136,10 @@ test.describe('Optional body-edit instructions', () => {
       await expect(toggle(page)).toBeDisabled();
       expect(state.posts).toHaveLength(1);
       await editor(page).getByRole('button', { name: 'Check edit status', exact: true }).click();
-      await expect(editor(page).getByText('Your edited photo', { exact: true })).toBeVisible();
-      expect(state.posts).toHaveLength(2);
-      expect(state.posts.map(form => form.get('instructions'))).toEqual([NOTES, NOTES]);
-      expect(state.posts[1].get('requestId')).toBe(state.posts[0].get('requestId'));
+      await expect(editor(page).getByRole('link', { name: 'Download photo' })).toBeVisible();
+      expect(state.posts).toHaveLength(1);
+      expect(state.posts[0].get('instructions')).toBe(NOTES);
+      expect(state.lookups).toEqual(['/api/body-edit?requestId=' + state.posts[0].get('requestId')]);
     } finally { release(); }
   });
 

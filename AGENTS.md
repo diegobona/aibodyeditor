@@ -1,5 +1,9 @@
 # AGENTS.md
 
+## Deployment preference
+
+- User instruction (2026-11-29): Validate changes locally first. Do not deploy the current or later changes until the user explicitly asks to deploy that version. Earlier requests to deploy automatically do not authorize later releases.
+
 ## Purpose
 
 Universal feature-delivery checklist for this monorepo.

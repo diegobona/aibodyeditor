@@ -26,11 +26,35 @@ import { Avatar, AvatarFallback, AvatarImage } from "@libs/react-shared/ui/avata
 import { getLocaleLabel, type RoutableLocale } from "@libs/i18n";
 import { useTranslation } from "@/hooks/use-translation";
 import { localizedPath } from "@/lib/i18n-path";
-import { TOOL_PAGES } from "@/lib/tools";
+import { TOOL_PAGES, toolRoute } from "@/lib/tools";
 import { HeaderCreditBalance } from "@/components/header-credit-balance";
 
 interface HeaderProps {
   className?: string;
+}
+
+const headerToolKeys = ["skinnyFilter", "waistSlimmer", "muscleGenerator", "breastExpansion", "legLengthener"] as const;
+
+function ToolLinks({ onNavigate }: { onNavigate: () => void }) {
+  const { t, langParam } = useTranslation();
+  return (
+    <ul className="space-y-0.5">
+      {headerToolKeys.map((key) => {
+        const to = toolRoute(key);
+        if (!to) return null;
+        const item = t.home.nav.toolItems[key];
+        return (
+          <li key={key} className="relative rounded-xl px-3 py-2 hover:bg-muted focus-within:bg-muted">
+            <Link to={to} params={{ lang: langParam }} onClick={onNavigate}
+              className="text-sm font-semibold text-foreground after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring aria-[current=page]:text-primary">
+              {item.name}
+            </Link>
+            <p className="mt-0.5 text-xs leading-snug text-muted-foreground">{item.description}</p>
+          </li>
+        );
+      })}
+    </ul>
+  );
 }
 
 /**
@@ -123,20 +147,25 @@ export default function Header({ className }: HeaderProps) {
 
   const navLinkClass =
     "text-[15px] font-medium text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:text-foreground";
+  const homepage = localizedPath("/", currentLocale);
+  const howItWorksHref = pathname === homepage ? "#how-it-works" : homepage + "#how-it-works";
+  const closeMenus = () => {
+    setIsMenuOpen(false);
+    if (toolsMenuRef.current) toolsMenuRef.current.open = false;
+  };
 
   return (
     <header className={`sticky top-0 z-40 w-full border-b border-border/60 bg-background/85 backdrop-blur-md ${className ?? ""}`}>
       <div className="mx-auto w-full max-w-[1600px] px-3 sm:px-6">
         <div className="flex h-14 items-center justify-between gap-2 sm:gap-4">
-          <Link
-            to="/{-$lang}"
-            params={{ lang: langParam }}
+          <a
+            href={homepage}
             aria-label={t.toolPages.common.homeName}
             className="inline-flex shrink-0 items-center gap-2.5 rounded-lg text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
           >
             <img data-brand-logo src="/body-editor-mark.svg" alt="" aria-hidden="true" width={36} height={36} className="size-9 shrink-0" />
             <span className={`font-sans text-lg font-bold tracking-[-0.035em] sm:text-[19px] ${user ? 'hidden min-[480px]:inline' : ''}`}>{t.toolPages.common.homeName}</span>
-          </Link>
+          </a>
 
           {/* Native disclosure keeps every keyword link in the server HTML. */}
           <nav aria-label={t.home.footer.siteNavLabel} className="hidden items-center gap-1 lg:flex">
@@ -154,25 +183,13 @@ export default function Header({ className }: HeaderProps) {
                 {t.home.nav.tools}
                 <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden="true" />
               </summary>
-              <div className="absolute left-1/2 top-full z-50 mt-2 w-80 -translate-x-1/2 rounded-2xl border border-border bg-background p-3 shadow-lg">
-                <p className="px-3 pb-2 pt-1 text-xs font-medium text-muted-foreground">{t.home.nav.toolsDescription}</p>
-                <ul className="space-y-1">
-                  {TOOL_PAGES.map((tool) => (
-                    <li key={tool.key} className="rounded-xl px-3 py-2 hover:bg-muted">
-                      <Link
-                        to={tool.to}
-                        params={{ lang: langParam }}
-                        onClick={() => { if (toolsMenuRef.current) toolsMenuRef.current.open = false; }}
-                        className={`${navLinkClass} block py-1 text-foreground`}
-                      >
-                        {t.toolPages[tool.key].hero.title}
-                      </Link>
-                      <p className="text-sm leading-relaxed text-muted-foreground">{t.toolPages[tool.key].related.description}</p>
-                    </li>
-                  ))}
-                </ul>
+              <div className="absolute left-0 top-full z-50 mt-2 w-72 rounded-2xl border border-border bg-card p-2 shadow-lg">
+                <ToolLinks onNavigate={closeMenus} />
               </div>
             </details>
+            <a href={howItWorksHref} onClick={closeMenus} className={`${navLinkClass} rounded-full px-4 py-3 hover:bg-muted`}>
+              {t.home.nav.howItWorks}
+            </a>
             <Link
               to="/{-$lang}/pricing"
               params={{ lang: langParam }}
@@ -193,7 +210,7 @@ export default function Header({ className }: HeaderProps) {
             ) : user ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <button type="button" className="flex items-center gap-2 rounded-full p-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  <button type="button" aria-label={t.home.nav.myAccount} className="flex items-center gap-2 rounded-full p-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                     <Avatar className="h-9 w-9 border border-border">
                       <AvatarImage src={user.image || ""} alt={user.name || user.email || "User"} />
                       <AvatarFallback className="bg-muted text-xs text-muted-foreground">
@@ -211,7 +228,7 @@ export default function Header({ className }: HeaderProps) {
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem asChild>
-                    <a href={localizedPath("/dashboard", currentLocale)}>{t.header.userMenu.personalSettings}</a>
+                    <a href={localizedPath("/dashboard", currentLocale)}>{t.home.nav.myAccount}</a>
                   </DropdownMenuItem>
                   {user.role === "admin" && (
                     <DropdownMenuItem asChild>
@@ -259,28 +276,25 @@ export default function Header({ className }: HeaderProps) {
       </div>
 
       {isMenuOpen && (
-        <div className="border-t border-border bg-background lg:hidden">
+        <div className="max-h-[calc(100dvh-3.5rem)] overflow-y-auto overscroll-contain border-t border-border bg-background lg:hidden">
           <nav aria-label={t.home.footer.siteNavLabel} className="container flex flex-col gap-1 px-4 py-3">
-            <p className="px-3 pt-1 text-base font-semibold">{t.home.nav.tools}</p>
-            <p className="px-3 pb-2 text-sm text-muted-foreground">{t.home.nav.toolsDescription}</p>
-            {TOOL_PAGES.map((tool) => (
-              <Link
-                key={tool.key}
-                to={tool.to}
-                params={{ lang: langParam }}
-                onClick={() => setIsMenuOpen(false)}
-                className="rounded-xl px-3 py-3 text-base font-medium text-foreground hover:bg-muted aria-[current=page]:bg-muted"
-              >
-                {t.toolPages[tool.key].hero.title}
-              </Link>
-            ))}
+            <details className="group">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-xl px-3 text-base font-semibold hover:bg-muted [&::-webkit-details-marker]:hidden">
+                {t.home.nav.tools}
+                <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden="true" />
+              </summary>
+              <ToolLinks onNavigate={closeMenus} />
+            </details>
+            <a href={howItWorksHref} onClick={closeMenus} className="rounded-xl px-3 py-3 text-base font-medium hover:bg-muted">
+              {t.home.nav.howItWorks}
+            </a>
           </nav>
           <div className="container flex flex-col gap-2 border-t border-border px-4 py-4">
             {user ? (
               <>
                 <a href={localizedPath('/my-works', currentLocale)} className="rounded-xl px-3 py-3 text-base font-medium hover:bg-muted">{t.myWorks.title}</a>
                 <a href={localizedPath("/dashboard", currentLocale)} className="rounded-xl px-3 py-3 text-base font-medium hover:bg-muted">
-                  {t.header.userMenu.personalSettings}
+                  {t.home.nav.myAccount}
                 </a>
                 {user.role === "admin" && (
                   <a href={localizedPath("/admin", currentLocale)} className="rounded-xl px-3 py-3 text-base font-medium hover:bg-muted">

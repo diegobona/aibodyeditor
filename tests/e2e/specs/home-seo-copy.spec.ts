@@ -26,6 +26,13 @@ test('homepage SEO copy is present in server HTML without JavaScript', async ({ 
   expect(intro.trim().split(/\s+/).length).toBeGreaterThan(0);
   expect(intro.trim().split(/\s+/).length).toBeLessThanOrEqual(25);
   for (const term of ['waist', 'muscles', 'proportions', 'First edit free', 'no sign-up', '10 free credits']) expect(intro).toContain(term);
+  await expect(page.locator('#about-the-editor p')).toContainText('Compare your edit');
+  const figures = page.locator('#editing-guide figure');
+  await expect(figures).toHaveCount(3);
+  for (const figure of await figures.all()) {
+    await expect(figure.locator('img')).toHaveAttribute('alt', /\S/);
+    await expect(figure.locator('figcaption p')).toHaveText(/\S/);
+  }
   await expect(page.locator('#faq details')).toHaveCount(5);
   const faq = page.locator('#faq details').filter({ hasText: question });
   await expect(faq.locator('p')).toHaveText(answer);

@@ -1,5 +1,15 @@
 # Editing photos with AI Body Editor
 
+## Use the same settings on several photos
+
+Sign in for batch editing, then select **Choose photos**. Hold Ctrl on Windows or ⌘ on Mac to select several photos. Before starting, you can add or remove photos and drag them into the order you want.
+
+Set the mode, intensity and any extra instructions once. The purple outline on the preview photo shows the proposed adjustment. The edit button shows the total cost, such as **Edit 3 photos · 30 credits**. If you need more credits, the editor shows how many are missing and provides a purchase link.
+
+Click the edit button once. Up to three photos are processed at the same time. Keep the page open and follow the completed and active photo counts. Each finished result appears in its original position. Drag the divider on each result to compare it with your original, or use the expand icon for a larger view. Download individual photos or choose **Download all (ZIP)** to save the finished batch together.
+
+ZIP downloads reuse photos already loaded in the results. Any remaining files download up to three at a time, with progress shown on the download button. If a download stalls or fails, you can retry without generating photos again.
+
 ## Focused editing pages
 
 - `/ai-muscle-generator` shows an athletic build, broader shoulders only, and a shoulder-and-waist combination.
@@ -12,7 +22,7 @@ Every tool page uses the homepage's same workbench, example strip, image actions
 
 You can generate one successful guest edit per browser without signing in. Afterward, sign in or create an account in the editor dialog. Your current photo, result and settings stay in place. Your account receives 10 welcome credits once, enough for one generation. These are ordinary credits: use them for a fresh edit or for Continue editing. Signing in, registering or loading a continued result does not automatically generate a photo or spend credits.
 
-The editor displays the current balance and the 10-credit generation cost. When the balance is insufficient, Get credits opens the credit-pack dialog. Purchases are not yet available, and the dialog states this explicitly; returning to the editor retains your images and settings. Opening or downloading an existing result remains available. Repeated login or refresh does not issue another welcome grant. Legacy account-trial grants count as already received. Failed credit-based generations return their original debit.
+The editor displays the current balance and the 10-credit generation cost. When the balance is insufficient, **Get credits** opens the credit packs. Closing the dialog returns you to your photos and settings. Opening or downloading an existing result remains available. Repeated login or refresh does not issue another welcome grant. Legacy account-trial grants count as already received. Failed credit-based generations return their original debit.
 
 ## Continue editing
 

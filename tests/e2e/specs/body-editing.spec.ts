@@ -20,8 +20,10 @@ async function setup(page: Page, handler: (route: Route) => Promise<void>, signe
     if (route.request().method() === 'GET' && url.pathname === '/api/body-edit' && !url.search) return json(route, { available: true, costCredits: 10, freeTrialEdits: 1 });
     return handler(route);
   });
-  await page.goto('/');
-  await expect(page.getByRole('button', { name: signedIn ? 'Edit Photo' : 'Sign in for a free edit', exact: true })).toBeEnabled();
+  await Promise.all([
+    page.waitForResponse(response => new URL(response.url()).pathname === (signedIn ? '/api/body-edit/account' : '/api/body-edit/guest-session')),
+    page.goto('/', { waitUntil: 'domcontentloaded' }),
+  ]);
 }
 async function upload(page: Page) { await page.getByLabel('Upload a photo to edit', { exact: true }).setInputFiles({ name: 'portrait.png', mimeType: 'image/png', buffer: PNG }); }
 const editor = (page: Page) => page.locator('[data-body-editor]');
@@ -162,20 +164,25 @@ test.describe('Actual editing UI contract (provider requests are mocked)', () =>
   });
   test('ambiguous server failures preserve the request ID when checking again', async ({ page }) => {
     const ids: string[] = [];
+    const lookups: string[] = [];
     const strengths: string[] = [];
     await setup(page, async route => {
+      if (route.request().method() === 'GET') {
+        lookups.push(new URL(route.request().url()).searchParams.get('requestId')!);
+        return json(route, success('slim', 73));
+      }
       const form = await formOf(route); ids.push(String(form.get('requestId')));
       strengths.push(String(form.get('intensity')));
-      await json(route, ids.length === 1 ? { error: { code: 'INTERNAL_ERROR' } } : success(), ids.length === 1 ? 500 : 200);
+      await json(route, { error: { code: 'INTERNAL_ERROR' } }, 500);
     });
     await upload(page); await selectStrength(page, 73);
     await editor(page).getByRole('button', { name: 'Edit Photo', exact: true }).click();
     await expect(editor(page).getByRole('radio', { name: 'Muscle', exact: true })).toBeDisabled();
     await expect(editor(page).getByRole('slider', { name: 'Intensity', exact: true })).toBeDisabled();
     await editor(page).getByRole('button', { name: 'Check edit status' }).click();
-    await expect(editor(page).getByText('Your edited photo', { exact: true })).toBeVisible();
-    expect(ids).toHaveLength(2); expect(ids[1]).toBe(ids[0]);
-    expect(strengths).toEqual(['73', '73']);
+    await expect(editor(page).getByRole('link', { name: 'Download photo' })).toBeVisible();
+    expect(ids).toHaveLength(1); expect(lookups).toEqual(ids);
+    expect(strengths).toEqual(['73']);
   });
   test('reload finds the paid request even if the POST never returned its job ID', async ({ page }) => {
     let id = '', posts = 0, lookups = 0, lookedUp = '';
@@ -198,7 +205,7 @@ test.describe('Actual editing UI contract (provider requests are mocked)', () =>
     expect(lookedUp).toBe(id); expect(lookups).toBe(2); expect(posts).toBe(1); release();
     await expect(editor(page).getByRole('link', { name: 'Download photo' })).toBeVisible();
   });
-  test('a missing saved request unlocks sample selection instead of leaving the uploader spinning', async ({ page }) => {
+  test('a missing saved request unlocks photo selection without submitting a new edit', async ({ page }) => {
     let lookups = 0, posts = 0;
     await page.addInitScript(({ ownerId }) => {
       sessionStorage.setItem('body-editor-job', JSON.stringify({ ownerId, requestId: 'e6fd3fc6-e63f-4100-bb66-37d166f39e86', startedAt: Date.now() - 20_000 }));
@@ -208,10 +215,9 @@ test.describe('Actual editing UI contract (provider requests are mocked)', () =>
       else lookups++;
       await json(route, { error: { code: 'NOT_FOUND' } }, 404);
     });
-    await expect(editor(page).getByRole('alert')).toContainText('This edit could not be found.');
     await expect(page.getByLabel('Upload a photo to edit', { exact: true })).toBeEnabled();
-    expect(await page.evaluate(() => sessionStorage.getItem('body-editor-job'))).toBeNull();
-    await page.locator('#samples').getByRole('link', { name: 'Preview Slim', exact: true }).click();
+    await expect.poll(() => page.evaluate(() => sessionStorage.getItem('body-editor-job'))).toBeNull();
+    await upload(page);
     await expect(editor(page).getByRole('alert')).toHaveCount(0);
     await expect(editor(page).getByRole('button', { name: 'Edit Photo', exact: true })).toBeEnabled();
     expect(lookups).toBe(1); expect(posts).toBe(0);

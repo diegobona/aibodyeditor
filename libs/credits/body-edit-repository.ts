@@ -124,6 +124,24 @@ export function createBodyEditRepository(options: Options): BodyEditRepository &
     };
     return options.withFresh ? options.withFresh(execute) : execute();
   };
+  // Normal reads reuse the request's client. Only state transitions need a new
+  // transaction/connection after a potentially long provider request.
+  const read = async (sql: string, values: unknown[]) => {
+    const client = await options.pool.connect();
+    try { return (await client.query(sql, values)).rows[0]; }
+    finally { client.release(); }
+  };
+  const readOutcome = async (userId: string, field: 'id' | 'request_id', value: string, now: Date): Promise<BodyEditOutcome | undefined> => {
+    const row = await read(`SELECT j.*, u.id AS account_id, u.banned, u.credit_balance
+      FROM "user" u LEFT JOIN body_image_edit j ON j.user_id = u.id AND j.${field} = $2
+      WHERE u.id = $1`, [userId, value]);
+    assertUser(row, true);
+    assertJob(row.id ? row : undefined);
+    // Recheck under the existing locks before refunding: completion may have
+    // committed between this snapshot and the transaction below.
+    if (row.status === 'processing' && new Date(row.deadline_at).getTime() <= now.getTime()) return undefined;
+    return { job: record(row, false), balance: Number(row.credit_balance), reused: true };
+  };
   const account = async (client: PgClient, userId: string, lock = false) => (await client.query(`SELECT * FROM "user" WHERE id = $1${lock ? ' FOR UPDATE' : ''}`, [userId])).rows[0];
   const job = async (client: PgClient, userId: string, jobId: string) => (await client.query('SELECT * FROM body_image_edit WHERE user_id = $1 AND id = $2 FOR UPDATE', [userId, jobId])).rows[0];
   const outcome = async (client: PgClient, row: any, reused = false): Promise<BodyEditOutcome> => ({ job: record(row, false), balance: Number((await account(client, row.user_id)).credit_balance), reused });
@@ -147,6 +165,13 @@ export function createBodyEditRepository(options: Options): BodyEditRepository &
   };
   return {
     async initializeAccount(userId, now) {
+      const current = await read(`SELECT u.id, u.banned, u.credit_balance,
+        EXISTS (SELECT 1 FROM credit_transaction WHERE id = $2) AS welcome_claimed
+        FROM "user" u WHERE u.id = $1`, [userId, trialId(userId)]);
+      assertUser(current, true);
+      if (current.welcome_claimed || BODY_EDIT_WELCOME_CREDITS <= 0) {
+        return { balance: Number(current.credit_balance), bonusGranted: false, welcomeCredits: BODY_EDIT_WELCOME_CREDITS };
+      }
       return transaction(async client => {
         assertUser(await account(client, userId, true), true);
         const bonusGranted = await welcome(client, userId, BODY_EDIT_WELCOME_CREDITS, now);
@@ -171,9 +196,13 @@ export function createBodyEditRepository(options: Options): BodyEditRepository &
       });
     },
     async get(userId, jobId, now) {
+      const current = await readOutcome(userId, 'id', jobId, now);
+      if (current) return current;
       return transaction(async (client) => { assertUser(await account(client, userId, true), true); const row = await job(client, userId, jobId); assertJob(row); return outcome(client, await expire(client, row, now), true); });
     },
     async getByRequest(userId, requestId, now) {
+      const current = await readOutcome(userId, 'request_id', requestId, now);
+      if (current) return current;
       return transaction(async (client) => {
         assertUser(await account(client, userId, true), true);
         const row = (await client.query('SELECT * FROM body_image_edit WHERE user_id = $1 AND request_id = $2 FOR UPDATE', [userId, requestId])).rows[0];

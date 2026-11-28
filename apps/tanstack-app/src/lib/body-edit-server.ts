@@ -78,7 +78,12 @@ export async function getBodyEditHandlers(request?: Request) {
 export function withBodyEditDb<T extends { request: Request }>(handler: (context: T) => Promise<Response>): (context: T) => Promise<Response> {
   const wrapped = withCfDb(handler);
   return async (context) => {
-    try { return await wrapped(context); }
+    const started = performance.now();
+    try {
+      const response = await wrapped(context);
+      response.headers.append('Server-Timing', `total;dur=${(performance.now() - started).toFixed(1)}`);
+      return response;
+    }
     catch { return Response.json({ error: { code: 'INTERNAL_ERROR' } }, { status: 500, headers: { 'Cache-Control': 'private, no-store' } }); }
   };
 }
