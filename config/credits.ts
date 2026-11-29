@@ -13,7 +13,7 @@ export type FixedConsumptionConfig = number | {
 };
 
 export const BODY_EDIT_CREDIT_COST = 10;
-export const BODY_EDIT_WELCOME_CREDITS = 10;
+export const BODY_EDIT_WELCOME_CREDITS = 20;
 
 export const creditsConfig = {
   /**
@@ -36,6 +36,7 @@ export const creditsConfig = {
       { key: 'starter', planId: 'bodyStarter' as string | null },
       { key: 'pro', planId: 'bodyPro' as string | null },
       { key: 'ultimate', planId: 'bodyUltimate' as string | null },
+      { key: 'mini', planId: 'bodyMini' as string | null },
     ],
   },
 
@@ -75,7 +76,10 @@ export const creditsConfig = {
         'bytedance/seedream/v5/pro/text-to-image': 12,
         'fal-ai/flux-2-pro': 10,
         'gpt-image-2': BODY_EDIT_CREDIT_COST,
+        'gpt-image-2.5': BODY_EDIT_CREDIT_COST,
         'gpt-image-2.5-1k': BODY_EDIT_CREDIT_COST,
+        'nano-banana-2-4k': BODY_EDIT_CREDIT_COST,
+        'nano-banana-2': BODY_EDIT_CREDIT_COST,
         'gemini-3.1-flash-image-preview': 10,
         'gemini-3-pro-image-preview': 15,
       },

@@ -7,11 +7,11 @@ const PNG = new Uint8Array(readFileSync(resolve('apps/tanstack-app/public/favico
 const PNG_B64 = Buffer.from(PNG).toString('base64');
 const CDN_URL = 'https://apioss8.sydney-ai.com/ximg/unit-result.png?signature=private-unit-query';
 const TEST_KEY = 'sk-result-unit-only';
-const MAX_BYTES = 10 * 1024 * 1024;
+const MAX_BYTES = 20 * 1024 * 1024;
 const WEBP = new Uint8Array(readFileSync(resolve('apps/tanstack-app/public/examples/v2/slim-editorial-v2.webp')));
 
 function result(imageUrl = CDN_URL): BodyImageEditResult {
-  return { imageUrl, provider: 'openai', model: 'gpt-image-2.5-1k', mode: 'slim', intensity: 70, requestId: 'req-result-unit' };
+  return { imageUrl, provider: 'openai', model: 'nano-banana-2', mode: 'slim', intensity: 70, requestId: 'req-result-unit' };
 }
 
 function imageResponse(bytes = PNG, init: ResponseInit = {}) {
@@ -57,7 +57,7 @@ describe('private materialization of provider image results', () => {
       return imageResponse();
     });
     expect(await materializeBodyImageResult(result(), { fetch: fetchMock })).toEqual({
-      ...result(), imageUrl: `data:image/png;base64,${PNG_B64}`, outputFormat: 'png',
+      ...result(), imageBytes: PNG, outputFormat: 'png',
     });
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
@@ -77,6 +77,20 @@ describe('private materialization of provider image results', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  test('downloads the observed Nano Banana /img/ result without forwarding credentials', async () => {
+    const url = 'https://apioss19.sydney-ai.com/img/787/unit-result.jpg';
+    const fetchMock = vi.fn<typeof fetch>(async (_url, init) => {
+      expect(new Headers(init?.headers).has('Authorization')).toBe(false);
+      expect(init?.credentials).toBe('omit');
+      expect(init?.redirect).toBe('manual');
+      return imageResponse();
+    });
+    const output = await materializeBodyImageResult(result(url), { fetch: fetchMock });
+    expect(output.imageBytes).toEqual(PNG);
+    expect(output.outputFormat).toBe('png'); // Preserve actual bytes, not the URL extension.
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
   test('keeps safe rejection diagnostics without exposing the signed image URL', async () => {
     const error = await materializeBodyImageResult(result('https://other.example.test/ximg/image.png?signature=private-unit-query'))
       .catch((failure: unknown) => failure);
@@ -93,6 +107,10 @@ describe('private materialization of provider image results', () => {
     'https://apioss8.sydney-ai.com/ximg/image.png#fragment',
     'https://apioss8.sydney-ai.com/other/image.png',
     'https://apioss8.sydney-ai.com/ximg',
+    'https://apioss19.sydney-ai.com/img',
+    'https://apioss19.sydney-ai.com/img/../private.png',
+    'https://apioss19.sydney-ai.com/images/private.png',
+    'https://apioss19.sydney-ai.com.attacker.example.test/img/result.jpg',
     'https://apioss8.sydney-ai.com/ximg/../private.png',
     'https://apioss8.sydney-ai.com.attacker.example.test/ximg/image.png',
     'https://sub.apioss8.sydney-ai.com/ximg/image.png',
@@ -125,7 +143,7 @@ describe('private materialization of provider image results', () => {
   test('infers genuine WebP output from its magic bytes without trusting its file extension', async () => {
     const fetchMock = vi.fn<typeof fetch>(async () => imageResponse(WEBP, { headers: { 'Content-Type': 'image/jpeg' } }));
     const output = await materializeBodyImageResult(result(), { fetch: fetchMock });
-    expect(output).toEqual({ ...result(), imageUrl: `data:image/webp;base64,${Buffer.from(WEBP).toString('base64')}`, outputFormat: 'webp' });
+    expect(output).toEqual({ ...result(), imageBytes: WEBP, outputFormat: 'webp' });
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
@@ -163,7 +181,18 @@ describe('private materialization of provider image results', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  test('rejects a declared result above 10MB and cancels its unread body', async () => {
+  test('accepts a result above the old 10 MB cap without base64 expansion', async () => {
+    const bytes = new Uint8Array(11 * 1024 * 1024);
+    bytes.set(PNG);
+    const fetchMock = vi.fn<typeof fetch>(async () => imageResponse(bytes));
+    const output = await materializeBodyImageResult(result(), { fetch: fetchMock });
+    expect(output.imageBytes?.byteLength).toBe(bytes.byteLength);
+    expect(output.imageBytes?.subarray(0, PNG.length)).toEqual(PNG);
+    expect(output.imageUrl).toBe(CDN_URL);
+    expect(output.outputFormat).toBe('png');
+  });
+
+  test('rejects a declared result above 20 MB and cancels its unread body', async () => {
     let cancelled = false;
     const body = new ReadableStream<Uint8Array>({ cancel() { cancelled = true; } });
     const fetchMock = vi.fn<typeof fetch>(async () => new Response(body, { headers: { 'Content-Length': String(MAX_BYTES + 1) } }));
@@ -172,7 +201,7 @@ describe('private materialization of provider image results', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  test('bounds a result stream without Content-Length and stops reading at 10MB', async () => {
+  test('bounds a result stream without Content-Length and stops reading at 20 MB', async () => {
     let chunks = 0;
     let cancelled = false;
     const body = new ReadableStream<Uint8Array>({
@@ -182,7 +211,7 @@ describe('private materialization of provider image results', () => {
     const fetchMock = vi.fn<typeof fetch>(async () => new Response(body));
     await expectSafeError(materializeBodyImageResult(result(), { fetch: fetchMock }), 'OUTPUT_TOO_LARGE');
     expect(cancelled).toBe(true);
-    expect(chunks).toBeLessThanOrEqual(12);
+    expect(chunks).toBeLessThanOrEqual(22);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 

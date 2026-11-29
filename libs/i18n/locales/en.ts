@@ -5,17 +5,18 @@ export const en: Locale = {
   pricingPage: {
     metadata: {
       title: "AI Body Editor Pricing — One-Time Photo Editing Packs",
-      description: "Compare AI Body Editor credit packs for 20, 100 or 400 photo edits. Pay once, use every editing mode and keep your credits forever. No subscription required.",
+      description: "Compare AI Body Editor packs for 5, 10, 50 or 200 photo edits. Pay once, use every editing mode and keep your credits forever. No subscription required.",
     },
     title: "Pricing",
     viewAllPlans: "View pricing",
     promotionalClaim: "More powerful features. The lowest prices online.",
     allModes: "All four editing modes",
     creditNote: "{creditsPerEdit} credits per edit · Secure checkout with Stripe",
+    miniPack: { title: "Just a few photos?", badge: "First-time only" },
     faq: {
       title: "Questions?",
       items: [
-        { question: "Can I try it for free?", answer: "Yes. Try one free edit per browser without signing up. Sign up and get 10 free credits, once per account." },
+        { question: "Can I try it for free?", answer: "Yes. Try one free edit per browser without signing up. Sign up and get 20 free credits, once per account." },
         { question: "Do I need to sign in to buy?", answer: "Yes. Sign in before purchasing so your credits are added to your account." },
         { question: "Can I buy more credits later?", answer: "Yes. Buy any pack to add its credits to your existing balance." },
       ],
@@ -1187,6 +1188,9 @@ export const en: Locale = {
     checkout: {
       buy: "Buy credits",
       opening: "Opening secure checkout…",
+      checkingOffer: "Checking offer…",
+      offerUsed: "Already purchased · One per account",
+      processing: "Your previous checkout is being confirmed. Please try again shortly.",
       unavailable: "Checkout is temporarily unavailable. Please try again in a moment.",
       edits: "{edits} photo edits",
       processingTitle: "Payment processing",
@@ -1610,7 +1614,7 @@ export const en: Locale = {
     productGuide: {
       benefits: {
         guestTrial: "Free edit, no sign-up",
-        signupCredits: "10 free credits at sign-up",
+        signupCredits: "20 free credits at sign-up",
         localPreview: "Local photo preview",
         batch: "Batch photo editing",
         creditExpiry: "Credits never expire",
@@ -1631,7 +1635,7 @@ export const en: Locale = {
       },
       reuse: {
         title: "Try a look on your photo",
-        description: "Select “View example” to see the result, then “Use on my photo” to copy its settings.",
+        description: "Try an example photo, or apply its settings to your own.",
         alt: "The example controls for previewing a look and applying its settings to your photo.",
       },
     },
@@ -1658,16 +1662,93 @@ export const en: Locale = {
     hero: {
       badge: "AI photo editing",
       title: "AI Body Editor",
-      seoIntro: "Slim your waist, define muscles, and adjust proportions. First edit free, no sign-up. Sign up and get 10 free credits.",
+      seoIntro: "Slim your waist, define muscles, and adjust proportions. First edit free, no sign-up. Sign up and get 20 free credits.",
       subtitle: "Choose a photo, an editing mode and an intensity. Generate your edit, compare it with the original and download the result.",
       note: "Clothed adult photos only · One free guest edit · Private results"
+    },
+    muscleTargets: { label: "Muscle area", muscle: "Athletic build", arms: "Arms", shoulders: "Shoulders", abs: "Abs" },
+    focusedEditing: {
+      slim: {
+        name: "Body slimming", settingsTitle: "Slimming settings", target: "Overall silhouette",
+        uploadTitle: "Choose photos with a clear body outline", intensityLabel: "Slimming strength",
+        description: "Slim the waist, abdomen, upper arms and thighs. Keep height and bust size unchanged.",
+        instructionsPlaceholder: "e.g., Keep the overall change gentle under the same outfit.",
+        instructionsHint: "For a waist-only edit, choose Waist Slimmer from Tools.",
+        submit: "Slim body", submitOne: "Slim body · {total} credits", submitBatch: "Slim {count} photos · {total} credits",
+        resultHint: "Choose your settings, then select Slim body.", sampleNote: "Saved example. Select Slim body to generate with your settings.",
+      },
+      muscle: {
+        name: "Athletic build", settingsTitle: "Muscle settings", target: "Athletic build",
+        uploadTitle: "Choose photos showing the muscle area", intensityLabel: "Muscle definition",
+        description: "Build shoulders, arms and chest, with definition in the visible core. Keep the original outfit.",
+        instructionsPlaceholder: "e.g., Keep the athletic build balanced under the same T-shirt.",
+        instructionsHint: "Choose an area above for a focused muscle edit.",
+        submit: "Add muscle", submitOne: "Add muscle · {total} credits", submitBatch: "Add muscle to {count} photos · {total} credits",
+        resultHint: "Choose your settings, then select Add muscle.", sampleNote: "Saved example. Select Add muscle to generate with your settings.",
+      },
+      arms: {
+        name: "Arm muscles", settingsTitle: "Muscle settings", target: "Arms only",
+        uploadTitle: "Choose photos with visible arms", intensityLabel: "Muscle definition",
+        description: "Add upper-arm volume and definition. Keep shoulders, chest, waist and legs unchanged.",
+        instructionsPlaceholder: "e.g., Keep both arms balanced and retain the sleeve fit.",
+        instructionsHint: "Extra instructions apply to the selected muscle area only.",
+        submit: "Build arms", submitOne: "Build arms · {total} credits", submitBatch: "Build arms in {count} photos · {total} credits",
+        resultHint: "Choose your settings, then select Build arms.", sampleNote: "Saved example. Select Build arms to generate with your settings.",
+      },
+      shoulders: {
+        name: "Shoulder muscles", settingsTitle: "Muscle settings", target: "Shoulders only",
+        uploadTitle: "Choose photos with visible shoulders", intensityLabel: "Muscle definition",
+        description: "Broaden and define the shoulders only. Keep arms, chest, waist and legs unchanged.",
+        instructionsPlaceholder: "e.g., Keep the shoulder adjustment balanced under the same shirt.",
+        instructionsHint: "Extra instructions apply to the selected muscle area only.",
+        submit: "Define shoulders", submitOne: "Define shoulders · {total} credits", submitBatch: "Define shoulders in {count} photos · {total} credits",
+        resultHint: "Choose your settings, then select Define shoulders.", sampleNote: "Saved example. Select Define shoulders to generate with your settings.",
+      },
+      abs: {
+        name: "Abdominal definition", settingsTitle: "Muscle settings", target: "Abs only",
+        uploadTitle: "Choose photos showing the abdominal area", intensityLabel: "Muscle definition",
+        description: "Define the visible core without narrowing the waist. Keep covered areas covered; no abs painted on fabric.",
+        instructionsPlaceholder: "e.g., Keep the abdominal definition subtle and natural.",
+        instructionsHint: "The guide marks the area; it does not preview muscle detail.",
+        submit: "Define abs", submitOne: "Define abs · {total} credits", submitBatch: "Define abs in {count} photos · {total} credits",
+        resultHint: "Choose your settings, then select Define abs.", sampleNote: "Saved example. Select Define abs to generate with your settings.",
+      },
+      breast: {
+        name: "Bust enhancement", settingsTitle: "Bust settings", target: "Bust only",
+        uploadTitle: "Choose clothed photos with a visible torso", intensityLabel: "Bust fullness",
+        description: "Adjust bust fullness under the same clothes. Keep the neckline, shoulders and waist unchanged.",
+        instructionsPlaceholder: "e.g., Keep a subtle, balanced shape under the same top.",
+        instructionsHint: "Fullness controls the visual effect, not a cup size.",
+        submit: "Enhance bust", submitOne: "Enhance bust · {total} credits", submitBatch: "Enhance bust in {count} photos · {total} credits",
+        resultHint: "Choose your settings, then select Enhance bust.", sampleNote: "Saved example. Select Enhance bust to generate with your settings.",
+      },
+      waist: {
+        name: "Waist Slimmer", settingsTitle: "Waist settings", target: "Waist only",
+        uploadTitle: "Choose photos with a visible waist", intensityLabel: "Waist slimming",
+        description: "Narrow the waist while keeping arms, legs, hips and chest unchanged.",
+        instructionsPlaceholder: "e.g., Keep the waist adjustment subtle under the same shirt.",
+        instructionsHint: "For other body areas, choose another tool from Tools.",
+        submit: "Slim waist", submitOne: "Slim waist · {total} credits", submitBatch: "Slim waists in {count} photos · {total} credits",
+        resultHint: "Choose your settings, then select Slim waist.", sampleNote: "Saved example. Select Slim waist to generate with your settings.",
+      },
+      legs: {
+        name: "Leg Lengthener", settingsTitle: "Leg settings", target: "Leg proportions only",
+        uploadTitle: "Choose full-body photos", intensityLabel: "Leg lengthening",
+        description: "Lengthen leg proportions while keeping waist, hips and body width unchanged.",
+        instructionsPlaceholder: "e.g., Keep a natural leg-to-torso balance and the original shoes.",
+        instructionsHint: "For other body areas, choose another tool from Tools.",
+        submit: "Lengthen legs", submitOne: "Lengthen legs · {total} credits", submitBatch: "Lengthen legs in {count} photos · {total} credits",
+        resultHint: "Choose your settings, then select Lengthen legs.", sampleNote: "Saved example. Select Lengthen legs to generate with your settings.",
+      },
     },
     examples: {
       title: "Try an example",
       selectorLabel: "Choose an editing example",
       chooseLabel: "Try {name}",
+      usePhoto: "Use example",
       viewExample: "View example",
       viewExampleLabel: "View {name} example",
+      usePhotoLabel: "Use {name} example photo",
       applyEffect: "Use on my photo",
       applyEffectLabel: "Use {name} on my photo",
       previousExamples: "Previous examples",
@@ -1678,7 +1759,7 @@ export const en: Locale = {
       result: "Result",
       photoViews: "Photo views",
       settingsTitle: "Edit settings",
-      emptyHint: "Upload your own photo, or choose an example above to try its photo and settings.",
+      emptyHint: "Upload your own photo, or try an example photo.",
       resultPlaceholder: "Your edited photo will appear here",
       generationIncomplete: "No new result yet",
       resultPlaceholderHint: "Choose your settings, then select Edit Photo to generate a result.",
@@ -1882,10 +1963,10 @@ export const en: Locale = {
       comingSoon: "Choose a mode and intensity, then generate your free guest edit."
     },
     batchEditing: {
-      zipBenefit: "One-click ZIP download",
       entryHint: "Select multiple photos to start a batch (up to {max}).",
-      multiSelectCtrl: "Hold Ctrl to select multiple photos for batch editing.",
-      multiSelectCommand: "Hold ⌘ to select multiple photos for batch editing.",
+      multiSelectKeyboard: "Hold {key} to select multiple photos for batch editing.",
+      ctrlKey: "Ctrl",
+      commandKey: "⌘",
       entryLimit: "Choose up to {max} photos.",
       firstPhoto: "First photo",
       previewPhoto: "Settings preview",
@@ -1952,6 +2033,8 @@ export const en: Locale = {
         unavailable: "Outline preview could not load. Retry, or continue to edit.",
         retry: "Retry outline",
         chestUnclear: "Approximate chest area; covered edges cannot be predicted. Use Align to reposition the guide.",
+        coreArea: "Core area",
+        coreNote: "Approximate core area only; muscle detail appears in the generated result. Use Align to reposition the guide.",
         area: "Chest area",
         original: "Original",
         target: "Target outline",
@@ -2006,11 +2089,11 @@ export const en: Locale = {
       packTerms: "One-time purchase. Credits never expire. No subscription.",
       backToEditor: "Back to editor",
       signinTitle: "Sign in to continue",
-      signinDescription: "Sign in or create an account to get 10 free credits, once per account. Your selected photo will stay here.",
+      signinDescription: "Sign in or create an account to get 20 free credits, once per account. Your selected photo will stay here.",
       signinRequired: "Sign in to get credits",
-      trialNote: "Try free, no sign-up · Sign up for 10 free credits.",
+      trialNote: "Try free, no sign-up · Sign up for 20 free credits.",
       costNote: "{credits} credits per edit.",
-      guestUsedNote: "Your free guest edit has been used. Sign in for 10 free credits, once per account.",
+      guestUsedNote: "Your free guest edit has been used. Sign in for 20 free credits, once per account.",
       guestRetryNote: "Your free edit is still available. You can try again within the retry limits.",
       refunded: "The credits for this edit were returned.",
       checkEdit: "Check edit status",
@@ -2170,11 +2253,14 @@ export const en: Locale = {
         detail: "One free edit per browser · No sign-in required"
       },
       packs: {
+        mini: "Mini",
         starter: "Starter",
         pro: "Pro",
         ultimate: "Ultimate"
       },
-      recommended: "Recommended",
+      recommended: "Popular",
+      bestValue: "Best Value",
+      quality: "4K high-resolution edits",
       oneTime: "One-time payment",
       noSubscription: "No subscription",
       perEdit: "About {price} per edit",
@@ -2189,7 +2275,7 @@ export const en: Locale = {
       items: [
         {
           question: "Is this AI body editor free? Do I need to sign up?",
-          answer: "Try one free edit per browser without signing up. Sign up and get 10 free credits, once per account."
+          answer: "Try one free edit per browser without signing up. Sign up and get 20 free credits, once per account."
         },
         {
           question: "How much does an edit cost?",
@@ -2362,33 +2448,32 @@ export const en: Locale = {
     skinnyFilter: {
       keyword: "skinny filter",
       metadata: {
-        title: "Skinny Filter | Slim Photo Guide and Portrait Tips",
-        description: "Apply Slim in the AI body editor with a continuous intensity slider. Use these skinny filter photo tips, compare the generated edit and download your result."
+        title: "Skinny Filter | AI Body Slimming Online",
+        description: "Slim your body in photos with a dedicated AI skinny filter. Adjust slimming strength, compare before and after, or apply the same settings to a batch."
       },
       breadcrumb: "Skinny Filter",
       examples: {
-        title: "Slimming and waist-edit examples",
-        description: "Compare overall slimming and waist-only edits. Try a case to load its photo and settings, then adjust the request for your own photo."
+        title: "Natural slimming example",
+        description: "Compare a real slimming result, then use the same effect on your photo."
       },
       hero: {
         title: "Skinny Filter",
-        subtitle: "Plan a slimmer silhouette with photo selection tips and advice for keeping the overall portrait believable.",
-        note: "Clothed adult photos only · Four modes · 1–100 intensity · One free guest edit"
+        subtitle: "Upload a photo, adjust slimming strength and compare your slimmer silhouette.",
+        note: "One free guest edit · Sign up for 20 credits · Batch editing"
       },
       what: {
         title: "What is a skinny filter?",
         paragraphs: [
-          "A skinny filter is a photo effect that makes a person's outline look slimmer. People use the term for several kinds of edits, from a light change to the torso to a narrower silhouette across the whole portrait. In this guide, the focus is on choosing a suitable picture and planning a modest change that still fits the person, pose and outfit.",
-          "Look at the starting image before deciding what needs to be slimmer. A seated pose folds clothing around the waist. An oversized coat can make the upper body look wider, while an arm pressed against the torso can hide the waist entirely. Another photo from the same session may show the outline more clearly and reduce the need for a change.",
-          "A useful slimming reference shows the body with some space around it. In a standing portrait, leave the hands and feet visible if possible. For a seated photo, look for a pose where the torso is easy to read and the clothing is not bunched up. Keep the original crop when comparing candidates so you can judge the full composition.",
-          "Slim is part of the AI Body Editor used on the homepage and every guide. It targets a narrower waist and upper-arm outline. Choose an original photo, adjust the intensity slider from 1 to 100, then generate an edit. Compare the result with the whole original portrait before downloading. The other modes remain available in the same editor when your goal concerns muscle definition, overall proportions or a clothed bust silhouette."
+          "This AI skinny filter makes the body silhouette slimmer in a photo. The tool opens with slimming selected and a strength of 60, so you can upload a portrait and adjust one slider. It asks the AI to preserve the face, pose, clothing and background while narrowing the body outline.",
+          "Choose a clear, clothed adult portrait with the torso visible and room around the body. A small gap between the arms and waist makes the silhouette easier to read. The purple outline is an approximate guide; the generated photo shows the actual result.",
+          "Extra instructions are optional. Leaving them blank keeps the slimming effect active. For waist-only changes, longer legs or another effect, choose a dedicated tool from Tools. With multiple photos, the same settings apply to the whole batch and the edit button shows the total credit cost before you start."
         ],
-        linkBefore: "For the product overview and the other mode choices, visit the ",
-        linkAfter: " homepage.",
+        linkBefore: "Explore all editing options on the ",
+        linkAfter: " homepage, or choose a dedicated tool from Tools.",
         sibling: {
           key: "bodyEditor",
-          before: "For broader advice about body reshaping goals and choosing a portrait, read the ",
-          after: " guide."
+          before: "For a broader body reshaping tool, open ",
+          after: "."
         },
         figure: {
           beforeAlt: "Skinny filter concept illustration showing the original silhouette",
@@ -2397,23 +2482,19 @@ export const en: Locale = {
         }
       },
       howTo: {
-        title: "How to apply the skinny filter",
+        title: "How to use the skinny filter",
         steps: [
           {
-            title: "Choose a suitable portrait",
-            description: "Select a JPG, PNG or WebP photo up to 10 MB. Use a clothed adult portrait with a clear outline and enough space around the body to assess its proportions."
+            title: "Upload your photos",
+            description: "Choose one or more JPG, PNG or WebP photos, up to 10 MB each. Use clear, clothed adult portraits."
           },
           {
-            title: "Choose Slim",
-            description: "Select Slim in the shared editor, then adjust the intensity slider from 1 to 100. The choice controls the intended strength in the AI instructions. Start with a low strength if you want to assess a small waist and upper-arm change before trying a stronger result."
+            title: "Adjust slimming strength",
+            description: "Use Slimming strength to set the change. Start at 60 or lower it for a subtler effect. Extra instructions are optional."
           },
           {
-            title: "Read the pose and clothing",
-            description: "Inspect the waist and arms in context. A fold in a shirt or an arm covering the torso may explain the outline you see. Compare with another image if the intended change is hard to judge."
-          },
-          {
-            title: "Generate and keep a reference",
-            description: "Select Edit Photo. Once the result is ready, compare it with the original and inspect the face, hands and overall balance alongside the waist. Check garment seams and background lines, then download the result if the change suits the portrait."
+            title: "Slim and compare",
+            description: "Select Slim body. For a batch, check the photo count and total credits before starting. Compare each finished result, then download photos individually or as a ZIP."
           }
         ]
       },
@@ -2438,69 +2519,64 @@ export const en: Locale = {
         title: "Skinny filter FAQ",
         items: [
           {
-            question: "Can I apply the skinny filter now?",
-            answer: "Yes. Choose a photo, select Slim and an intensity, then generate a result. The same editor lets you compare the edited photo with the original and download it."
+            question: "Do I need to select a mode?",
+            answer: "No. This page is already set up for body slimming. Upload a photo, adjust Slimming strength and select Slim body."
           },
           {
-            question: "How do I choose a photo for a slimmer look?",
-            answer: "Start with a clear portrait where the torso is visible and the clothing does not hide the outline. Leave room around the person and check whether the camera angle or pose explains the shape you want to change."
+            question: "Does it work without extra instructions?",
+            answer: "Yes. Body slimming remains active when the extra instructions are empty. Use them only to add details to your request."
           },
           {
-            question: "Is this a separate app from AI Body Editor?",
-            answer: "No. This guide uses the same AI Body Editor as the homepage. Its four modes are Slim, Muscle, Proportions and Breast, with a continuous intensity slider."
+            question: "Can I slim only my waist?",
+            answer: "Use the waist-slimming tool in Tools for a waist-only edit. This skinny filter targets a slimmer overall body silhouette."
           },
           {
-            question: "Can I use it on a video or a batch of photos?",
-            answer: "Batch editing works with photos only. Sign in, select your photos and choose the settings once. The edit button shows the total credit cost. Each result appears as it finishes."
+            question: "Can I edit several photos at once?",
+            answer: "Yes. Sign in and select multiple photos. The batch uses the same settings, and the button shows the photo count and total credit cost. Results appear as they finish; download them individually or together as a ZIP. Video is not supported."
           },
           {
-            question: "Will a slimming edit always look natural?",
-            answer: "That depends on the source image and the change. Clothing patterns, body balance and background lines all affect how believable an edited portrait looks. Keep the original and compare the whole image."
+            question: "Is the purple outline the final result?",
+            answer: "No. It is an approximate guide to the intended change. Generate the photo to see the actual result, then compare the face, clothing and background with the original."
           },
           {
-            question: "Do these tips apply to men and women?",
-            answer: "Yes. Clear body edges, a readable pose and room around the person are useful for any clothed adult portrait. Choose a goal that suits the person in the photo."
-          },
-          {
-            question: "Can I use nude photos?",
-            answer: "Use clothed adult portraits only. Choose an image you have permission to use and share."
+            question: "Which photos work best?",
+            answer: "Choose a clear, clothed adult portrait with a visible torso and space around the body. Use photos you have permission to edit. A moderate strength usually makes the change easier to assess."
           }
         ]
       },
       related: {
-        description: "Photo selection and subtle slimming advice for the shared editor's Slim mode."
+        description: "Slim your body with one strength slider, before-and-after comparison and batch editing."
       }
     },
     breastExpansion: {
       keyword: "AI breast expansion",
       metadata: {
-        title: "AI Breast Expansion | Clothed Photo Proportion Guide",
-        description: "Use Breast mode in the AI body editor for clothed bust silhouette edits. Choose an intensity, generate a result, compare details and download the photo."
+        title: "AI Breast Expansion | Clothed Bust Photo Editor",
+        description: "Adjust bust fullness in clothed adult photos with a dedicated AI editor. Set the strength, compare real examples and edit one photo or a batch."
       },
       breadcrumb: "AI Breast Expansion",
       examples: {
         title: "Breast enhancement examples",
-        description: "Compare subtle and fuller bust adjustments under the original clothing. Try either example to load its photo and intensity, then adjust the settings for your own photo."
+        description: "Compare subtle and fuller results under the original clothing, then apply either effect to your photo."
       },
       hero: {
         title: "AI Breast Expansion",
-        subtitle: "Understand bust proportions in clothed portraits, choose a useful starting photo and learn which garment details to check.",
-        note: "Clothed adult photos only · Four modes · 1–100 intensity · One free guest edit"
+        subtitle: "Upload a clothed portrait, adjust bust fullness and compare the result.",
+        note: "One free guest edit · Sign up for 20 credits · Batch editing"
       },
       what: {
         title: "What is AI breast expansion?",
         paragraphs: [
-          "AI breast expansion is a photo edit that makes the bust silhouette appear fuller under the existing clothing. The aim is to adjust garment volume while preserving the neckline, coverage and pose. This guide explains how to choose a useful portrait and judge those details. Select Breast in the shared AI Body Editor for this direction; Proportions remains available for a broader change to the overall silhouette.",
-          "Read the clothing before deciding on a change. A loose blouse may hide the body outline, while a structured jacket may hold its own shape. The neckline, seams and folds tell you how the garment sits in the original photo. Choose an image where those details are visible, so a later comparison has useful reference points.",
-          "A fuller outline also changes how the upper body relates to the shoulders, waist and hips in the picture. A portrait that includes the torso gives more context than a close crop around the chest. Keep the person's posture in view, and check whether the camera angle or drape of the fabric explains the appearance you want to adjust.",
-          "An edited portrait changes the image, not the body. It cannot predict a physical change or how clothing will fit in real life. Choose a clothed adult portrait you have permission to edit, select Breast and an intensity, then generate a result. Compare the whole image with the original before focusing on the bust outline, and check the neckline, fabric folds, hands and surrounding background."
+          "AI breast expansion adjusts the bust silhouette under the existing clothing. This dedicated tool starts with bust enhancement selected and a fullness of 40. Change the Bust fullness slider to request a subtler or fuller result without choosing a general editing mode.",
+          "The edit asks the AI to retain the original neckline, clothing coverage, face and pose. Choose a clothed adult portrait with visible garment edges, seams and folds. Include the shoulders and waist so you can judge the change in the context of the whole torso.",
+          "Extra instructions are optional; clearing them keeps the bust enhancement active. For other body changes, choose another tool from Tools. Multiple photos use the same settings, and the edit button displays the total credit cost before generation. The preview guide is approximate, so compare the generated photo with the original before downloading."
         ],
-        linkBefore: "For the product overview and all four mode choices, visit the ",
-        linkAfter: " homepage.",
+        linkBefore: "Explore the product on the ",
+        linkAfter: " homepage, or select another editing tool from Tools.",
         sibling: {
           key: "bodyEditor",
-          before: "For help with the whole silhouette and portrait selection, read the ",
-          after: " guide. It uses the same editor."
+          before: "For broader body reshaping, open ",
+          after: "."
         },
         figure: {
           beforeAlt: "AI breast expansion concept illustration showing the original upper body silhouette",
@@ -2509,23 +2585,19 @@ export const en: Locale = {
         }
       },
       howTo: {
-        title: "How to edit a clothed bust silhouette",
+        title: "How to enhance a clothed bust silhouette",
         steps: [
           {
-            title: "Choose a clear clothed portrait",
-            description: "Use a JPG, PNG or WebP image up to 10 MB, showing a clothed adult. Include the shoulders and waist so you can judge the upper body in context. Avoid a crop that removes the edges of the garment."
+            title: "Upload your photos",
+            description: "Choose one or more clothed adult portraits in JPG, PNG or WebP format, up to 10 MB each. Keep the shoulders and waist in view."
           },
           {
-            title: "Inspect the garment",
-            description: "Look for visible seams, buttons or fabric folds. Fitted clothing can make the outline easier to read, while heavy layers may hide it. Use another photo if the shape is unclear."
+            title: "Adjust bust fullness",
+            description: "Use Bust fullness to set the change. Start at 40, or try the subtle and fuller examples. Extra instructions are optional."
           },
           {
-            title: "Choose Breast and an intensity",
-            description: "Select Breast in the shared editor. Adjust the intensity slider from 1 to 100 to describe the intended change. The AI instructions keep the subject clothed and retain the original neckline; inspect the result because preservation is not guaranteed."
-          },
-          {
-            title: "Generate and assess the result",
-            description: "Select Edit Photo. When the result is ready, compare the shoulders, waist and hips with the original. Check the neckline and garment seams for coherent folds, and make sure the hands and background still look plausible before downloading."
+            title: "Enhance and compare",
+            description: "Select Enhance bust. For a batch, review the total credits before starting. Compare the neckline, fabric and body proportions in each result, then download photos or a ZIP."
           }
         ]
       },
@@ -2550,37 +2622,37 @@ export const en: Locale = {
         title: "AI breast expansion FAQ",
         items: [
           {
-            question: "Can I generate an AI breast expansion edit now?",
-            answer: "Yes. Select Breast and an intensity in the shared editor, choose a clothed adult portrait and generate an edit. Compare the result with the original and check the garment before downloading."
+            question: "Do I need to select Breast mode?",
+            answer: "No. This page is already set up for bust enhancement. Upload a clothed portrait, adjust Bust fullness and select Enhance bust."
           },
           {
-            question: "Which mode changes the bust silhouette?",
-            answer: "Choose Breast for a fuller bust outline under the original clothes. Choose Proportions for overall shoulder, waist and leg balance. Neither mode offers an exact cup size or a separate body-area slider."
+            question: "Does it work without extra instructions?",
+            answer: "Yes. The bust enhancement stays active when extra instructions are blank. You can add details about the intended change if needed."
           },
           {
-            question: "Does this guide use a different editor?",
-            answer: "No. Every guide and the homepage use the same AI Body Editor. All four modes and a continuous intensity slider are available; this guide adds advice about clothed bust silhouettes."
+            question: "Can I choose an exact cup size?",
+            answer: "No. The slider controls the requested fullness in a photo, not a measured cup size. An edited image cannot predict physical changes or how clothing will fit."
           },
           {
-            question: "Which clothes make proportions easier to assess?",
-            answer: "Choose a garment with a visible outline, neckline and seams. A fitted top often gives more context than bulky layers. Keep enough of the torso in the photo to see how the outfit sits."
+            question: "Can I edit a batch of photos?",
+            answer: "Yes. Sign in and select multiple photos. The same fullness and extra instructions apply to each photo. Check the total credit cost on the edit button, then start the batch and review results as they finish."
           },
           {
-            question: "Can an edited image predict a physical change?",
-            answer: "A photo edit changes an image. It cannot predict a physical change to the body or show how a garment will fit after one. Use it as a visual concept."
+            question: "Will my original clothing stay the same?",
+            answer: "The AI is instructed to preserve the original clothing and coverage. Check the neckline, seams, patterns and folds in the generated result; preservation is not guaranteed."
           },
           {
-            question: "Can I use someone else's photo?",
-            answer: "Use a clothed adult portrait only with the person's permission. Agree on the intended change and how the image will be used before editing or sharing it."
+            question: "Which photos can I use?",
+            answer: "Use clear, clothed adult portraits with the person's permission. Include the torso and choose clothing with a visible outline. Other editing effects are available from Tools."
           },
           {
-            question: "When is my selected photo uploaded?",
-            answer: "Selecting a photo only previews it locally. Submitting an edit sends the original to Rabbit API for processing. Your result is stored privately for your guest browser or signed-in account; the app does not persistently store the original upload."
+            question: "Is the preview guide the final result?",
+            answer: "No. The guide marks an approximate area and intended change. Generate the photo to see the actual result, then compare it with the original."
           }
         ]
       },
       related: {
-        description: "Clothing and silhouette tips for planning a bust proportion edit."
+        description: "Adjust bust fullness under the original clothing, compare results and edit photos in batches."
       }
     }
   },

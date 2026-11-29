@@ -29,6 +29,7 @@ export function ToolPage({ toolKey }: { toolKey: ToolKey }) {
   const common = t.toolPages.common
   const page = t.toolPages[toolKey]
   const topic = editingTopic(toolKey)
+  const focus = topic && 'focus' in topic ? topic.focus : undefined
   const defaultMode = topic?.mode ?? 'slim'
   const [mode, setMode] = useState<BodyEditMode>(defaultMode)
   const [pending, setPending] = useState(false)
@@ -41,8 +42,8 @@ export function ToolPage({ toolKey }: { toolKey: ToolKey }) {
   return (
     <div className="bg-background">
       <ExamplePlayground key={toolKey} title={page.hero.title} caseKeys={topic?.cases}
-        introduction={muscleExample ? page.hero.subtitle : undefined}
-        defaultIntensity={topic?.intensity}
+        introduction={muscleExample || focus ? page.hero.subtitle : undefined}
+        defaultIntensity={topic?.intensity} focus={focus}
         selectedMode={mode} onModeChange={setMode} pending={pending} onPendingChange={setPending}
         galleryTitle={page.examples?.title} galleryDescription={page.examples?.description}
         breadcrumb={<nav aria-label={common.breadcrumbLabel} className="mb-2 text-xs text-muted-foreground">
@@ -59,7 +60,7 @@ export function ToolPage({ toolKey }: { toolKey: ToolKey }) {
             <h2 className="font-display text-4xl font-semibold tracking-tight text-foreground md:text-5xl">
               {page.what.title}
             </h2>
-            {!muscleExample && <p className="mt-4 text-lg leading-relaxed text-muted-foreground">{page.hero.subtitle}</p>}
+            {!muscleExample && !focus && <p className="mt-4 text-lg leading-relaxed text-muted-foreground">{page.hero.subtitle}</p>}
             <div className="mt-8 flex flex-col gap-5 text-[17px] leading-relaxed text-muted-foreground">
               {page.what.paragraphs.map((paragraph: string) => (
                 <p key={paragraph.slice(0, 32)}>{paragraph}</p>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { normalizeBodyEditInstructions } from "../../ai/body-edit-instructions";
 import { BODY_EDIT_RECOVERY_KEY } from '../../../config/body-editor';
+import { normalizeBodyEditFocus, type BodyEditFocus } from '../../../config/body-editor-focus';
 import type {
   BodyEditMode,
   BodyEditIntensity,
@@ -16,6 +17,7 @@ export interface BodyEditView {
     downloadUrl: string;
     mode: BodyEditMode;
     intensity: BodyEditIntensity;
+    focus?: BodyEditFocus;
   };
   credits: { charged: number; balance: number };
   reused: boolean;
@@ -25,6 +27,7 @@ type Attempt = {
   mode: BodyEditMode;
   intensity: BodyEditIntensity;
   instructions: string;
+  focus?: BodyEditFocus;
   requestId: string;
 };
 type Recovery = {
@@ -33,6 +36,7 @@ type Recovery = {
   jobId?: string;
   startedAt: number;
   presetOnly?: true;
+  focus?: BodyEditFocus;
 };
 type EditFailure = { code: string; refunded?: boolean; uncertain?: boolean; guest?: boolean };
 const savedJobKey = BODY_EDIT_RECOVERY_KEY;
@@ -103,6 +107,20 @@ export function useBodyEdit(accountId?: string, authPending = false) {
     if (isCurrent()) setError({ code: "NETWORK", uncertain: true });
     finish();
   }
+  function reconcileInterruption(code = 'NETWORK') {
+    if (!isCurrent()) return;
+    if (Date.now() - pollStarted.current >= 240_000) {
+      setError({ code, uncertain: true });
+      finish();
+      return;
+    }
+    // Keep the same request/job ID. A lost POST or database response must not
+    // strand the editor or trigger another paid generation.
+    busy.current = true;
+    setActivity('checking');
+    setError(null);
+    schedule();
+  }
   function schedule(seconds = 3) {
     if (Date.now() - pollStarted.current > 240_000) {
       networkFailure();
@@ -163,7 +181,10 @@ export function useBodyEdit(accountId?: string, authPending = false) {
       const source = lastInstructions.current;
       const sourceInstructions = source?.requestId === expectedRequest ? source.text
         : recovery.current?.presetOnly === true ? '' : undefined;
-      setResult({ ...body, sourceInstructions });
+      let focus: BodyEditFocus | undefined;
+      try { focus = normalizeBodyEditFocus(body.result.focus ?? recovery.current.focus, body.result.mode); }
+      catch { /* Optional recovery hints cannot prevent reconciling a confirmed result. */ }
+      setResult({ ...body, result: { ...body.result, ...(focus ? { focus } : {}) }, sourceInstructions });
       if (expectedOwner === 'guest') setGuestRemaining(0);
       setError(null);
       // Keep completed results in this page only; recovery is for unfinished edits.
@@ -200,8 +221,7 @@ export function useBodyEdit(accountId?: string, authPending = false) {
       return;
     }
     if (!precharge.has(code) && !terminal) {
-      setError({ code, uncertain: true });
-      finish();
+      reconcileInterruption(code);
       return;
     }
     setError(missingReservation ? null : { code, refunded: body.error?.refunded === true, guest: expectedOwner === 'guest' });
@@ -226,7 +246,7 @@ export function useBodyEdit(accountId?: string, authPending = false) {
         saved.requestId, saved.ownerId, !saved.jobId,
       );
     } catch {
-      if (isCurrent() && recovery.current === saved) networkFailure();
+      if (isCurrent() && recovery.current === saved) reconcileInterruption();
     }
   }
   async function send(value: Attempt) {
@@ -241,6 +261,7 @@ export function useBodyEdit(accountId?: string, authPending = false) {
     form.set("mode", value.mode);
     form.set("intensity", String(value.intensity));
     if (value.instructions) form.set("instructions", value.instructions);
+    if (value.focus) form.set('focus', value.focus);
     form.set("requestId", value.requestId);
     try {
       await read(
@@ -252,7 +273,7 @@ export function useBodyEdit(accountId?: string, authPending = false) {
         }), value.requestId, sendingOwner,
       );
     } catch {
-      if (isCurrent() && recovery.current?.requestId === value.requestId) networkFailure();
+      if (isCurrent() && recovery.current?.requestId === value.requestId) reconcileInterruption();
     }
   }
   async function submit(
@@ -260,8 +281,11 @@ export function useBodyEdit(accountId?: string, authPending = false) {
     mode: BodyEditMode,
     intensity: BodyEditIntensity,
     instructions?: string,
+    focus?: BodyEditFocus,
   ) {
     if (busy.current || authPending) return;
+    try { focus = normalizeBodyEditFocus(focus, mode); }
+    catch { setError({ code: 'INVALID_INPUT' }); return; }
     let normalizedInstructions: string;
     try {
       normalizedInstructions = normalizeBodyEditInstructions(instructions);
@@ -283,9 +307,9 @@ export function useBodyEdit(accountId?: string, authPending = false) {
     }
     const requestId = crypto.randomUUID();
     lastInstructions.current = { requestId, text: normalizedInstructions };
-    recovery.current = { ownerId, requestId, startedAt: Date.now(), ...(normalizedInstructions ? {} : { presetOnly: true as const }) };
+    recovery.current = { ownerId, requestId, startedAt: Date.now(), ...(focus ? { focus } : {}), ...(normalizedInstructions ? {} : { presetOnly: true as const }) };
     save(); // Persist before starting the paid request, even before the server returns a job ID.
-    await send({ image, mode, intensity, instructions: normalizedInstructions, requestId });
+    await send({ image, mode, intensity, instructions: normalizedInstructions, requestId, ...(focus ? { focus } : {}) });
   }
   async function recover() {
     if (busy.current || !recovery.current) return;

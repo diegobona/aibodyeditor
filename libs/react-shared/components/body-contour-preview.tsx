@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { Eye, EyeOff, Move, RotateCcw } from 'lucide-react';
 import type { BodyEditMode } from '../../../config/body-editor';
+import type { BodyEditFocus } from '../../../config/body-editor-focus';
 import { buildBodyContourPreview } from '../../body-preview/geometry';
 import type { BodyPhotoAnalysis, PreviewRegion } from '../../body-preview/types';
 import { cn } from '../../ui/utils/cn';
@@ -11,6 +12,8 @@ export interface BodyContourPreviewCopy {
   unavailable: string;
   retry: string;
   chestUnclear: string;
+  coreArea?: string;
+  coreNote?: string;
   area: string;
   original: string;
   target: string;
@@ -30,11 +33,12 @@ type AnalysisState = { file: Blob; analysis?: BodyPhotoAnalysis; error?: 'NO_PER
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
 
 /** Local, non-destructive guide. Photo changes and explicit retries run inference. */
-export function BodyContourPreview({ file, previewUrl, mode, intensity, disabled, alt, copy, className, frameClassName }: {
+export function BodyContourPreview({ file, previewUrl, mode, intensity, focus, disabled, alt, copy, className, frameClassName }: {
   file: Blob;
   previewUrl: string;
   mode: BodyEditMode;
   intensity: number;
+  focus?: BodyEditFocus;
   disabled: boolean;
   alt: string;
   copy: BodyContourPreviewCopy;
@@ -45,7 +49,7 @@ export function BodyContourPreview({ file, previewUrl, mode, intensity, disabled
   const [attempt, setAttempt] = useState(0);
   const [visible, setVisible] = useState(true);
   const [adjusting, setAdjusting] = useState(false);
-  const [adjustment, setAdjustment] = useState<{ file: Blob; mode: BodyEditMode; region: PreviewRegion }>();
+  const [adjustment, setAdjustment] = useState<{ file: Blob; mode: BodyEditMode; focus?: BodyEditFocus; region: PreviewRegion }>();
   const svgRef = useRef<SVGSVGElement>(null);
   const dragRef = useRef<{ pointerId: number; x: number; y: number; region: PreviewRegion } | undefined>(undefined);
 
@@ -64,15 +68,18 @@ export function BodyContourPreview({ file, previewUrl, mode, intensity, disabled
     return () => controller.abort();
   }, [file, attempt]);
 
-  useEffect(() => { setAdjusting(false); dragRef.current = undefined; }, [mode]);
+  useEffect(() => { setAdjusting(false); dragRef.current = undefined; }, [mode, focus]);
   const analysis = state?.file === file ? state.analysis : undefined;
   const analysisError = state?.file === file ? state.error : undefined;
-  const region = adjustment?.file === file && adjustment.mode === mode ? adjustment.region : undefined;
-  const contour = useMemo(() => analysis ? buildBodyContourPreview(analysis, mode, intensity, region) : undefined,
-    [analysis, mode, intensity, region]);
+  const region = adjustment?.file === file && adjustment.mode === mode && adjustment.focus === focus ? adjustment.region : undefined;
+  const contour = useMemo(() => analysis ? buildBodyContourPreview(analysis, mode, intensity, region, focus) : undefined,
+    [analysis, mode, intensity, region, focus]);
   const targetAvailable = contour?.targetAvailable !== false;
   const showChestArea = mode === 'breast';
-  const setRegion = (next: PreviewRegion) => setAdjustment({ file, mode, region: next });
+  const showCoreArea = mode === 'muscle' && focus === 'abs';
+  const showArea = showChestArea || showCoreArea;
+  const areaLabel = showCoreArea ? copy.coreArea ?? copy.alignmentHandle : copy.area;
+  const setRegion = (next: PreviewRegion) => setAdjustment({ file, mode, focus, region: next });
 
   const photoPoint = (clientX: number, clientY: number) => {
     const box = svgRef.current?.getBoundingClientRect();
@@ -112,7 +119,7 @@ export function BodyContourPreview({ file, previewUrl, mode, intensity, disabled
         <img src={previewUrl} alt={alt} className="absolute inset-0 h-full w-full object-contain" />
         {analysis && contour && visible && (
           <svg ref={svgRef} viewBox={`0 0 ${analysis.width} ${analysis.height}`} preserveAspectRatio="xMidYMid meet"
-            className="absolute inset-0 h-full w-full" aria-label={showChestArea ? copy.area : copy.target} data-contour-overlay>
+            className="absolute inset-0 h-full w-full" aria-label={showArea ? areaLabel : copy.target} data-contour-overlay>
             <g fill="none" strokeLinecap="round" strokeLinejoin="round" pointerEvents="none" aria-hidden="true">
               <path d={contour.originalPath} stroke="white" strokeWidth="4" vectorEffect="non-scaling-stroke" opacity="0.8" />
               <path d={contour.originalPath} stroke="#64748b" strokeWidth="1.5" strokeDasharray="5 5" vectorEffect="non-scaling-stroke" data-contour-original />
@@ -121,7 +128,7 @@ export function BodyContourPreview({ file, previewUrl, mode, intensity, disabled
                 <path d={contour.targetPath} stroke="#7047eb" strokeWidth="2.5" vectorEffect="non-scaling-stroke" data-contour-target />
               </>}
             </g>
-            {(adjusting || showChestArea) && (
+            {(adjusting || showArea) && (
               <g role={adjusting ? 'button' : undefined} tabIndex={adjusting ? disabled ? -1 : 0 : undefined}
                 aria-label={adjusting ? copy.alignmentHandle : undefined} aria-disabled={adjusting ? disabled : undefined}
                 className={cn('rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring', adjusting ? 'cursor-move touch-none' : 'pointer-events-none')}
@@ -131,7 +138,7 @@ export function BodyContourPreview({ file, previewUrl, mode, intensity, disabled
                 <ellipse cx={contour.region.x * analysis.width} cy={contour.region.y * analysis.height}
                   rx={contour.guideRegion.radiusX * analysis.width} ry={contour.guideRegion.radiusY * analysis.height}
                   fill="#7047eb" fillOpacity="0.09" stroke="#7047eb" strokeWidth="2" strokeDasharray="4 4" vectorEffect="non-scaling-stroke"
-                  data-contour-area={showChestArea ? '' : undefined} />
+                  data-contour-area={showArea ? '' : undefined} />
                 {adjusting && <circle cx={contour.region.x * analysis.width} cy={contour.region.y * analysis.height}
                   r={Math.min(analysis.width, analysis.height) * 0.024} fill="white" stroke="#7047eb" strokeWidth="2" vectorEffect="non-scaling-stroke" />}
               </g>
@@ -156,7 +163,7 @@ export function BodyContourPreview({ file, previewUrl, mode, intensity, disabled
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground" aria-hidden="true">
                 <span className="inline-flex items-center gap-1.5"><span className="w-4 border-t-2 border-dashed border-slate-500" />{copy.original}</span>
                 {targetAvailable && <span className="inline-flex items-center gap-1.5 text-primary"><span className="w-4 border-t-2 border-primary" />{copy.target}</span>}
-                {showChestArea && <span className="inline-flex items-center gap-1.5 text-primary"><span className="w-4 border-t-2 border-dashed border-primary" />{copy.area}</span>}
+                {showArea && <span className="inline-flex items-center gap-1.5 text-primary"><span className="w-4 border-t-2 border-dashed border-primary" />{areaLabel}</span>}
               </div>
               <button type="button" disabled={disabled} onClick={() => { setVisible(!visible); setAdjusting(false); }}
                 className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-1 text-xs font-medium text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50">
@@ -176,7 +183,7 @@ export function BodyContourPreview({ file, previewUrl, mode, intensity, disabled
                 </button>}
               </>}
               <p className="min-w-0 flex-1 text-xs leading-relaxed text-muted-foreground" role={!targetAvailable ? 'status' : undefined}>
-                {adjusting && visible ? copy.alignmentHint : !targetAvailable ? copy.chestUnclear : copy.note}
+                {adjusting && visible ? copy.alignmentHint : showCoreArea ? copy.coreNote ?? copy.alignmentHint : !targetAvailable && showChestArea ? copy.chestUnclear : copy.note}
               </p>
             </div>
         </div>

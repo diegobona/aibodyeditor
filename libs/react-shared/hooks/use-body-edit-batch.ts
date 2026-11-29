@@ -4,8 +4,9 @@ import {
 } from '../../../config/body-editor';
 import type { BodyEditView } from './use-body-edit';
 import { refreshBodyEditAccounts } from './use-body-edit-account';
+import { normalizeBodyEditFocus, type BodyEditFocus } from '../../../config/body-editor-focus';
 
-export type BodyEditBatchSettings = { mode: BodyEditMode; intensity: BodyEditIntensity; instructions: string };
+export type BodyEditBatchSettings = { mode: BodyEditMode; intensity: BodyEditIntensity; instructions: string; focus?: BodyEditFocus };
 export type BodyEditBatchItem = {
   requestId: string;
   name: string;
@@ -16,6 +17,7 @@ export type BodyEditBatchItem = {
   refunded?: boolean;
   submittedAt?: number;
   hidden?: boolean;
+  focus?: BodyEditFocus;
 };
 type Batch = {
   owner: string;
@@ -76,6 +78,7 @@ async function requestItem(batch: Batch, item: BodyEditBatchItem, submit: boolea
     form.set('mode', batch.settings.mode);
     form.set('intensity', String(batch.settings.intensity));
     if (batch.settings.instructions) form.set('instructions', batch.settings.instructions);
+    if (item.focus) form.set('focus', item.focus);
     headers.set('X-Body-Edit-Cost', String(batch.unitCost));
   }
   try {
@@ -85,7 +88,10 @@ async function requestItem(batch: Batch, item: BodyEditBatchItem, submit: boolea
     });
     const body = await response.json();
     if (response.ok && body.status === 'succeeded' && uuid.test(body.jobId) && body.result?.imageUrl && body.result?.downloadUrl) {
-      return { status: 'succeeded', result: body };
+      let focus: BodyEditFocus | undefined;
+      try { focus = normalizeBodyEditFocus(body.result.focus ?? item.focus, body.result.mode); }
+      catch { /* Optional scope hints must not block reconciliation. */ }
+      return { status: 'succeeded', result: { ...body, result: { ...body.result, ...(focus ? { focus } : {}) } } };
     }
     if (response.status === 202 && body.status === 'processing') return { status: 'processing' };
     const code = typeof body.error?.code === 'string' ? body.error.code : 'NETWORK';
@@ -203,6 +209,7 @@ export function useBodyEditBatch(accountId?: string) {
     if (!batch || !isCurrent(batch) || batch.running || batch.items.some(item => item.status === 'uncertain') || !files.length
       || !Number.isSafeInteger(unitCost) || unitCost <= 0 || !Number.isFinite(balance) || balance < files.length * unitCost) return false;
     if (files.length + (saved ? 1 : 0) > BODY_EDIT_BATCH_MAX_FILES) return false;
+    try { normalizeBodyEditFocus(settings.focus, settings.mode); } catch { return false; }
     if (files.some(file => !file.size || file.size > bodyEditConfig.maxInputBytes || !(bodyEditConfig.allowedMimeTypes as readonly string[]).includes(file.type))) return false;
     batch.items = [];
     batch.files.clear();
@@ -216,7 +223,7 @@ export function useBodyEditBatch(accountId?: string) {
     const additions = files.map(file => {
       const requestId = crypto.randomUUID();
       batch.files.set(requestId, file);
-      return { requestId, name: file.name, status: 'queued' as const };
+      return { requestId, name: file.name, status: 'queued' as const, ...(settings.focus ? { focus: settings.focus } : {}) };
     });
     batch.items = [...batch.items, ...additions];
     void run(batch);

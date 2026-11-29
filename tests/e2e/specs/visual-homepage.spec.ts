@@ -129,6 +129,7 @@ test.describe('Editor workbench and explicit example selection', () => {
     await expect.poll(async () => Math.abs(await position() - afterClick), { timeout: 10_000 }).toBeGreaterThan(15);
     await rail.locator('[data-view-example="breastSubtle"]').click();
     await expect(page.getByRole('dialog')).toHaveAccessibleName('Breast · Subtle');
+    await expect(page.getByRole('dialog').getByRole('button', { name: 'Use example', exact: true })).toBeVisible();
   });
 
   test.describe('phone example strip', () => {

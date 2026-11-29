@@ -1,4 +1,5 @@
 import { bodyGuestConfig as limits } from '../../config/body-guest';
+import { isTransientDatabaseError } from '../database/shared/transient-error';
 import { normalizeBodyEditIntensity } from '../../config/body-editor';
 import type { BodyEditRepositoryOptions } from './body-edit-repository';
 import { BodyEditError, type BodyEditJob, type BodyEditOutcome, type BodyEditRepository } from './body-edit-types';
@@ -76,14 +77,15 @@ export function createBodyGuestRepository(options: Options): BodyGuestRepository
   const tx = async <T>(owner: string, reserve: boolean, fn: (client: Client) => Promise<T>): Promise<T> => {
     const execute = async () => {
       const client = await options.pool.connect();
+      let disconnected = false;
       try {
         await client.query('BEGIN');
         // Network first, then guest, in every reservation. Transaction-scoped locks also cover absent guest rows.
         if (reserve && options.networkHash) await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', ['body-guest-network:' + options.networkHash]);
         await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', ['body-guest-owner:' + owner]);
         const result = await fn(client); await client.query('COMMIT'); return result;
-      } catch (error) { await client.query('ROLLBACK').catch(() => undefined); throw error; }
-      finally { client.release(); }
+      } catch (error) { disconnected = isTransientDatabaseError(error); await client.query('ROLLBACK').catch(() => { disconnected = true; }); throw error; }
+      finally { if (disconnected) client.release(new Error('Discard disconnected body-edit client')); else client.release(); }
     };
     return options.withFresh ? options.withFresh(execute) : execute();
   };

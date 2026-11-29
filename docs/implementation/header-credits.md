@@ -1,5 +1,21 @@
 # Header credit balance
 
+## Welcome credit revision — 2026-11-29, local only
+
+`BODY_EDIT_WELCOME_CREDITS` is now 20, usable for two edits at 10 credits each. Account initialization and first-edit reservation share this configuration; the public account offer derives two edits from it. EN/ZH homepage, topic, pricing FAQ and sign-in copy use 20 credits. Existing once-only grant identifiers remain unchanged: historical 10/30-credit grants and current balances are preserved, with no top-up, clawback or production migration. The separate no-sign-in guest trial still allows one successful edit. This revision is not deployed.
+
+Local validation passed: 215 unit checks, typecheck/build, five related Microsoft Edge cases across the main run and corrected SSR-selector rerun, and local Worker SSR/public-offer checks. Tests used an in-memory database or mocked account/provider responses; no real user balance, generation, payment or production deployment was changed. Receipts: `test-results/welcome-20-{unit,typecheck,build,e2e,copy-e2e}.log` and `welcome-20-cf-evidence.json`. Edge and temporary preview were closed.
+
+## Welcome credits — released 2026-11-29
+
+Published in Worker `bc06eb52-1208-4d16-890c-3172c05c8ac2` with all pending changes. The checks below were completed locally before release.
+
+`BODY_EDIT_WELCOME_CREDITS` is now 30. Both account initialization and the first generation reservation read this value. English and Chinese signup copy, pricing FAQs and tool pages reflect 30 credits. The existing `body_edit_trial:<userId>` record remains the once-only grant key: accounts that already received 10 credits do not receive another grant or a top-up. No balance migration is included. Each edit still costs 10 credits, and the separate guest allowance remains one successful edit per browser.
+
+Local validation passed: 221 existing and updated unit checks, typecheck, build, and 3 focused Microsoft Edge checks for public/SSR copy, the signup prompt and a mocked 30-credit welcome balance. No real registration, generation, payment or deployment was performed. Logs: `test-results/welcome-30-unit.log`, `welcome-30-typecheck.log`, `welcome-30-build.log` and `welcome-credit-e2e.log`. The temporary Edge session and local preview were closed.
+
+## Original header release
+
 Signed-in users see their credit balance beside the account controls in the public site header. Desktop includes the credit label; compact screens show a coin icon and amount with an accessible label. Zero is displayed normally. Loading and retry states are distinct from a zero balance. Selecting the balance opens the localized homepage pricing section.
 
 The header and editor share the account hook. Editor balance changes and refunds update all mounted views; a verified fulfilled purchase requests a fresh balance, and returning to a visible tab refreshes it. Responses stay scoped to their account, and older requests cannot overwrite newer local balance updates.

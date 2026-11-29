@@ -12,8 +12,6 @@ import {
   DialogTitle,
 } from "@libs/react-shared/ui/dialog";
 import { BodyEditComparison } from "@libs/react-shared/components/body-edit-comparison";
-import { ImageFileDetails } from '@libs/react-shared/components/image-file-details';
-import type { ImageFileMetadata } from '@libs/react-shared/utils/image-file-metadata';
 import { loadBodyEditResultFile, loadSavedBodyEdit } from '@libs/react-shared/utils/body-edit-result-file';
 import { readSavedBodyEdit, clearSavedBodyEdit } from '@libs/react-shared/utils/body-edit-history-handoff';
 import { BodyEditIntensitySlider } from "@libs/react-shared/components/body-edit-intensity";
@@ -31,6 +29,7 @@ import {
   type BodyEditIntensity,
 } from "../../../../../config/body-editor";
 import { BODY_EDIT_CREDIT_COST } from "../../../../../config/credits";
+import { BODY_EDIT_FOCUS_MODES, MUSCLE_EDIT_FOCI, type BodyEditFocus } from "../../../../../config/body-editor-focus";
 import { useTranslation } from "@/hooks/use-translation";
 import { LoginForm } from "@/components/login-form";
 import { SignupForm } from "@/components/signup-form";
@@ -89,10 +88,10 @@ export function UploadDropzone({
   className,
   layout = "card",
   compactWorkbench = false,
-  batchEntryBenefit,
   selectedMode,
   defaultMode = "slim",
   defaultIntensity = BODY_EDIT_INTENSITY.default,
+  focus,
   onModeChange,
   sample,
   onSampleClear,
@@ -105,10 +104,10 @@ export function UploadDropzone({
   className?: string;
   layout?: "card" | "workbench";
   compactWorkbench?: boolean;
-  batchEntryBenefit?: string;
   selectedMode?: BodyEditMode;
   defaultMode?: BodyEditMode;
   defaultIntensity?: BodyEditIntensity;
+  focus?: BodyEditFocus;
   onModeChange?: (mode: BodyEditMode) => void;
   sample?: EditorSample;
   onSampleClear?: () => void;
@@ -137,9 +136,11 @@ export function UploadDropzone({
   const [photoSource, setPhotoSource] = useState<EditorPhotoSource>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [localMode, setLocalMode] = useState<BodyEditMode>(defaultMode);
+  const [inheritedFocus, setInheritedFocus] = useState<BodyEditFocus>();
+  const [customMuscleRecipe, setCustomMuscleRecipe] = useState(false);
   const [intensity, setIntensity] = useState<BodyEditIntensity>(defaultIntensity);
   const [instructions, setInstructions] = useState("");
-  const inheritedInstructions = useRef<{ mode: BodyEditMode } | undefined>(undefined);
+  const inheritedInstructions = useRef<{ mode: BodyEditMode; focus?: BodyEditFocus } | undefined>(undefined);
   const [instructionsOpen, setInstructionsOpen] = useState(false);
   const [error, setError] = useState(""),
     [dragging, setDragging] = useState(false);
@@ -161,13 +162,18 @@ export function UploadDropzone({
   const [reference, setReference] = useState<EditorSample>();
   const [sampleNeedsGeneration, setSampleNeedsGeneration] = useState(false);
   const [generatedSettings, setGeneratedSettings] = useState<EditorSettings>();
-  const [resultMetadata, setResultMetadata] = useState<{ jobId: string; metadata: ImageFileMetadata } | null>(null);
   const [mobileView, setMobileView] = useState<"original" | "result">("original");
   const workbench = layout === "workbench";
   const workspace = t.home.examples;
   const startLock = useRef(false);
-  const mode = selectedMode ?? localMode,
+  const inheritedMuscleFocus = inheritedFocus && (MUSCLE_EDIT_FOCI as readonly BodyEditFocus[]).includes(inheritedFocus);
+  const selectedFocus = focus === "muscle" && inheritedMuscleFocus ? inheritedFocus : focus ?? inheritedFocus;
+  const mode = selectedFocus ? BODY_EDIT_FOCUS_MODES[selectedFocus] : selectedMode ?? localMode,
     pending = editing.pending || preparing;
+  // Preserve older mixed-area recipes; choosing any muscle area fixes its scope.
+  const activeFocus = selectedFocus ?? (mode === "muscle" && !customMuscleRecipe ? "muscle" : undefined);
+  const showMuscleTargets = mode === "muscle";
+  const focusedCopy = activeFocus ? t.home.focusedEditing[activeFocus] : undefined;
   const pendingLabel = editing.checkingPrevious ? editCopy.checkingPrevious : editCopy.pending;
   const unresolved = editing.error?.uncertain === true,
     locked = pending || unresolved || continuing || batchBusy;
@@ -211,8 +217,8 @@ export function UploadDropzone({
     onPhotoChange?.(photoSource);
   }, [photoSource, onPhotoChange]);
   useEffect(() => {
-    onSettingsChange?.({ mode, intensity, instructions });
-  }, [mode, intensity, instructions, onSettingsChange]);
+    onSettingsChange?.({ mode, intensity, instructions, focus: activeFocus });
+  }, [mode, intensity, instructions, activeFocus, onSettingsChange]);
   useEffect(() => {
     if (!file) {
       setPreviewUrl(null);
@@ -232,10 +238,12 @@ export function UploadDropzone({
     if (batch.items.length) batch.reset();
     clearSavedBodyEdit(); setHistoryError(false);
     setError("");
+    setInheritedFocus(sample.focus);
+    setCustomMuscleRecipe(sample.mode === "muscle" && !sample.focus && Boolean(sample.instructions?.trim()));
     setLocalMode(sample.mode);
     onModeChange?.(sample.mode);
     setIntensity(sample.intensity ?? BODY_EDIT_INTENSITY.default);
-    inheritedInstructions.current = sample.instructions ? { mode: sample.mode } : undefined;
+    inheritedInstructions.current = sample.instructions ? { mode: sample.mode, focus: sample.focus } : undefined;
     setInstructions(sample.instructions ?? "");
     setInstructionsOpen(Boolean(sample.instructions));
     if (sample.loadPhoto === false) {
@@ -259,11 +267,11 @@ export function UploadDropzone({
     return () => { active = false; };
   }, [sample]);
   useEffect(() => {
-    if (inheritedInstructions.current && inheritedInstructions.current.mode !== mode) {
+    if (inheritedInstructions.current && (inheritedInstructions.current.mode !== mode || inheritedInstructions.current.focus !== activeFocus)) {
       inheritedInstructions.current = undefined;
       setInstructions("");
     }
-  }, [mode]);
+  }, [mode, activeFocus]);
   useEffect(() => {
     if (code === "UNAUTHENTICATED" || code === "TRIAL_EXHAUSTED") setSigninOpen(true);
     if (code === 'INSUFFICIENT_CREDITS') { setCreditsOpen(true); void wallet.refresh(); }
@@ -412,7 +420,7 @@ export function UploadDropzone({
       if (!account || account.ownerId !== session.data?.user?.id || wallet.loading) return;
       const photos = [prepared.first, ...prepared.remaining];
       if (account.balance < photos.length * cost) { setCreditsOpen(true); return; }
-      if (batch.start(photos, { mode, intensity, instructions }, cost, account.balance, prepared.saved)) {
+      if (batch.start(photos, { mode, intensity, instructions, focus: activeFocus }, cost, account.balance, prepared.saved)) {
         clearPhoto();
         requestAnimationFrame(() => {
           const results = editorRef.current?.querySelector<HTMLElement>('[data-batch-results]');
@@ -428,11 +436,11 @@ export function UploadDropzone({
     setPreparing(true);
     setError("");
     try {
-      setGeneratedSettings({ mode, intensity, instructions });
+      setGeneratedSettings({ mode, intensity, instructions, focus: activeFocus });
       setReference(undefined);
       setSampleNeedsGeneration(false);
       setMobileView("result");
-      await editing.submit(file, mode, intensity, instructions);
+      await editing.submit(file, mode, intensity, instructions, activeFocus);
     } catch {
       setError(editCopy.errors.INVALID_INPUT);
     } finally {
@@ -472,8 +480,10 @@ export function UploadDropzone({
       const nextOriginal = await loadBodyEditResultFile({ imageUrl: result.result.imageUrl, jobId: result.jobId, origin: window.location.origin, signal: controller.signal });
       if (!mounted.current || controller.signal.aborted || currentOwner.current !== owner) return;
       editing.reset();
-      setReference(undefined); setGeneratedSettings(undefined); setResultMetadata(null);
+      setReference(undefined); setGeneratedSettings(undefined);
       setSampleNeedsGeneration(false);
+      setInheritedFocus(result.result.focus);
+      setCustomMuscleRecipe(result.result.mode === "muscle" && !result.result.focus && Boolean(result.sourceInstructions?.trim()));
       setFile(nextOriginal); setPhotoSource('generated'); setMobileView('original');
       if (inputRef.current) inputRef.current.value = '';
       onSampleClear?.();
@@ -509,8 +519,10 @@ export function UploadDropzone({
         if (!active || currentOwner.current !== owner) return;
         setPrepared(undefined);
         editing.reset();
-        setReference(undefined); setGeneratedSettings(undefined); setResultMetadata(null); setSampleNeedsGeneration(false);
+        setReference(undefined); setGeneratedSettings(undefined); setSampleNeedsGeneration(false);
         inheritedInstructions.current = undefined; setInstructions(''); setInstructionsOpen(false);
+        setInheritedFocus(saved.focus);
+        setCustomMuscleRecipe(false);
         setLocalMode(saved.mode); onModeChange?.(saved.mode); setIntensity(saved.intensity);
         setFile(saved.file); setPhotoSource('generated'); setMobileView('original');
         if (inputRef.current) inputRef.current.value = '';
@@ -536,7 +548,7 @@ export function UploadDropzone({
   const clearResult = () => {
     if (locked || downloading) return;
     editing.reset();
-    setReference(undefined); setGeneratedSettings(undefined); setResultMetadata(null);
+    setReference(undefined); setGeneratedSettings(undefined);
     setSampleNeedsGeneration(false); setError("");
   };
   const clearOriginal = () => {
@@ -548,9 +560,11 @@ export function UploadDropzone({
     if (inputRef.current) inputRef.current.value = "";
   };
   function clearDraft() {
+    setInheritedFocus(undefined);
+    setCustomMuscleRecipe(false);
     setPrepared(undefined); setQueueError("");
     setHistoryError(false); setReference(undefined); setGeneratedSettings(undefined);
-    setPreviewUrl(null); setResultMetadata(null);
+    setPreviewUrl(null);
     setSampleNeedsGeneration(false);
     setError("");
     inheritedInstructions.current = undefined;
@@ -567,7 +581,7 @@ export function UploadDropzone({
   const batchSettings = useMemo(() => {
     const result = editing.result;
     if (!result || result.sourceInstructions === undefined) return undefined;
-    return { mode: result.result.mode, intensity: result.result.intensity, instructions: result.sourceInstructions };
+    return { mode: result.result.mode, intensity: result.result.intensity, instructions: result.sourceInstructions, focus: result.result.focus };
   }, [editing.result]);
   function applyToMorePhotos(photos: File[]) {
     if (!photos.length || !batchSettings || !editing.result || locked) return;
@@ -576,13 +590,15 @@ export function UploadDropzone({
     if (!selection.group) { setError(selection.error); return; }
     pickFile(selection.group.first, selection.group, true);
     inheritedInstructions.current = undefined;
+    setInheritedFocus(batchSettings.focus);
+    setCustomMuscleRecipe(batchSettings.mode === "muscle" && !batchSettings.focus && Boolean(batchSettings.instructions.trim()));
     setLocalMode(batchSettings.mode); onModeChange?.(batchSettings.mode);
     setIntensity(batchSettings.intensity); setInstructions(batchSettings.instructions);
     setInstructionsOpen(Boolean(batchSettings.instructions));
   }
   const savedSettings = editing.result ? batchSettings : reference;
   const settingsChanged = !!savedSettings && (savedSettings.mode !== mode || savedSettings.intensity !== intensity ||
-    (savedSettings.instructions ?? "").trim() !== instructions.trim());
+    savedSettings.focus !== activeFocus || (savedSettings.instructions ?? "").trim() !== instructions.trim());
   const changedSample = !!reference && settingsChanged;
   const needsSampleResult = !editing.result && (sampleNeedsGeneration || changedSample);
   useEffect(() => {
@@ -593,7 +609,7 @@ export function UploadDropzone({
   }, [changedSample]);
   const resetOnChange = () => { if (!workbench) editing.reset(); };
   const resultExists = !!editing.result || !!reference;
-  const resultSettings = editing.result?.result ?? (needsSampleResult ? { mode, intensity } : generatedSettings && (pending || editing.error || error) ? generatedSettings : reference);
+  const resultSettings = editing.result?.result ?? (needsSampleResult ? { mode, intensity, focus: activeFocus } : generatedSettings && (pending || editing.error || error) ? generatedSettings : reference);
   const generationIncomplete = !!generatedSettings && !editing.result && !!(editing.error || error);
   const showBatchEntry = !file && !resultExists && !historyLoading && !loadingSample;
   const input = <input key={pickerSession} ref={inputRef} id={inputId} data-editor-photo-input type="file"
@@ -614,7 +630,7 @@ export function UploadDropzone({
       event.preventDefault(); if (!locked) setDragging(true);
     }} onDragLeave={() => setDragging(false)} onDrop={onDrop}>
       {file && previewUrl ? <>
-        <BodyContourPreview file={file} previewUrl={previewUrl} mode={mode} intensity={intensity}
+        <BodyContourPreview file={file} previewUrl={previewUrl} mode={mode} intensity={intensity} focus={activeFocus}
           disabled={locked} alt={copy.previewAlt} copy={editCopy.contourPreview}
           className={workbench ? "flex h-full flex-col rounded-none border-0 [&>div:last-child]:min-h-20" : undefined}
           frameClassName={workbench ? "h-[420px] sm:h-[480px] lg:h-auto lg:min-h-0 lg:flex-1" : undefined} />
@@ -627,7 +643,7 @@ export function UploadDropzone({
           <span className="mb-1 flex size-16 items-center justify-center rounded-2xl bg-accent text-primary">
             {loadingSample || historyLoading ? <LoaderCircle className="size-8 animate-spin" aria-hidden="true" /> : <ImageUp className="size-8" aria-hidden="true" />}
           </span>
-          <span className="max-w-md text-xl font-semibold">{historyLoading ? editCopy.historyLoading : loadingSample ? workspace.loadingSample : copy.dropTitle}</span>
+          <span className="max-w-md text-xl font-semibold">{historyLoading ? editCopy.historyLoading : loadingSample ? workspace.loadingSample : focusedCopy?.uploadTitle ?? copy.dropTitle}</span>
           <span className="text-sm text-muted-foreground">{copy.dropHint}</span>
         </div>
         {showBatchEntry && <div data-batch-intro className="flex max-w-sm flex-col items-center gap-1.5">
@@ -644,7 +660,6 @@ export function UploadDropzone({
             </label>
           </Button>
           <BatchPickerHint id={inputId + "-batch-intro"} max={BODY_EDIT_BATCH_MAX_FILES} />
-          {batchEntryBenefit && <span className="text-xs font-medium text-foreground">{batchEntryBenefit}</span>}
           {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
         </div>}
       </div>}
@@ -654,20 +669,29 @@ export function UploadDropzone({
     </div>
   );
   const controls = <>
-    <fieldset disabled={locked} className={cn("flex flex-wrap items-center gap-2", workbench ? "grid grid-cols-2" : "mt-3 px-1")}>
+    {!focus && <fieldset data-edit-modes disabled={locked} className={cn("flex flex-wrap items-center gap-2", workbench ? "grid grid-cols-2" : "mt-3 px-1")}>
       <legend className="sr-only">{copy.modeLabel}</legend>
       {BODY_EDIT_MODES.map((value) => <label key={value} className={cn(
         "rounded-xl border px-3 py-2.5 text-center text-sm font-semibold transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
         locked ? "cursor-default" : "cursor-pointer", mode === value ? "border-primary bg-accent text-foreground" : "border-border bg-card text-muted-foreground hover:text-foreground")}>
         <input type="radio" name={"edit-mode-" + inputId} value={value} checked={mode === value} className="sr-only"
-          onChange={() => { setLocalMode(value); onModeChange?.(value); resetOnChange(); }} />{copy.modes[value]}
+          onChange={() => { setCustomMuscleRecipe(false); setInheritedFocus(value === "muscle" ? "muscle" : undefined); setLocalMode(value); onModeChange?.(value); resetOnChange(); }} />{copy.modes[value]}
       </label>)}
-    </fieldset>
+    </fieldset>}
+    {showMuscleTargets ? <fieldset data-muscle-targets disabled={locked} className={cn("grid grid-cols-2 gap-2", !focus && "mt-4")}>
+      <legend className="mb-2 text-sm font-semibold">{t.home.muscleTargets.label}</legend>
+      {MUSCLE_EDIT_FOCI.map(value => <label key={value} className={cn(
+        "rounded-xl border px-2 py-2.5 text-center text-sm font-semibold transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
+        locked ? "cursor-default" : "cursor-pointer", activeFocus === value ? "border-primary bg-accent text-foreground" : "border-border bg-card text-muted-foreground hover:text-foreground")}>
+        <input type="radio" name={"muscle-target-" + inputId} value={value} checked={activeFocus === value} className="sr-only"
+          onChange={() => { setCustomMuscleRecipe(false); setInheritedFocus(value); resetOnChange(); }} />{t.home.muscleTargets[value]}
+      </label>)}
+    </fieldset> : focusedCopy && <p data-edit-target className={cn("text-sm font-semibold text-primary", !focus && "mt-4")}>{focusedCopy.target}</p>}
     <div className={cn("mt-5 min-w-0", !workbench && "px-1")}>
       <BodyEditIntensitySlider value={intensity} onChange={(value) => { setIntensity(value); resetOnChange(); }} disabled={locked}
-        label={editCopy.intensityLabel} lowLabel={editCopy.intensityLow} highLabel={editCopy.intensityHigh}
+        label={focusedCopy?.intensityLabel ?? editCopy.intensityLabel} lowLabel={editCopy.intensityLow} highLabel={editCopy.intensityHigh}
         valueLabel={editCopy.intensityValue.replace('{value}', String(intensity))}
-        description={editCopy.intensityDescriptions[mode]} hint={workbench ? "" : editCopy.intensityHint} />
+        description={focusedCopy?.description ?? editCopy.intensityDescriptions[mode]} hint={workbench ? "" : editCopy.intensityHint} />
       <div className="mt-4 min-w-0">
         <button type="button" disabled={locked} aria-expanded={instructionsOpen} aria-controls={inputId + "-instructions-panel"}
           onClick={() => setInstructionsOpen(value => !value)}
@@ -677,7 +701,7 @@ export function UploadDropzone({
         <div id={inputId + "-instructions-panel"} hidden={!instructionsOpen} className="min-w-0 space-y-1.5 pt-1">
           <label htmlFor={inputId + "-instructions"} className="sr-only">{editCopy.instructionsLabel}</label>
           <Textarea id={inputId + "-instructions"} value={instructions} onChange={event => { inheritedInstructions.current = undefined; setInstructions(event.currentTarget.value); resetOnChange(); }}
-            disabled={locked} maxLength={bodyEditConfig.maxInstructionsLength} rows={workbench ? 3 : 2} placeholder={editCopy.instructionsPlaceholder}
+            disabled={locked} maxLength={bodyEditConfig.maxInstructionsLength} rows={workbench ? 3 : 2} placeholder={focusedCopy?.instructionsPlaceholder ?? editCopy.instructionsPlaceholder}
             aria-invalid={code === "INVALID_INSTRUCTIONS" || undefined}
             aria-describedby={inputId + "-instructions-hint " + inputId + "-instructions-counter" + (code === "INVALID_INSTRUCTIONS" ? " " + inputId + "-error" : "")}
             className="min-h-20 resize-y rounded-xl" />
@@ -685,7 +709,7 @@ export function UploadDropzone({
             {!workbench && <p>{editCopy.instructionsExample}</p>}
             <span id={inputId + "-instructions-counter"} className="ml-auto shrink-0 tabular-nums">{editCopy.instructionsCounter.replace("{count}", String(instructions.length)).replace("{max}", String(bodyEditConfig.maxInstructionsLength))}</span>
           </div>
-          <p id={inputId + "-instructions-hint"} className="text-xs leading-relaxed text-muted-foreground">{editCopy.instructionsHint}</p>
+          <p id={inputId + "-instructions-hint"} className="text-xs leading-relaxed text-muted-foreground">{focusedCopy?.instructionsHint ?? editCopy.instructionsHint}</p>
         </div>
       </div>
     </div>
@@ -700,11 +724,11 @@ export function UploadDropzone({
   const shortOnBatch = balanceAfterBatch !== undefined && balanceAfterBatch < 0;
   const batchQuote = (count === 1 ? batchCopy.totalOne : batchCopy.totalMany)
     .replace("{count}", String(count)).replace("{cost}", String(cost)).replace("{total}", String(total));
-  let submitLabel = copy.submit;
+  let submitLabel = focusedCopy?.submit ?? copy.submit;
   if (prepared) {
     if (!session.data?.user) submitLabel = batchCopy.signIn;
     else if (shortOnBatch) submitLabel = t.payment.checkout.buy;
-    else submitLabel = (count === 1 ? batchCopy.startBatchOne : batchCopy.startBatch)
+    else submitLabel = (focusedCopy ? (count === 1 ? focusedCopy.submitOne : focusedCopy.submitBatch) : count === 1 ? batchCopy.startBatchOne : batchCopy.startBatch)
       .replace("{count}", String(count)).replace("{total}", String(total));
   }
   const action = !needsPhoto && <Button type="button" data-editor-primary-action size="lg" className={cn("h-12 rounded-full px-6 text-base", workbench && "w-full")}
@@ -748,7 +772,7 @@ export function UploadDropzone({
   const queueFull = count + (prepared?.saved ? 1 : 0) >= BODY_EDIT_BATCH_MAX_FILES;
   return (
     <div ref={editorRef} className={cn("flex flex-col", workbench ? "overflow-hidden rounded-3xl border bg-card shadow-sm" : "rounded-[28px] bg-card p-3 shadow-sm", className)}
-      data-body-editor data-layout={layout} data-photo-source={photoSource ?? "empty"} aria-busy={loadingSample || historyLoading}>
+      data-body-editor data-layout={layout} data-edit-focus={activeFocus} data-photo-source={photoSource ?? "empty"} aria-busy={loadingSample || historyLoading}>
       {input}
       {showBatchResults ? <>
         <BodyEditBatchPanel batch={batch} onChoosePhotos={() => inputRef.current?.click()} />
@@ -780,14 +804,13 @@ export function UploadDropzone({
                       beforeAlt={editCopy.beforeAlt} afterAlt={editCopy.afterAlt} beforeLabel={editCopy.before} afterLabel={editCopy.after}
                       controlLabel={editCopy.compareLabel} hint={editCopy.compareHint} loadingLabel={editCopy.loadingResult}
                       loadErrorLabel={editCopy.resultLoadError} reloadLabel={editCopy.reloadResult}
-                      onMetadataChange={metadata => setResultMetadata(metadata && { jobId: editing.result!.jobId, metadata })}
                       className="absolute inset-0" frameClassName="h-full rounded-none bg-background sm:h-full" />
                     : generationIncomplete ? <div role="status" className="flex max-w-sm flex-col items-center gap-3 p-6 text-center">
                       <RefreshCw className="size-7 text-muted-foreground" aria-hidden="true" />
                       <p className="text-sm font-semibold">{workspace.generationIncomplete}</p>
                       <p className="text-sm leading-relaxed text-muted-foreground">{error || editError}</p>
                     </div> : needsSampleResult ? <div role="status" className="flex max-w-xs flex-col items-center gap-3 p-6 text-center text-muted-foreground">
-                      <Sparkles className="size-7 text-primary/60" aria-hidden="true" /><p className="text-sm font-medium">{workspace.sampleSettingsChanged}</p>
+                      <Sparkles className="size-7 text-primary/60" aria-hidden="true" /><p className="text-sm font-medium">{focusedCopy?.resultHint ?? workspace.sampleSettingsChanged}</p>
                     </div> : reference ? <svg role="img" aria-label={reference.afterAlt ?? editCopy.afterAlt} viewBox="0 0 768 1024" preserveAspectRatio="xMidYMid meet" className="h-full w-full overflow-hidden">
                       <defs><clipPath id={inputId + "-sample-result-clip"}><rect width={768} height={1024} /></clipPath></defs>
                       <image href={reference.src} x={-768} width={1536} height={1024} clipPath={`url(#${inputId}-sample-result-clip)`} />
@@ -795,16 +818,15 @@ export function UploadDropzone({
                     : <div className="flex max-w-xs flex-col items-center gap-3 p-6 text-center text-muted-foreground"><Sparkles className="size-7 text-primary/60" /><p className="text-sm font-medium">{photoSource === 'generated' ? editCopy.continueEditingReady : workspace.resultPlaceholder}</p></div>}
                 </div></div>
                 <div className="flex min-h-20 shrink-0 flex-col justify-center gap-1 border-t px-4 py-2 text-xs leading-relaxed text-muted-foreground" aria-live="polite">
-                  {resultSettings && <p data-result-settings className="font-semibold text-foreground">{copy.modes[resultSettings.mode]} · {t.home.realResults.intensity.replace("{value}", String(resultSettings.intensity ?? BODY_EDIT_INTENSITY.default))}</p>}
-                  {editing.result && resultMetadata?.jobId === editing.result.jobId && <ImageFileDetails metadata={resultMetadata.metadata} copy={t.imageDetails} locale={locale} />}
-                  {settingsChanged && resultExists ? <p role="status" className="text-primary">{workspace.currentSettingsDiffer}</p> : <p>{editing.result ? workspace.reviewResult : pending ? pendingLabel : unresolved ? editCopy.checkEdit : reference ? workspace.sampleNote : workspace.resultPlaceholderHint}</p>}
+                  {resultSettings && <p data-result-settings className="font-semibold text-foreground">{resultSettings.focus ? t.home.focusedEditing[resultSettings.focus].name : copy.modes[resultSettings.mode]} · {t.home.realResults.intensity.replace("{value}", String(resultSettings.intensity ?? BODY_EDIT_INTENSITY.default))}</p>}
+                  {settingsChanged && resultExists ? <p role="status" className="text-primary">{workspace.currentSettingsDiffer}</p> : <p>{editing.result ? workspace.reviewResult : pending ? pendingLabel : unresolved ? editCopy.checkEdit : reference ? focusedCopy?.sampleNote ?? workspace.sampleNote : focusedCopy?.resultHint ?? workspace.resultPlaceholderHint}</p>}
                 </div>
               </section>
             </div>
           </> : <div className="h-full min-h-[380px] p-4 sm:min-h-[460px] sm:p-6 lg:min-h-0 lg:p-4">{photo}</div>}
         </div>
         <aside data-editor-settings className="flex min-h-0 min-w-0 flex-col border-t lg:border-l lg:border-t-0">
-          <h2 className="flex h-11 shrink-0 items-center border-b px-4 text-sm font-semibold">{workspace.settingsTitle}</h2>
+          <h2 className="flex h-11 shrink-0 items-center border-b px-4 text-sm font-semibold">{focusedCopy?.settingsTitle ?? workspace.settingsTitle}</h2>
           <div className="min-h-0 flex-1 overflow-y-auto p-4">{controls}</div>
           <div className="shrink-0 border-t p-4">{action}{notices}</div>
         </aside>
@@ -814,9 +836,7 @@ export function UploadDropzone({
           <BodyEditComparison key={editing.result.jobId} beforeSrc={previewUrl} afterSrc={editing.result.result.imageUrl}
             beforeAlt={editCopy.beforeAlt} afterAlt={editCopy.afterAlt} beforeLabel={editCopy.before} afterLabel={editCopy.after}
             controlLabel={editCopy.compareLabel} hint={editCopy.compareHint} loadingLabel={editCopy.loadingResult}
-            loadErrorLabel={editCopy.resultLoadError} reloadLabel={editCopy.reloadResult}
-            onMetadataChange={metadata => setResultMetadata(metadata && { jobId: editing.result!.jobId, metadata })} />
-          {resultMetadata?.jobId === editing.result.jobId && <ImageFileDetails metadata={resultMetadata.metadata} copy={t.imageDetails} locale={locale} className="mt-3" />}
+            loadErrorLabel={editCopy.resultLoadError} reloadLabel={editCopy.reloadResult} />
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3"><Button type="button" variant="outline" disabled={locked} className="rounded-full" onClick={clearPhoto}>{editCopy.editAnother}</Button><div className="flex flex-wrap items-center gap-2">{continueAction}{download}{clearResultAction}</div></div>
         </div> : <>{photo}{controls}<div className="mt-4 flex justify-end">{action}</div></>}
         <div className="px-2 pb-1">{notices}</div>

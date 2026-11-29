@@ -48,30 +48,26 @@ for (const [name, module, methods] of [
 syncBuiltinESMExports();
 
 globalThis.fetch = async (url, init) => {
-  const form = init?.body;
-  const image = form instanceof FormData ? form.get('image') : undefined;
-  const imageBytes = image instanceof Blob ? new Uint8Array(await image.arrayBuffer()) : undefined;
+  const body = JSON.parse(init?.body);
+  const image = body.contents[0].parts[1].inlineData;
+  const imageBytes = Buffer.from(image.data, 'base64');
   const headers = new Headers(init?.headers);
   record({
     kind: 'fetch',
     url: String(url),
     method: init?.method,
-    multipart: form instanceof FormData,
-    keys: form instanceof FormData ? [...form.keys()].sort() : [],
-    model: form instanceof FormData ? form.get('model') : undefined,
-    n: form instanceof FormData ? form.get('n') : undefined,
-    prompt: form instanceof FormData ? form.get('prompt') : undefined,
-    mimeType: image?.type,
+    keys: Object.keys(body).sort(),
+    imageSize: body.generationConfig.imageConfig.imageSize,
+    prompt: body.contents[0].parts[0].text,
+    mimeType: image.mimeType,
     sourceHash: imageBytes ? createHash('sha256').update(imageBytes).digest('hex') : undefined,
     authorizationMatches: headers.get('Authorization') === 'Bearer sk-body-edit-cli-test-only',
-    contentTypeWasForced: headers.has('Content-Type'),
+    contentType: headers.get('Content-Type'),
   });
   if (process.env.BODY_EDIT_TEST_ALLOW_FETCH !== '1') {
     throw new Error('No request was expected in this CLI test.');
   }
   return new Response(JSON.stringify({
-    // Deliberately contradict the bytes: the CLI must use the actual output format.
-    output_format: 'png',
-    data: [{ b64_json: process.env.BODY_EDIT_TEST_RESPONSE_B64 }],
+    candidates: [{content: {parts: [{inlineData: {mimeType: 'image/webp', data: process.env.BODY_EDIT_TEST_RESPONSE_B64}}]}, finishReason: 'STOP'}],
   }), { headers: { 'Content-Type': 'application/json', 'x-request-id': 'req-cli-test' } });
 };

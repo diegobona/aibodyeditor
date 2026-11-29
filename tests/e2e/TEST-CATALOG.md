@@ -1,8 +1,195 @@
 # E2E 测试流程目录
 
+## 登录后首次赠送改为 20 积分（2026-11-29，本地验证通过，未上线）
+
+- 首次领取的注册/登录用户获得 20 普通积分，每账号一次；重复和并发初始化不重复赠送。已领取 10 或 30 积分的旧账号保持原有余额与流水，不补发或扣回。
+- 首页、价格 FAQ、专题页、登录提示和欢迎提示的英文/中文文案同步为 20；每次修图仍为 10 积分，免登录试用仍为一次。
+- 验证共享配置、真实内存数据库赠送与幂等、PostgreSQL 查询参数、SSR/JSON-LD、游客用尽后的登录引导及欢迎余额显示；typecheck、build、相关 Edge 回归和本地 Worker SSR 通过后交付，不部署。
+- 215 项单元检查通过，typecheck（36.423 秒）、build（1 分 43.814 秒）通过，保留既有大包警告。Edge 5 项分次通过：本地 7001 服务未启动后改用隔离 Worker 7095；4 项直接通过，纯 SSR 文案测试移除不必要的 FAQ 滚动点击并按真实专题 DOM 查找后重跑通过。没有产品交互回归。
+- 本地 Worker 首页、价格页、增肌页均返回 200 且包含 20 积分提示；公开配置为每次 10 积分、账号赠送可用 2 次、游客 1 次。预览无生产凭证，available=false 符合预期。真实用户数据库、余额和线上版本均未修改，业务接口模拟；Edge 与临时预览已关闭。
+- 证据：`test-results/welcome-20-{unit,typecheck,build,e2e,copy-e2e}.log`、`welcome-20-cf-evidence.json`。
+
+## 示例操作按钮紧凑并排与弹窗使用我的照片（2026-11-29，已上线）
+
+- 下方大图卡片的 Use example / Use on my photo 缩小并排，在四列桌面和手机布局中均不换行、不超出卡片。
+- 顶部缩略图的 View example 和外部 Use on my photo 保留；弹窗下方并排显示 Use example 与 Use on my photo。
+- 弹窗内使用我的照片：空白或示例照片状态直接打开系统选图窗口，载入所选照片并套用示例设置；已有用户照片时保留原图，仅更新设置。操作关闭弹窗并回到编辑器，不自动生成或扣积分。
+- 本地 Edge 5 项相关回归全部通过（22.1 秒），覆盖 1280/1024/390/320 宽度按钮并排及边界、空白和示例状态打开选图、有用户照片时保留原图、模式/强度/指令应用、预览取消、焦点恢复、处理中禁用及专题设置。
+- typecheck（24.43 秒）、build（50.668 秒）通过。桌面卡片和手机弹窗截图确认；保留既有构建大包警告。证据：`test-results/example-actions-{typecheck,build,e2e}.log`、`example-actions-local.json` 和截图。全部业务接口模拟，无真实生成或支付，测试浏览器已关闭。
+- Wrangler dry-run 通过，发布 Worker `04252143-73a8-4c17-a4cb-237eae48c662`。线上 Edge 首次初始化等待 20 秒超时；扩大初始化等待后完整验收通过，1280/1024/390/320 宽度均并排不溢出，弹窗选图和配方应用成功。线上业务接口模拟，0 次生成/支付；Edge 已关闭。证据：`test-results/example-actions-{dry-run,deploy,production}.log`、`example-actions-production.json` 和截图。
+
+## 全部待发布改动已上线（2026-11-29）
+
+- 用户明确授权统一上线。发布已通过类型检查、构建及本地回归的产物，Wrangler dry-run 通过；生产 Worker 为 `c0b6b72e-83a6-4bfe-93db-5f19c662b627`。
+- 包含 native nano-banana-2 固定 4K、生成中断恢复、套餐 Popular/Best Value 和 4K 说明，以及顶部 View example 弹窗和下方大图直接 Use example。沿用现有支付配置和 Mini 每账号限购一次规则。
+- 线上首页、价格页、五个专题页均返回 200；真实公开编辑配置 available=true、每次 10 积分。Edge 验证三个主套餐及首购小额包、顶部查看/取消/使用、焦点恢复、手机弹窗不溢出、下方大图直接使用。首轮最后一项测试误用 `slim` 示例 key，改为真实 `naturalSlim` 后完整验收通过，无产品代码修改。
+- 线上 UI 检查模拟 guest-session 初始化并阻止写操作；没有提交真实生成或支付。原本地同图 4K 真实调用结果沿用，不重复调用。测试 Edge 已关闭。
+- 发布及证据：`test-results/final-all-production-deploy.log`、`final-all-production-smoke.{log,json}`、`final-all-production-pricing.png`、`final-all-production-example-mobile.png`。以下“本地未部署”为当时记录，现已随本次统一发布。
+
+## 顶部缩略图保留预览弹窗（2026-11-29，本地验证通过，未部署）
+
+- 顶部示例条恢复 View example，大图弹窗支持前后拖动对比，Use example 放在弹窗内；顶部继续保留 Use on my photo。
+- 打开/关闭弹窗不替换当前照片或设置、不生成或扣费；只有点击弹窗内 Use example 才载入原图和配方并返回编辑器。
+- 下方 Before & after 大图卡片保留直接 Use example，不恢复该区域的额外弹窗入口。检查手机弹窗、键盘焦点、专题目标及处理中禁用；仅本地验证，不部署。
+- 13 项 Edge 回归分次通过：首次 12 项通过，修正测试对模态背景 aria-hidden 元素的查找后，弹窗用例单独通过。覆盖原图像素、手机弹窗边界、取消不改设置、恢复焦点、顶部轮播及五个专题/肌肉部位示例。没有真实生成或支付。
+- 桌面/手机弹窗截图确认，typecheck（15.125 秒）、build（42.102 秒）、本地 Worker 首页及胸部页 SSR 均通过；保留既有大包警告。证据 `test-results/strip-preview-{e2e,dialog-e2e,typecheck,build}.log`、`strip-preview-cf-evidence.json`、`strip-preview-{desktop,mobile}.png`。测试 Edge 与临时预览已关闭。
+
+## 示例卡片直接载入（2026-11-29，本地验证通过，未部署）
+
+- 首页及专题页的大图卡片保留拖动前后对比，移除大图区域 View example 入口和独立预览弹窗。
+- 卡片内 Use example 直接载入对应原图、模式、强度及指令并定位编辑器；Use on my photo 保持使用用户照片的行为。
+- 顶部示例条曾同步直达使用，后按用户澄清恢复预览，最终交互见上节；只选择示例不生成、不扣费，处理中禁止切换示例。
+- Edge 验证桌面/手机及专题目标设置，完成类型检查和构建；不部署，不调用真实生成或支付。
+- 桌面/手机人工流程脚本确认内嵌对比、直接载入和 0 次生成。6 项相关 Edge 回归分次通过：首次 5 项通过，专题页切换用例等待 hydration 对应的账户接口就绪后单独重跑通过，覆盖示例原图像素、设置、使用用户照片、处理中禁用、瘦腰/长腿目标及轮播箭头。业务接口均模拟。
+- typecheck（14.525 秒）、build（41.619 秒）及本地 Worker 首页/瘦腰/长腿 SSR 检查通过，保留既有大包警告。证据 `test-results/direct-examples-{e2e,focused-e2e,typecheck,build}.log`、`direct-examples-cf-evidence.json`、`direct-examples-{desktop,mobile}.png`。测试浏览器和临时预览已关闭。
+
+## 价格卡标签与 4K 说明（2026-11-29，本地验证通过，未部署）
+
+- Pro 显示 Popular 且保留主推样式；Ultimate 显示 Best Value；Starter 不添加促销标签。
+- 三个主套餐卡片明确标示 4K 高清修图；购买弹窗中的套餐说明保持一致，英文与中文文案齐全。
+- 保持既有套餐价格、次数、永不过期和首次小额优惠规则；桌面与手机布局不溢出。仅检查显示，不发起真实支付或生成，不部署。
+- Edge 桌面/手机显示回归 2 项通过（3.4 秒），启用脚本后的主题和布局截图确认；typecheck（14.619 秒）、build（41.665 秒）、本地 Worker 价格页 SSR 和 canonical 检查通过。保留既有构建大包警告。证据 `test-results/pricing-labels-{e2e,typecheck,build}.log`、`pricing-labels-cf-evidence.json`、`pricing-labels-{desktop,mobile}.png`。测试浏览器与临时预览已关闭。
+
+## 登录编辑断线与任务收尾恢复（2026-11-29，本地验证通过，未部署）
+
+- 上游断线后，数据库退款或完成写入遇到一次短暂断线，重新连接完成同一笔任务；不再次调用生成、不重复扣款或退款。
+- 提交响应或状态查询暂时失败时，页面自动查询原任务，恢复已完成结果或确认失败退款，不永久停在 Check edit status；持续不可用时保留手动检查入口。
+- 记录安全的上游网络错误代码和阶段，不记录照片、凭据或原始错误消息。针对用户同一张照片复现生成问题；只验证本地，不部署。
+- 失败任务 `d4857bfa-1505-49ad-8348-52065e9ddc3b` 在 provider 发生无 HTTP 状态的传输错误，数据库断线导致收尾未完成；通过原有到期恢复流程确认失败并退款，余额为 80。旧日志未保留具体网络错误代码，不能断言外部连接的根因已消除。
+- 170 项相关单元检查、2 项 Edge 登录断线恢复 E2E 通过，验证只发一次生成 POST、临时查询失败自动恢复，失败退款后解锁编辑；类型检查、生产构建和本地 Cloudflare SSR 通过。日志 `test-results/login-recovery-{unit,e2e,typecheck,build}.log`、`login-recovery-cf-evidence.json`。构建保留既有大包警告。
+- 经用户明确授权，以 `3452.png` 原图（哈希与其失败任务完全一致）经真实 localhost:7001 游客接口执行一次 Slim 100，无额外 focus/instructions，固定 nano-banana-2 / 4K。73.653 秒成功，原始输出 4420 × 3840 JPEG、7,109,207 字节。未消耗现有登录账号积分，没有第二次生成。
+- Edge 经真实 API 恢复这次结果、显示并下载，下载 SHA-256 与服务端字节一致，0 个模拟请求。证据 `test-results/local-exact-photo-repro.evidence.json`、`local-exact-photo-result-edge.evidence.json` 和对应截图。真实生成验证使用游客身份；登录故障恢复由上述模拟断线 E2E 与服务层检查覆盖。测试 Edge 和临时 Worker 预览已关闭。
+
+## 本地 7001 真实生成与下载排查（2026-11-29，未部署）
+
+- 验收范围：检查用户失败任务与实际运行进程配置；经本地真实 API 生成一次公开示例图，再用 Edge 查看和下载同一任务，不靠模拟供应商响应判断成功。
+- 16:32 用户失败任务约 3.263 秒在 provider 阶段收到 HTTP 503，没有供应商请求编号，10 积分已退款。运行进程的地址、密钥和 nano-banana-2 / 4K 配置正确；具体上游拒绝环节尚未确定。
+- 真实游客请求经 `localhost:7001` 成功，耗时 77.185 秒，返回 3584 × 4780 JPEG（6,949,885 字节）；图片保存、所属用户读取以及兔子调用记录均确认。未消耗已有用户积分。
+- Microsoft Edge 在真实页面恢复该任务并显示结果，下载字节与后端文件 SHA-256 完全一致；0 个模拟请求，没有二次生成。测试浏览器已关闭。证据 `test-results/local-7001-live-{repro,result-edge}.evidence.json`，截图 `local-7001-live-result-edge.png`。当前请求成功不代表上游间歇性 503 已永久修复。
+- 清理临时诊断后，`pnpm typecheck` 和 `pnpm build` 均通过，复用了相同代码的 Turbo 缓存；日志 `test-results/local-7001-final-{typecheck,build}.log`。本次没有改变生成协议或增加自动重试。
+
+## Nano Banana 固定 4K（2026-11-29，本地验证通过，未部署）
+- 所有入口（登录、免登录、批量、继续编辑）共用 nano-banana-2，Gemini 原生请求固定 generationConfig.imageConfig.imageSize=4K；原照片和专题指令完整传入，前端不能覆盖清晰度。
+- 仅有效图片可完成任务；保留现有失败退款、结果存储和下载流程。用公开示例图实测一次，核对原始返回文件像素，不进行人工放大。
+- 完成相关合同检查、类型检查、构建和 Edge 本地回归；不部署。
+- 一次真实原生 Gemini 请求返回 3584 × 4780 JPEG，6,874,972 字节，用时 139.4 秒；原图 768 × 1024。离线重放确认项目发送的请求与实测完全一致，解析后的文件字节也完全一致，没有放大或第二次生成。
+- 6 个相关文件的 292 项检查分次通过：首次 289 通过，修正协议切换后的流大小上限及提示词断言后，`body-edit.test.ts` 95 项、repository 6 项均通过。typecheck 通过（13.754 秒），Cloudflare build 通过（39.669 秒）。本地 Worker 上 Edge 大图继续编辑和原文件下载 1 项通过（8.1 秒；UI 使用模拟响应）。日志见 `test-results/nano-banana-native-4k-{unit,unit-final,repository-final,typecheck,build,e2e}.log`。临时预览和测试 Edge 已关闭。
+
+## Nano Banana 模型名修正（2026-11-29，本地已验证，实际出图成功）
+
+- 按用户提供的供应商回复，模型名改为 `nano-banana-2`，不再使用失败的 `-4k` 别名。登录、游客、专题、批量共享此配置；每张仍扣 10 积分。
+- 先只变更模型名对照一次真实调用，核对生成状态和文件尺寸，不把别名修正等同于 4K 已验证。相关合同、typecheck、build 和一次 Edge 回归通过后留在本地，不部署。
+- 正确模型名真实生成成功，JPEG 为 896 × 1195、522,237 字节，仍非 4K。补齐该模型 `/img/` CDN 目录下载兼容；生成仅一次，下载原结果两次（首次超时、第二次成功），没有重复生成。结果保存在 `test-results/nano-banana-base-live-result.jpeg`。
+- 初始 7 文件 283 项检查通过；下载目录修复后的 2 文件 64 项检查通过（含 5 项新增目录/边界检查）。最终 typecheck 通过（14.462 秒）、build 通过（40.234 秒），Edge 大图继续编辑和原文件下载 1 项通过（7.8 秒，模拟结果，不是真实 4K 验收）。日志 `test-results/nano-banana-base-{contract,download-contract,final-typecheck,final-build,e2e}.log`。临时 Edge 和 7095 预览已关闭，未部署、未做支付测试。
+
+## Nano Banana 2 4K 本地切换（2026-11-29，本地检查通过，真实接口 503）
+
+- 登录编辑、批量、专题页及免登录试用统一提交 `nano-banana-2-4k` 至 `/v1/images/edits`，沿用原图与目标指令；不传旧 GPT 专用质量参数，不允许浏览器覆盖模型。
+- 仍每次 10 积分，失败退款、旧模型任务恢复与结果下载保持兼容。只做相关合同检查、构建和少量 Edge 回归，不部署。
+- 使用已有公开示例图执行一次真实调用，核对返回文件的像素尺寸，不靠模型名字推断实际 4K。
+- 7 个相关文件共 283 项检查通过；typecheck 通过（16.486 秒），Cloudflare build 通过（49.062 秒）。本地 Worker 预览上的 Edge 大图继续编辑与原文件下载用例 1 项通过（9.1 秒），该 UI 用例使用模拟响应。日志 `nano-banana-contract.log`、`nano-banana-typecheck.log`、`nano-banana-build.log`、`nano-banana-e2e.log` 均位于 `test-results/`。
+- 唯一真实生成请求返回 HTTP 503，兔子日志明确服务暂不可用、quota=0；只读模型列表确认当前密钥可见该模型。没有返回图、没有第二次生成或支付测试，实际输出尺寸仍待确认。临时 Edge 和 7095 预览已关闭，本次未部署。
+
+## Mini 首次优惠限购及全部待发布改动（2026-11-29，已上线）
+
+- $0.99 / 5 次横幅显示 First-time only；每个账号只能成功购买一次 Mini，其他套餐仍可重复购买。
+- 已购买账号看到已使用状态；直接调用购买接口也被拒绝。并发点击或多个窗口只允许一个有效 Mini 订单，未付款可继续原结账，过期后可重新购买。
+- 27 项结账、配置和真实 SQLite 索引约束检查、14 项 webhook 模拟检查通过；typecheck、build、Wrangler dry-run 通过。4 项本地 Edge 用例最终通过，其中登录返回焦点的问题修复后单独重跑通过；线上只读套餐展示 1 项通过（5.2 秒）。日志见 `test-results/mini-once-*.log` 和 `all-pending-production-display.log`。没有创建真实 Checkout、付款或调用生成。
+- 已将首页增肌目标、注册赠送 30 积分、新四档套餐、模型请求参数、大图继续编辑和隐藏结果文件信息统一发布为 Worker `bc06eb52-1208-4d16-890c-3172c05c8ac2`。生产限购索引已应用，Stripe 新套餐已配置，旧商品已归档。下方“本地”条目为此前验证记录，本次统一发布取代其未部署状态。
+- `quality=4K` 请求配置已发布，但用户此前收到 1346 × 1169 输出的问题仍未解决；不能将参数验证说成实际 4K 出图验收。
+
+## 隐藏编辑结果文件信息（2026-11-29，本地已验证）
+
+- 编辑器工作台及紧凑布局不再显示结果的分辨率、格式和文件大小；保留编辑设置及状态提示。
+- 移除对应的展示状态与回调，图片文件和下载行为不变。typecheck、Cloudflare build 通过；现有 Edge 大图展示、继续编辑及原文件下载用例 1 项通过（7.7 秒），日志 `test-results/hide-result-details-e2e.log`。
+- 未调用真实生成、未部署；本次 Edge 和 7095 预览已关闭。
+
+## 4K 编辑 size 参数修复（2026-11-29，本地已验证）
+
+- 用户实测证明 `/v1/images/edits` 拒绝 `size=4K`，返回 400，费用为 0；先用相同格式限制复现失败。
+- 固定 `gpt-image-2.5` 和模型页明示的 `quality=4K` 档位；省略可选 `size`，不传字符串分辨率或强制方形尺寸。登录与游客路径一致，原图仍以 multipart 上传。
+- 只做该参数回归、相关 paid/guest 合同、typecheck/build 和 1 项本地模拟编辑检查；不自动重试、不真实收费生成、不上线。
+- 验证：旧请求复现 400（`test-results/4k-size-fix-red.log`），修复后相关 4 文件 187 项通过；typecheck 通过（24.99 秒）、Cloudflare build 通过（1 分 16.7 秒，已有大 chunk 警告）。使用 Vite Cloudflare preview 的 1 项 Edge 大图继续编辑检查通过（7.2 秒），日志 `test-results/4k-size-fix-e2e.log`。直接 Wrangler 预览曾因本地请求跳到 HTTPS 未进入页面，改用项目 Vite 预览后首页 200、回归通过；未修改网站跳转逻辑。Edge 和 7095 预览已关闭，7001 未动。实际模型出图仍由用户自行重试确认。
+
+## 固定 4K 编辑与新四档套餐（2026-11-29，本地已验收）
+
+- 游客试用、登录编辑与批量编辑统一使用 `gpt-image-2.5` 和固定 4K 请求；真实模型请求参数由适配层单元检查覆盖，浏览器不发起付费生成，历史旧模型作品保持可读。
+- Starter：$3.99 / 10 次 / 100 积分；Pro：$8.99 / 50 次 / 500 积分且唯一主推；Ultimate：$18.99 / 200 次 / 2,000 积分；Mini：$0.99 / 5 次 / 50 积分。均为普通可重复购的一次性积分包，永不过期。
+- 沿用三卡片与下方 Mini 横幅布局；桌面 SSR、JSON-LD 与手机展示一致且不溢出。Mini 登录返回地址仍为 `/pricing?buy=bodyMini`，模拟购买只提交 `bodyMini / stripe`，错误可重试。
+- 4K 结果超过 10 MB 时仍可继续编辑：11 MB、4096 × 2048 的模拟 PNG 载入后保留像素尺寸，点击继续编辑不自动生成；明确再次编辑时提交不超过 10 MB 的 WebP 参考图，原始结果下载字节不变。另回归 1 项已有小图继续编辑流程。
+- 本地验收限定 3 项套餐与 2 项继续编辑；不部署、不调用真实生成/付款、不操作 localhost:7001。
+- 验收结果：正式 Worker 包的套餐 3 项通过（4.2 秒），大图及既有小图继续编辑 2 项通过（15.5 秒）；11 MB 原始 PNG 下载逐字节一致，继续编辑不自动生成，再提交 WebP ≤10 MB 且保留 4096 × 2048 像素。日志 `test-results/fixed-4k-packs-e2e.log`、`test-results/fixed-4k-result-e2e.log`；更新截图 `test-results/mini-pack-desktop.png`（已 hydration）与 `test-results/mini-pack-mobile.png`。任务 Edge 与 7095 预览已关闭，localhost:7001 未动。
+- 根代理的最终 typecheck 通过（25.714 秒），build 通过（1 分 19.833 秒），保留既有大 chunk 警告；日志 `test-results/fixed-4k-packs-typecheck.log`、`test-results/fixed-4k-packs-build.log`。
+
+## 小额积分包（2026-11-29，本地已验收）
+
+- 原 Starter / Pro / Ultimate 三张卡片及价格、次数、推荐状态不变；其下单独横幅提供 Mini：$1.99、10 次编辑、100 积分，planId 为 bodyMini，可重复购买且积分不过期。
+- 桌面横幅位于三张卡片下方；手机布局不横向溢出，价格、次数和购买入口清晰可见。
+- 未登录购买保留 `/pricing?buy=bodyMini` 登录返回地址；已登录购买仅向模拟接口提交 bodyMini / stripe，金额和积分显示一致，不创建真实 Checkout Session。
+- 仅做少量本地 Edge 展示与模拟跳转检查，真实 Stripe Price 尚未创建；不触碰远端、真实支付或部署，不操作 localhost:7001。
+- 验收结果：桌面 SSR 三卡及 Mini 横幅、手机无溢出 2 项通过；购买入口补齐登录页的模拟边界后单项复跑通过（2.8 秒），验证 `bodyMini / stripe`、503 可重试、401 保留返回地址，未发起真实结账。日志 `test-results/mini-pack-e2e.log`、`test-results/mini-pack-purchase-e2e.log`；截图 `test-results/mini-pack-desktop.png`（已 hydration）、`test-results/mini-pack-mobile.png`。任务 Edge 与 7095 预览已关闭，localhost:7001 未动。
+
+## 注册赠送 30 积分（2026-11-29，本地已验收）
+
+- 首页介绍、注册赠送卖点、登录/注册提示和定价 FAQ 统一显示 30 积分，仍说明每个账户仅赠送一次；免注册试用和每次编辑 10 积分保持不变。
+- 欢迎积分账户 API 返回 `balance=30`、`welcomeCredits=30`、`bonusGranted=true` 时，页头余额与欢迎提示均显示 30，页面不触发生成或支付。
+- 验收结果：新正式 Worker 包的 3 项 Edge 检查通过（4.0 秒）：无 JavaScript 的首页介绍/卖点/FAQ/JSON-LD 与定价 FAQ 显示 30；游客登录与注册弹窗说明显示 30；模拟欢迎账户页头余额与欢迎说明显示 30，并保留每次编辑 10 积分。日志 `test-results/welcome-credit-e2e.log`。未真实注册、生成、支付或部署；任务 Edge 与 7095 预览已关闭，localhost:7001 未动。
+
+## 首页肌肉区域选择（2026-11-29，本地已验收）
+
+- 首页选择 Muscle 后，默认 Athletic build，并提供 Arms / Shoulders / Abs；保留 Slim / Muscle / Proportions / Breast 四种模式，切换至 Breast 等模式时隐藏肌肉目标并清除肌肉 focus。
+- 目标选择、上传和示例载入不会自动生成；明确编辑后提交对应 muscle / arms / shoulders / abs focus，批量每张保留所选区域并明确总积分。
+- 肩部示例选择 shoulders，切换其他肌肉区域时清除示例专属说明；首页 customCombination 混合肩部与腰部示例继续保留原有意图，不被单一肌肉区域限制。
+- 混合示例及其无 focus 结果继续编辑时保持 `mode=muscle`、focus 缺省和原说明；四区域均未选中。明确选择某个肌肉区域后再应用固定 focus 并清除混合说明。
+- 边界补充：批量完成后通过 Choose photos 重新选择单张，不重新选择模式或区域，默认 Athletic build；手写补充说明仍保持 `focus=muscle`。只有明确继承混合示例或无 focus 旧结果才允许通用范围。第二次正式构建的首页 3 项复跑通过（6.5 秒），同时确认混合示例兼容性仍通过；日志 `test-results/home-muscle-boundary-e2e.log`。Edge 与任务 7095 预览已关闭。
+- 仅做相关本地 Edge 模拟验收，并回归肌肉专题既有检查；不真实生成、支付或部署，不操作 localhost:7001。
+- 验收结果：首页 3 项与肌肉专题 3 项首轮通过；旧示例入口用例更新模式 radio 作用域及 Muscle definition 标签后，单项复跑通过（3.3 秒），共 7 项相关检查完成。覆盖四目标请求、切换 Breast、区域批量费用、示例说明清理，以及混合示例和无 focus 结果继续编辑。日志 `test-results/home-muscle-targets-e2e.log`、`test-results/home-muscle-example-regression.log`，截图 `test-results/homepage-muscle-targets.png`。任务 Edge 与 7095 预览已关闭，localhost:7001 未动，未部署或调用真实生成/支付。
+
+## 瘦身、肌肉与丰胸专用编辑（2026-11-29，已上线）
+
+- 经用户明确授权部署，Worker `371a6927-0384-4f4d-84c2-3531be11967e`；三页线上 Edge 只读显示检查通过（17.106 秒），包含专用目标/强度/按钮/真实示例及肩部示例切换。生成请求为 0；任务 Edge 已关闭。日志 `test-results/expanded-tools-production-deploy.log` 与 `expanded-tools-production-display.log`。以下“未部署”描述仅指此前本地验收阶段。
+
+- `/skinny-filter` 固定 `focus=slim`，只保留 naturalSlim 示例；`/breast-expansion` 固定 `focus=breast`，保留 breast / breastSubtle 示例。两页直接上传空说明也提交正确目标，不显示四种通用模式。
+- `/ai-muscle-generator` 默认 `focus=muscle`，只提供 Athletic build / Arms / Shoulders / Abs 四个肌肉目标；对应 focus 为 muscle / arms / shoulders / abs，模式始终为 muscle。仅保留 muscle / shoulders 真实示例，肩部示例切换为 shoulders，不出现混合目标示例。
+- 强度分别显示 Slimming strength / Muscle definition / Bust fullness，主要动作显示 Slim body / Add muscle / Enhance bust；肌肉部位动作随选择变化。
+- 三页单张、继续编辑及批量保持目标；选照片、调整目标、载入示例均不自动生成。批量确认按钮显示照片数量和总积分，API 对每张提交正确 focus/mode。
+- 肩部示例显示 Shoulder muscles，切换 Arms / Abs 后清除肩部专属补充说明；继续编辑保持选定区域，重新选择 Athletic build 示例切回全身肌肉目标。
+- 三页原始服务器 HTML 包含对应 H1 与专用强度标签，canonical / og:url 与当前专题路径一致。
+- 验收结果：本地正式包 Edge 12 项通过（19.6 秒），包括新增三页单张/继续编辑、三页批量、肌肉区域及肩部示例说明清理，共 7 项；另有旧瘦腰/长腿及首页/SEO 5 项回归。三页 SSR H1、强度标签、canonical / og:url 均正确。日志 `test-results/expanded-tools-e2e.log`；截图 `focused-tool-muscle-initial.png`、`focused-tool-slim-local.png`、`focused-tool-muscle-local.png`、`focused-tool-breast-local.png` 均位于 `test-results`。未调用真实生成或支付，未部署，未操作 localhost:7001；任务 Edge 与 7095 预览已关闭。
+
+## 瘦腰与长腿专用编辑（2026-11-29）
+
+- 已按用户本次明确要求部署，Worker 版本 `ed93d162-44d3-459d-ac4c-006c458284a1`。相关后端单元检查 452 项、几何检查 34 项、typecheck/build/dry-run 通过。线上 Edge 两页只读展示检查通过（18.4 秒），确认专用目标、强度标签、对应示例及载入后的动作按钮；未真实生成或支付，任务 Edge 已关闭。日志 `test-results/focused-tools-production-display.log`。
+
+- `/waist-slimmer` 固定瘦腰目标，`/leg-lengthener` 固定长腿目标；不显示四种通用模式，强度分别显示 Waist slimming / Leg lengthening，单张按钮为 Slim waist / Lengthen legs。
+- 直接上传自己的图片、不选示例也能提交正确 `focus=waist|legs` 与 `mode=slim|proportions`，额外说明可为空；仅选择照片或设置不自动生成。
+- 两页各自保留 waistOnly / legProportions 示例；示例载入、继续编辑及批量提交保持专用目标。批量按钮明确动作、张数和总积分，逐张结果正常显示。
+- 首页继续提供 Slim、Muscle、Proportions、Breast 四种通用模式，不被专题目标锁定。
+- 两页服务器 HTML 保留唯一 H1、正文、内链、图片 alt、规范 canonical / og:url，且仍在 sitemap 中；英文无语言前缀，无 meta keywords。
+- 验收结果：本地正式 Worker 包的五项 Edge 模拟检查全部通过（6.9 秒）：两页直接上传空说明、继续编辑及示例提交均保留正确 focus/mode；两页批量按钮及逐张范围正确；首页四模式仍通用。两页 SSR 的 H1/正文/内链/alt/canonical/og:url 与 sitemap 检查通过。日志 `test-results/focused-tools-e2e.log`，截图 `test-results/focused-tool-waist.png`、`test-results/focused-tool-legs.png`。未调用真实生成或支付，未自行部署；Edge 与本地预览已关闭。
+
+## 直接编辑示例原图（2026-11-29）
+
+- 发布状态：用户明确授权后，已将本地验证包发布为 Worker `a332475e-c61d-43e6-88db-8980f1d401d1`。线上 Edge 单项示例载入检查通过（31.6 秒），验证缩略图及弹窗原图/设置载入，无自动生成；后端 API 均模拟，不调用真实生成或支付。日志 `test-results/example-photo-production-e2e.log`。
+
+- 点击顶部示例缩略图，或在预览弹窗点击 Use example photo，将对应原图、模式、强度和附加说明带入编辑区；右侧现成效果明确标注 Saved example result。
+- 选择示例仅加载图片和设置，不自动发送生成请求或扣积分；只有用户点击编辑才生成。
+- Use on my photo 保留：已有自己的照片时只应用设置；当前为示例照片或没有照片时打开系统选图窗口，不把示例当成用户照片。
+- 生成处理中禁用示例载入、应用设置和查看预览入口，避免覆盖正在处理的图片或重复提交；处理结束后恢复使用。
+- 验收结果：正式 Worker 本地 Edge 三项模拟检查通过：缩略图与弹窗载入原图/设置且无自动生成、自己的照片选择与保留、显式编辑及处理中禁用。原图像素与示例左半图比对通过，允许浏览器解码色差并排除右半成品图。日志 `test-results/example-photo-e2e.log`（两项通过，初始严格像素检查过严）、`test-results/example-photo-load-e2e.log`（修正容差后载入项通过，3.7 秒）；截图 `test-results/example-photo-loaded.png`。未调用真实生成或支付，未部署；Edge 与本地预览已关闭。
+
+## 新积分套餐展示与发布（2026-11-29）
+
+- Starter 显示 $4.99、50 次编辑、500 积分；Pro 显示 $9.99、150 次编辑、1,500 积分；Ultimate 显示 $19.99、400 次编辑、4,000 积分。
+- 仅中间 Pro 档显示 Recommended；明确说明一次性付款、积分永不过期，套餐信息在服务器 HTML 中可见。
+- 本轮只做一个 Edge 本地页面展示检查，不点击购买、不创建 Checkout Session，不测试支付或生成，不修改 Stripe，不部署。
+- 验收结果：正式 Worker 构建在本地 Edge 的单项展示检查通过（2.1 秒）。禁用 JavaScript，验证三个套餐的价格/次数/积分、仅 Pro 推荐和永不过期文案，页面未发出写请求。日志 `test-results/pricing-display-e2e.log`。本轮未部署、未修改 Stripe、未执行支付测试。
+- 后续发布：用户明确要求部署后，创建对应正式 Stripe Products/Prices，更新三个 Price ID，重建并发布 Worker `ff5ae65a-adb9-4b5a-8cba-f8e8d54af35f`。线上 Edge 同一项纯展示检查通过（9.2 秒），无写请求，未测试支付或生成，Edge 已关闭；日志 `test-results/revised-packs-production-display.log`。旧 Stripe 套餐保留，自动审批拒绝停用旧套餐，需另行授权；网站已使用新套餐。
+
 ## 完成后刷新回到上传入口（2026-11-29）
 
-- 发布状态：本地 typecheck、build 及五项 Edge 检查通过；按用户 2026-11-29 最新要求暂不上线，等待明确部署指令。
+- 发布状态：本地 typecheck、build 及五项 Edge 检查通过。用户于 2026-11-29 明确要求部署本版后，已发布至 `https://aibodyeditor.net`，Worker 版本 `ec88e25f-d727-4fc4-90da-7b3e32a6d24f`。后续改动仍遵循先本地验证、明确授权后再部署。
+- 上线确认：Edge 单项模拟检查通过（30.5 秒），完成批次后点击 Logo 回到上传区，无删除或重复生成请求。日志 `test-results/completed-upload-live-smoke.log`；未调用真实生成或支付。
 
 - 单张或整批编辑完成后，刷新首页或点击 Logo 默认回到上传区，不重新恢复已完成的结果面板，也不重新生成。
 - 旧版只含已结束任务的浏览器记录不再恢复；仍有处理或待核对任务时继续按原请求查询，不重复提交，未发送照片不自动开始。
@@ -69,6 +256,7 @@
 ## 顺序批量编辑（2026-11-28）
 
 - 原生选图和拖放支持一张或多张；单张进入普通编辑，多个文件按原顺序列出，开始前可追加、删除和排序，取消选图保留现状。
+- 2026-11-29 上传提示调整：Ctrl / ⌘ 使用可见 `<kbd>` 键帽，删除上传区 One-click ZIP download 提示；本地正式包 Edge 桌面、Windows 触屏、Mac 和手机四项检查通过（4.6 秒），日志 `test-results/ctrl-hint-e2e.log`，截图 `test-results/ctrl-hint-desktop.png`；未调用真实生成或支付，未部署，任务 Edge / 7095 预览已关闭，未操作 localhost:7001。
 - 批量开始按钮显示本次数量和总积分。余额不足时显示差额和一个购买入口，无法提前提交首张。游客登录后方可提交整批。
 - 点击一次便按当前设置串行生成。页面显示「正在处理第几张」，已完成照片即刻出现在各自的位置，不需要确认余图。重复点击、查看结果和丢失响应后查询都不产生额外编辑。
 - 同一张已保存结果的分块下载可超过 30 秒；在每 12 秒收到一块的 36 秒模拟传输中仍然只取一次图片。整批每张只提交一次。

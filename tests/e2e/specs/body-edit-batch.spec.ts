@@ -8,6 +8,7 @@ const photo = (name: string) => ({ name, mimeType: 'image/png', buffer: image })
 test.use({ channel: 'msedge', serviceWorkers: 'block', video: 'off' });
 
 type MockOptions = {
+  path?: string;
   loseResponseAt?: number;
   failAt?: number;
   guest?: boolean;
@@ -69,7 +70,7 @@ async function mockEditor(page: Page, baseURL: string, startingBalance: number, 
       balance -= 10;
       const job = {
         jobId, status: 'succeeded',
-        result: { imageUrl, downloadUrl: imageUrl + '?download=1', mode: form.get('mode'), intensity: Number(form.get('intensity')) },
+        result: { imageUrl, downloadUrl: imageUrl + '?download=1', mode: form.get('mode'), intensity: Number(form.get('intensity')), ...(form.get('focus') && { focus: form.get('focus') }) },
         credits: { charged: 10, balance }, reused: false,
       };
       jobs.set(jobId, job);
@@ -88,7 +89,7 @@ async function mockEditor(page: Page, baseURL: string, startingBalance: number, 
   });
   await Promise.all([
     page.waitForResponse(response => new URL(response.url()).pathname === (options.guest ? '/api/body-edit/guest-session' : '/api/body-edit/account')),
-    page.goto('/', { waitUntil: 'domcontentloaded' }),
+    page.goto(options.path ?? '/', { waitUntil: 'domcontentloaded' }),
   ]);
   return { posts, lookups };
 }
@@ -117,6 +118,60 @@ const primary = (page: Page) => page.locator('[data-editor-primary-action]');
 const results = (page: Page) => page.locator('[data-batch-results]');
 const rows = (page: Page) => results(page).locator('[data-batch-row]');
 const namesOf = (posts: FormData[]) => posts.map(form => (form.get('image') as File).name);
+
+test('a large 4K result continues editing with a small reference and an unchanged original download', async ({ page, baseURL }) => {
+  const { posts } = await mockEditor(page, baseURL!, 50);
+  const png = Buffer.from(await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 4096; canvas.height = 2048;
+    const context = canvas.getContext('2d')!;
+    context.fillStyle = '#7864d4'; context.fillRect(0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/png').split(',')[1];
+  }), 'base64');
+  // Padding models a large valid provider output without a paid image-generation call.
+  const output = Buffer.alloc(11 * 1024 * 1024);
+  png.copy(output);
+  await page.route('**/api/body-edit/*/image*', route => route.fulfill({
+    body: output, contentType: 'image/png', headers: { 'Content-Length': String(output.length) },
+  }));
+  await pickPhotos(page, ['portrait.png']);
+  await primary(page).click();
+  const editor = page.locator('[data-body-editor]');
+  const result = editor.locator('img[data-result-source]');
+  await expect(result).toBeVisible();
+  await expect.poll(() => result.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBe(4096);
+  expect(posts).toHaveLength(1);
+  const downloadPromise = page.waitForEvent('download');
+  await editor.getByRole('link', { name: 'Download photo', exact: true }).click();
+  expect(await readFile((await (await downloadPromise).path())!)).toEqual(output);
+  await editor.getByRole('button', { name: 'Continue editing', exact: true }).click();
+  await expect(editor).toHaveAttribute('data-photo-source', 'generated');
+  const selected = editor.getByRole('img', { name: 'Preview of the photo you selected', exact: true });
+  await expect.poll(() => selected.evaluate(image => [(image as HTMLImageElement).naturalWidth, (image as HTMLImageElement).naturalHeight])).toEqual([4096, 2048]);
+  expect(posts).toHaveLength(1);
+  await primary(page).click();
+  await expect.poll(() => posts.length).toBe(2);
+  const reference = posts[1].get('image') as File;
+  expect(reference.type).toBe('image/webp');
+  expect(reference.size).toBeGreaterThan(0);
+  expect(reference.size).toBeLessThanOrEqual(10 * 1024 * 1024);
+  const dimensions = await page.evaluate(async bytes => {
+    const bitmap = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type: 'image/webp' }));
+    try { return [bitmap.width, bitmap.height]; } finally { bitmap.close(); }
+  }, Array.from(new Uint8Array(await reference.arrayBuffer())));
+  expect(dimensions).toEqual([4096, 2048]);
+});
+
+test('homepage public upload hint shows the Ctrl keycap without the ZIP caption', async ({ page, baseURL }) => {
+  const { posts } = await mockEditor(page, baseURL!, 0, { guest: true });
+  const intro = page.locator('[data-batch-intro]');
+  await expect(intro.locator('kbd')).toHaveText('Ctrl');
+  await expect(intro.locator('kbd')).toBeInViewport({ ratio: 1 });
+  await expect(intro.getByText(/One-click ZIP download/i)).toHaveCount(0);
+  expect(posts).toHaveLength(0);
+  await page.screenshot({ path: 'test-results/ctrl-hint-production.png' });
+});
+
 function holdRequest() {
   let release!: () => void;
   const until = new Promise<void>(resolve => { release = resolve; });
@@ -213,16 +268,20 @@ for (const screen of [
       const entry = uploadEntry(page);
       await expect(entry).toBeInViewport({ ratio: 1 });
       const intro = page.locator('[data-batch-intro]');
-      await expect(intro.getByText(/One-click ZIP download/i)).toBeInViewport({ ratio: 1 });
+      await expect(intro.getByText(/One-click ZIP download/i)).toHaveCount(0);
       expect(await page.evaluate(() => window.scrollY)).toBe(0);
       const names = ['one.png', 'two.png', 'three.png'];
-      const hint = intro.getByText(/Ctrl|⌘/);
+      const keycap = intro.locator('kbd');
+      const hint = intro.locator('p').filter({ has: page.locator('kbd') });
       if (screen.mobile) {
-        await expect(hint).not.toBeVisible();
+        await expect(keycap).toHaveCount(0);
         await expect(intro.getByText(/Select multiple photos to start a batch/)).toBeInViewport({ ratio: 1 });
       } else {
         await expect(hint).toHaveText(`Hold ${screen.device === 'Mac' ? '⌘' : 'Ctrl'} to select multiple photos for batch editing.`);
+        await expect(keycap).toHaveText(screen.device === 'Mac' ? '⌘' : 'Ctrl');
+        await expect(keycap).toBeInViewport({ ratio: 1 });
       }
+      if (screen.device === 'desktop') await page.screenshot({ path: 'test-results/ctrl-hint-desktop.png' });
       await pickPhotos(page, names, entry);
       const queue = page.locator('[data-prepared-queue]');
       await expectThumbnails(queue, names);
@@ -861,4 +920,607 @@ test('completed single edit returns to upload after refresh without querying its
   await expect(page.locator('[data-body-editor] img[data-result-source]')).toHaveCount(0);
   expect(lookups).toEqual([]);
   expect(namesOf(posts)).toEqual(['solo.png']);
+});
+
+test.describe('example photo editing entry', () => {
+  test.use({ reducedMotion: 'reduce' });
+  const recipes = JSON.parse(readFileSync('apps/tanstack-app/public/examples/results-2026-10-16/provenance.json', 'utf8')) as {
+    case: string; mode: string; intensity: number; instructions: string;
+  }[];
+  const preview = (page: Page) => page.getByRole('img', { name: 'Preview of the photo you selected', exact: true });
+  async function expectSettings(page: Page, key: string) {
+    const expected = recipes.find(item => item.case === key)!;
+    const editor = page.locator('[data-body-editor]');
+    await expect(editor.locator(`[data-edit-modes] input[type=radio][value="${expected.mode}"]`)).toBeChecked();
+    const intensityLabel = key === 'muscle' || key === 'shoulders' ? 'Muscle definition' : 'Intensity';
+    await expect(editor.getByRole('slider', { name: intensityLabel, exact: true })).toHaveValue(String(expected.intensity));
+    await expect(editor.locator('textarea')).toHaveValue(expected.instructions);
+  }
+  async function expectLoadedExample(page: Page, key: string) {
+    await expect(page.locator('[data-body-editor]')).toHaveAttribute('data-photo-source', 'sample');
+    await expect(preview(page)).toHaveAttribute('src', /^blob:/);
+    await expect.poll(() => preview(page).evaluate(node => (node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    await expectSettings(page, key);
+    await expect(page.locator('[data-photo-panel="result"]')).toContainText('Saved example result');
+    await expect(primary(page)).toBeEnabled();
+  }
+
+  test('large cards load directly while the strip previews before explicitly using the original', async ({ page, baseURL }) => {
+    const { posts } = await mockEditor(page, baseURL!, 60);
+    for (const width of [1280, 1024, 390, 320]) {
+      await page.setViewportSize({ width, height: 1000 });
+      for (const item of await page.locator('#real-results [data-real-result]').all()) {
+        const bounds = (await item.boundingBox())!;
+        const sample = (await item.locator('[data-load-example]').boundingBox())!;
+        const own = (await item.locator('[data-apply-example]').boundingBox())!;
+        expect(Math.abs(sample.y - own.y)).toBeLessThan(1);
+        expect(own.x + own.width).toBeLessThanOrEqual(bounds.x + bounds.width + 1);
+        expect(sample.height).toBeLessThanOrEqual(36);
+      }
+    }
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    const card = page.locator('[data-real-result="naturalSlim"]');
+    await expect(page.locator('#real-results [data-view-example]')).toHaveCount(0);
+    await expect(page.locator('#samples [data-load-example]')).toHaveCount(0);
+    await card.getByRole('slider').focus();
+    await page.keyboard.press('Home');
+    await page.keyboard.press('ArrowRight');
+    await expect(card.getByRole('slider')).toHaveValue('1');
+    await card.locator('[data-load-example]').click();
+    await expectLoadedExample(page, 'naturalSlim');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    // Compare decoded pixels to the original (left) half, never the saved edited half.
+    const originalPixels = await preview(page).evaluate(async node => {
+      const displayed = node as HTMLImageElement;
+      const asset = new Image();
+      asset.src = '/examples/results-2026-10-16/natural-slim.webp';
+      await Promise.all([displayed.decode(), asset.decode()]);
+      const width = Math.floor(asset.naturalWidth / 2), height = asset.naturalHeight;
+      const pixels = (source: HTMLImageElement, x = 0) => {
+        const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height;
+        const ctx = canvas.getContext('2d')!; ctx.drawImage(source, x, 0, width, height, 0, 0, width, height);
+        return ctx.getImageData(0, 0, width, height).data;
+      };
+      const actual = pixels(displayed), before = pixels(asset), after = pixels(asset, width);
+      const difference = (reference: Uint8ClampedArray) => actual.reduce((total, value, index) => total + Math.abs(value - reference[index]), 0) / actual.length;
+      return { dimensions: [displayed.naturalWidth, displayed.naturalHeight], expectedDimensions: [width, height], beforeDifference: difference(before), afterDifference: difference(after) };
+    });
+    expect(originalPixels.dimensions).toEqual(originalPixels.expectedDimensions);
+    // Browser WebP-to-PNG colour conversion can introduce tiny channel differences.
+    expect(originalPixels.beforeDifference, JSON.stringify(originalPixels)).toBeLessThan(2);
+    expect(originalPixels.afterDifference, JSON.stringify(originalPixels)).toBeGreaterThan(originalPixels.beforeDifference + 2);
+    const originalUrl = await preview(page).getAttribute('src');
+    await page.setViewportSize({ width: 390, height: 844 });
+    const opener = page.locator('#samples [data-view-example="waistOnly"]');
+    await opener.click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toHaveAccessibleName('Waist only');
+    await expect(dialog.getByRole('button', { name: 'Use example', exact: true })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Use on my photo', exact: true })).toBeVisible();
+    // The modal correctly hides the background from accessibility queries.
+    await expect(page.locator('[data-body-editor] img[alt="Preview of the photo you selected"]')).toHaveAttribute('src', originalUrl!);
+    const bounds = (await dialog.boundingBox())!;
+    expect(bounds.x).toBeGreaterThanOrEqual(0);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(390);
+    expect(bounds.y + bounds.height).toBeLessThanOrEqual(844);
+    await dialog.getByRole('slider').focus();
+    await page.keyboard.press('Home');
+    await page.keyboard.press('ArrowRight');
+    await expect(dialog.getByRole('slider')).toHaveValue('1');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(opener).toBeFocused();
+    await expect(preview(page)).toHaveAttribute('src', originalUrl!);
+    await expectSettings(page, 'naturalSlim');
+    await page.locator('#samples [data-preview-example-thumbnail="waistOnly"]').click();
+    await dialog.getByRole('button', { name: 'Use example', exact: true }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expectLoadedExample(page, 'waistOnly');
+    expect(posts).toHaveLength(0);
+    await page.screenshot({ path: 'test-results/example-photo-loaded.png' });
+  });
+
+  test('example photo settings ask for my photo from a sample and preserve an existing local photo', async ({ page, baseURL }) => {
+    const { posts } = await mockEditor(page, baseURL!, 60);
+    await page.locator('#real-results [data-load-example="naturalSlim"]').click();
+    await expectLoadedExample(page, 'naturalSlim');
+    const sampleUrl = await preview(page).getAttribute('src');
+    const apply = page.locator('#real-results [data-apply-example="muscle"]');
+    const [cancelledPicker] = await Promise.all([page.waitForEvent('filechooser'), apply.click()]);
+    await cancelledPicker.setFiles([]);
+    await expect(preview(page)).toHaveAttribute('src', sampleUrl!);
+    const [picker] = await Promise.all([page.waitForEvent('filechooser'), apply.click()]);
+    await picker.setFiles([photo('my-own-photo.png')]);
+    await expect(page.locator('[data-body-editor]')).toHaveAttribute('data-photo-source', 'local');
+    await expectSettings(page, 'muscle');
+    const ownUrl = await preview(page).getAttribute('src');
+    let extraPickers = 0;
+    page.on('filechooser', () => { extraPickers++; });
+    await page.locator('#real-results [data-apply-example="waistOnly"]').click();
+    await expectSettings(page, 'waistOnly');
+    await expect(preview(page)).toHaveAttribute('src', ownUrl!);
+    expect(extraPickers).toBe(0);
+    expect(posts).toHaveLength(0);
+  });
+
+  test('preview use on my photo opens the picker or preserves my existing photo without generating', async ({ page, baseURL }) => {
+    const { posts } = await mockEditor(page, baseURL!, 60);
+    const dialog = page.getByRole('dialog');
+    await page.locator('#samples [data-view-example="muscle"]').click();
+    const [picker] = await Promise.all([
+      page.waitForEvent('filechooser'),
+      dialog.getByRole('button', { name: 'Use on my photo', exact: true }).click(),
+    ]);
+    await picker.setFiles([photo('from-preview.png')]);
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator('[data-body-editor]')).toHaveAttribute('data-photo-source', 'local');
+    await expectSettings(page, 'muscle');
+    const ownUrl = await preview(page).getAttribute('src');
+    let extraPickers = 0;
+    const countPicker = () => { extraPickers++; };
+    page.on('filechooser', countPicker);
+    await page.locator('#samples [data-view-example="waistOnly"]').click();
+    await dialog.getByRole('button', { name: 'Use on my photo', exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    await expectSettings(page, 'waistOnly');
+    await expect(preview(page)).toHaveAttribute('src', ownUrl!);
+    expect(extraPickers).toBe(0);
+    page.off('filechooser', countPicker);
+    await page.locator('#real-results [data-load-example="naturalSlim"]').click();
+    await expectLoadedExample(page, 'naturalSlim');
+    await page.locator('#samples [data-view-example="breast"]').click();
+    const [replacementPicker] = await Promise.all([
+      page.waitForEvent('filechooser'),
+      dialog.getByRole('button', { name: 'Use on my photo', exact: true }).click(),
+    ]);
+    await replacementPicker.setFiles([photo('replace-sample.png')]);
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator('[data-body-editor]')).toHaveAttribute('data-photo-source', 'local');
+    await expectSettings(page, 'breast');
+    await expect(page.locator('#samples [data-apply-example="breast"]')).toBeVisible();
+    expect(posts).toHaveLength(0);
+  });
+
+  test('example photo editing starts only on explicit edit and disables example switches while pending', async ({ page, baseURL }) => {
+    const held = holdRequest();
+    const { posts } = await mockEditor(page, baseURL!, 60, { holdResponses: new Map([[1, held.until]]) });
+    await page.locator('#real-results [data-load-example="waistOnly"]').click();
+    await expectLoadedExample(page, 'waistOnly');
+    expect(posts).toHaveLength(0);
+    await primary(page).click();
+    try {
+      await expect.poll(() => posts.length).toBe(1);
+      const expected = recipes.find(item => item.case === 'waistOnly')!;
+      expect(posts[0].get('mode')).toBe(expected.mode);
+      expect(posts[0].get('intensity')).toBe(String(expected.intensity));
+      expect(posts[0].get('instructions')).toBe(expected.instructions);
+      const original = posts[0].get('image') as File;
+      expect(original.name).toBe('waistOnly-original.png');
+      expect(original.type).toBe('image/png');
+      const switches = page.locator('[data-load-example], [data-apply-example], [data-view-example], [data-preview-example-thumbnail]');
+      for (const button of await switches.all()) await expect(button).toBeDisabled();
+      await expect(primary(page)).toBeDisabled();
+      await expectSettings(page, 'waistOnly');
+      expect(posts).toHaveLength(1);
+    } finally { held.release(); }
+    await expect(page.locator('[data-body-editor] img[data-result-source]')).toBeVisible();
+    await expect(page.locator('#real-results [data-load-example="naturalSlim"]')).toBeEnabled();
+    expect(posts).toHaveLength(1);
+  });
+});
+
+test('focused tools public display loads each own example without generating', async ({ page, baseURL }) => {
+  const { posts } = await mockEditor(page, baseURL!, 100, { path: '/waist-slimmer' });
+  const topics = [
+    { path: '/waist-slimmer', heading: 'Waist Slimmer', focus: 'waist', label: 'Waist slimming', action: 'Slim waist', example: 'waistOnly' },
+    { path: '/leg-lengthener', heading: 'Leg Lengthener', focus: 'legs', label: 'Leg lengthening', action: 'Lengthen legs', example: 'legProportions' },
+  ];
+  for (const [index, topic] of topics.entries()) {
+    if (index) await Promise.all([
+      page.waitForResponse(response => new URL(response.url()).pathname === '/api/body-edit/account'),
+      page.goto(topic.path, { waitUntil: 'domcontentloaded' }),
+    ]);
+    const editor = page.locator('[data-body-editor]');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(topic.heading);
+    await expect(editor).toHaveAttribute('data-edit-focus', topic.focus);
+    await expect(editor.getByRole('radio')).toHaveCount(0);
+    await expect(editor.getByRole('slider', { name: topic.label, exact: true })).toBeVisible();
+    await expect(page.locator('#real-results [data-load-example]')).toHaveCount(1);
+    await page.locator(`#real-results [data-load-example="${topic.example}"]`).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(editor).toHaveAttribute('data-photo-source', 'sample');
+    await expect(primary(page)).toHaveText(topic.action);
+    await expect(primary(page)).toBeEnabled();
+    await expect.poll(() => editor.getByRole('img', { name: 'Preview of the photo you selected', exact: true }).evaluate(node => (node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    expect(posts).toHaveLength(0);
+    await page.screenshot({ path: `test-results/focused-tool-${topic.focus}-production.png` });
+  }
+});
+
+test.describe('focused waist and legs tools', () => {
+  test.use({ reducedMotion: 'reduce' });
+  const topics = [
+    { path: '/waist-slimmer', heading: 'Waist Slimmer', focus: 'waist', mode: 'slim', label: 'Waist slimming', action: 'Slim waist', batchAction: 'Slim waists in 2 photos · 20 credits', example: 'waistOnly' },
+    { path: '/leg-lengthener', heading: 'Leg Lengthener', focus: 'legs', mode: 'proportions', label: 'Leg lengthening', action: 'Lengthen legs', batchAction: 'Lengthen legs in 2 photos · 20 credits', example: 'legProportions' },
+  ];
+  for (const topic of topics) {
+    test(`${topic.focus} stays focused for direct upload, continuation and its example`, async ({ page, baseURL }) => {
+      const { posts } = await mockEditor(page, baseURL!, 100, { path: topic.path });
+      const editor = page.locator('[data-body-editor]');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(topic.heading);
+      await expect(editor).toHaveAttribute('data-edit-focus', topic.focus);
+      await expect(editor.getByRole('radio')).toHaveCount(0);
+      await expect(editor.getByRole('slider', { name: topic.label, exact: true })).toHaveValue('60');
+      await pickPhotos(page, [`${topic.focus}-direct.png`]);
+      await expect(primary(page)).toHaveText(topic.action);
+      expect(posts).toHaveLength(0);
+      await primary(page).click();
+      await expect(editor.locator('img[data-result-source]')).toBeVisible();
+      expect(posts[0].get('instructions') ?? '').toBe('');
+      await editor.getByRole('button', { name: 'Continue editing', exact: true }).click();
+      await expect(editor).toHaveAttribute('data-photo-source', 'generated');
+      await expect(editor).toHaveAttribute('data-edit-focus', topic.focus);
+      await expect(primary(page)).toHaveText(topic.action);
+      await primary(page).click();
+      await expect.poll(() => posts.length).toBe(2);
+      await expect(editor.locator('img[data-result-source]')).toBeVisible();
+      await page.locator(`#real-results [data-load-example="${topic.example}"]`).click();
+      await expect(editor).toHaveAttribute('data-photo-source', 'sample');
+      await expect(editor).toHaveAttribute('data-edit-focus', topic.focus);
+      await expect(primary(page)).toBeEnabled();
+      await expect(editor.getByRole('radio')).toHaveCount(0);
+      await expect(editor.getByRole('slider', { name: topic.label, exact: true })).toBeVisible();
+      expect(posts).toHaveLength(2);
+      await expect.poll(() => editor.getByRole('img', { name: 'Preview of the photo you selected', exact: true }).evaluate(node => (node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+      await page.screenshot({ path: `test-results/focused-tool-${topic.focus}.png` });
+      await primary(page).click();
+      await expect.poll(() => posts.length).toBe(3);
+      await expect(editor.locator('img[data-result-source]')).toBeVisible();
+      expect((posts[2].get('image') as File).name).toBe(`${topic.example}-original.png`);
+      for (const form of posts) {
+        expect(form.get('focus')).toBe(topic.focus);
+        expect(form.get('mode')).toBe(topic.mode);
+      }
+    });
+
+    test(`${topic.focus} shows the batch action and sends the fixed focus for every photo`, async ({ page, baseURL }) => {
+      const { posts } = await mockEditor(page, baseURL!, 100, { path: topic.path });
+      await pickPhotos(page, ['first.png', 'second.png']);
+      await expect(primary(page)).toHaveText(topic.batchAction);
+      await expect(page.locator('[data-body-editor]')).toHaveAttribute('data-edit-focus', topic.focus);
+      await expect(page.locator('[data-body-editor]').getByRole('radio')).toHaveCount(0);
+      expect(posts).toHaveLength(0);
+      await primary(page).click();
+      await expect(rows(page)).toHaveCount(2);
+      for (const row of await rows(page).all()) await expect(row).toHaveAttribute('data-batch-status', 'succeeded');
+      expect(namesOf(posts)).toEqual(['first.png', 'second.png']);
+      for (const form of posts) {
+        expect(form.get('focus')).toBe(topic.focus);
+        expect(form.get('mode')).toBe(topic.mode);
+        expect(form.get('instructions') ?? '').toBe('');
+      }
+    });
+  }
+
+  test('homepage keeps general modes and focused tools retain SSR SEO and sitemap links', async ({ page, baseURL, request }) => {
+    const { posts } = await mockEditor(page, baseURL!, 100);
+    const editor = page.locator('[data-body-editor]');
+    await expect(editor.getByRole('radio')).toHaveCount(4);
+    for (const name of ['Slim', 'Muscle', 'Proportions', 'Breast']) await expect(editor.getByRole('radio', { name, exact: true })).toBeVisible();
+    await pickPhotos(page, ['general.png']);
+    await editor.locator('fieldset').getByText('Breast', { exact: true }).click();
+    await primary(page).click();
+    await expect(editor.locator('img[data-result-source]')).toBeVisible();
+    expect(posts[0].get('mode')).toBe('breast');
+    expect(posts[0].get('focus')).toBeNull();
+    const titles = new Set<string>();
+    for (const topic of topics) {
+      const response = await request.get(topic.path);
+      expect(response.status()).toBe(200);
+      const source = await page.evaluate(html => {
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        return {
+          lang: doc.documentElement.lang,
+          headings: Array.from(doc.querySelectorAll('h1'), node => node.textContent?.trim()),
+          title: doc.querySelector('title')?.textContent ?? '',
+          description: doc.querySelector('meta[name=description]')?.getAttribute('content') ?? '',
+          canonicals: Array.from(doc.querySelectorAll('link[rel=canonical]'), node => node.getAttribute('href')),
+          ogUrl: doc.querySelector('meta[property="og:url"]')?.getAttribute('content'),
+          keywords: doc.querySelectorAll('meta[name=keywords]').length,
+          text: ['#what', '#how-to', '#tips', '#faq'].map(selector => doc.querySelector(selector)?.textContent ?? '').join(' '),
+          images: Array.from(doc.querySelectorAll('#samples img, #real-results img'), node => node.getAttribute('alt')),
+          homeLink: doc.querySelector('#what a[href="/"]')?.textContent,
+          siblingLinks: doc.querySelectorAll('#related a[href^="/"]').length,
+        };
+      }, await response.text());
+      expect(source.lang).toBe('en');
+      expect(source.headings).toEqual([topic.heading]);
+      expect(source.title).toMatch(new RegExp(`^${topic.heading}`, 'i'));
+      titles.add(source.title);
+      expect(source.description.length).toBeGreaterThan(50);
+      const canonical = `https://aibodyeditor.net${topic.path}`;
+      expect(source.canonicals).toEqual([canonical]);
+      expect(source.ogUrl).toBe(canonical);
+      expect(source.keywords).toBe(0);
+      expect(source.text.split(/\s+/).length).toBeGreaterThan(400);
+      expect(source.images.length).toBeGreaterThan(0);
+      expect(source.images.every(alt => alt && alt.length > 10)).toBe(true);
+      expect(source.homeLink).toMatch(/AI body editor/i);
+      expect(source.siblingLinks).toBeGreaterThan(1);
+    }
+    expect(titles.size).toBe(2);
+    const sitemap = await request.get('/sitemap.xml');
+    expect(sitemap.status()).toBe(200);
+    const xml = await sitemap.text();
+    for (const topic of topics) expect(xml.split(`<loc>https://aibodyeditor.net${topic.path}</loc>`)).toHaveLength(2);
+    expect(posts).toHaveLength(1);
+  });
+});
+
+test.describe('focused slimming muscle and bust tools', () => {
+  test.use({ reducedMotion: 'reduce' });
+  const topics = [
+    { path: '/skinny-filter', heading: 'Skinny Filter', focus: 'slim', mode: 'slim', label: 'Slimming strength', action: 'Slim body', batchAction: 'Slim 2 photos · 20 credits', intensity: 60, examples: ['naturalSlim'] },
+    { path: '/ai-muscle-generator', heading: 'AI Muscle Generator', focus: 'muscle', mode: 'muscle', label: 'Muscle definition', action: 'Add muscle', batchAction: 'Add muscle to 2 photos · 20 credits', intensity: 60, examples: ['muscle', 'shoulders'] },
+    { path: '/breast-expansion', heading: 'AI Breast Expansion', focus: 'breast', mode: 'breast', label: 'Bust fullness', action: 'Enhance bust', batchAction: 'Enhance bust in 2 photos · 20 credits', intensity: 40, examples: ['breast', 'breastSubtle'] },
+  ];
+  for (const topic of topics) {
+    test(`${topic.focus} direct upload and continuation keep the page target with empty instructions`, async ({ page, baseURL, request }) => {
+      const { posts } = await mockEditor(page, baseURL!, 100, { path: topic.path });
+      const response = await request.get(topic.path);
+      expect(response.status()).toBe(200);
+      const ssr = await page.evaluate(html => {
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        return {
+          headings: Array.from(doc.querySelectorAll('h1'), node => node.textContent?.trim()),
+          editorText: doc.querySelector('[data-body-editor]')?.textContent ?? '',
+          canonicals: Array.from(doc.querySelectorAll('link[rel=canonical]'), node => node.getAttribute('href')),
+          ogUrl: doc.querySelector('meta[property="og:url"]')?.getAttribute('content'),
+        };
+      }, await response.text());
+      expect(ssr.headings).toEqual([topic.heading]);
+      expect(ssr.editorText).toContain(topic.label);
+      expect(ssr.canonicals).toEqual([`https://aibodyeditor.net${topic.path}`]);
+      expect(ssr.ogUrl).toBe(`https://aibodyeditor.net${topic.path}`);
+      const editor = page.locator('[data-body-editor]');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(topic.heading);
+      await expect(editor).toHaveAttribute('data-edit-focus', topic.focus);
+      await expect(editor.locator('input[name^="edit-mode-"]')).toHaveCount(0);
+      await expect(editor.getByRole('slider', { name: topic.label, exact: true })).toHaveValue(String(topic.intensity));
+      expect(await page.locator('#real-results [data-load-example]').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-load-example')))).toEqual(topic.examples);
+      if (topic.focus === 'muscle') await page.screenshot({ path: 'test-results/focused-tool-muscle-initial.png' });
+      await pickPhotos(page, [`${topic.focus}-direct.png`]);
+      await expect(primary(page)).toHaveText(topic.action);
+      expect(posts).toHaveLength(0);
+      await primary(page).click();
+      await expect(editor.locator('img[data-result-source]')).toBeVisible();
+      await editor.getByRole('button', { name: 'Continue editing', exact: true }).click();
+      await expect(editor).toHaveAttribute('data-photo-source', 'generated');
+      await expect(editor).toHaveAttribute('data-edit-focus', topic.focus);
+      await expect(primary(page)).toHaveText(topic.action);
+      expect(posts).toHaveLength(1);
+      await primary(page).click();
+      await expect.poll(() => posts.length).toBe(2);
+      await expect(editor.locator('img[data-result-source]')).toBeVisible();
+      for (const form of posts) {
+        expect(form.get('focus')).toBe(topic.focus);
+        expect(form.get('mode')).toBe(topic.mode);
+        expect(form.get('instructions') ?? '').toBe('');
+      }
+      await page.locator(`#real-results [data-load-example="${topic.examples[0]}"]`).click();
+      await expect(editor).toHaveAttribute('data-photo-source', 'sample');
+      await expect(editor).toHaveAttribute('data-edit-focus', topic.focus);
+      await expect(primary(page)).toHaveText(topic.action);
+      await expect(primary(page)).toBeEnabled();
+      await expect.poll(() => editor.getByRole('img', { name: 'Preview of the photo you selected', exact: true }).evaluate(node => (node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+      expect(posts).toHaveLength(2);
+      await page.screenshot({ path: `test-results/focused-tool-${topic.focus}-local.png` });
+    });
+
+    test(`${topic.focus} batch confirms the total and sends the page target for each photo`, async ({ page, baseURL }) => {
+      const { posts } = await mockEditor(page, baseURL!, 100, { path: topic.path });
+      await pickPhotos(page, ['first.png', 'second.png']);
+      await expect(primary(page)).toHaveText(topic.batchAction);
+      await expect(page.locator('[data-body-editor]')).toHaveAttribute('data-edit-focus', topic.focus);
+      expect(posts).toHaveLength(0);
+      await primary(page).click();
+      await expect(rows(page)).toHaveCount(2);
+      for (const row of await rows(page).all()) await expect(row).toHaveAttribute('data-batch-status', 'succeeded');
+      expect(namesOf(posts)).toEqual(['first.png', 'second.png']);
+      for (const form of posts) {
+        expect(form.get('focus')).toBe(topic.focus);
+        expect(form.get('mode')).toBe(topic.mode);
+        expect(form.get('instructions') ?? '').toBe('');
+      }
+    });
+  }
+
+  test('muscle area choices, shoulder example and continuation preserve the chosen target', async ({ page, baseURL }) => {
+    const { posts } = await mockEditor(page, baseURL!, 100, { path: '/ai-muscle-generator' });
+    const editor = page.locator('[data-body-editor]');
+    const targets = editor.locator('[data-muscle-targets]');
+    await expect(targets.getByRole('radio')).toHaveCount(4);
+    for (const name of ['Athletic build', 'Arms', 'Shoulders', 'Abs']) await expect(targets.getByRole('radio', { name, exact: true })).toHaveCount(1);
+    await expect(targets.getByRole('radio', { name: 'Athletic build', exact: true })).toBeChecked();
+    await expect(page.locator('[data-real-result="shoulders"]')).toContainText('Shoulder muscles');
+    for (const region of [
+      { key: 'arms', name: 'Arms', action: 'Build arms' },
+      { key: 'abs', name: 'Abs', action: 'Define abs' },
+    ]) {
+      const count = posts.length;
+      await page.locator('#real-results [data-load-example="shoulders"]').click();
+      await expect(editor).toHaveAttribute('data-photo-source', 'sample');
+      await expect(editor).toHaveAttribute('data-edit-focus', 'shoulders');
+      await expect(primary(page)).toBeEnabled();
+      await expect(editor.locator('textarea')).not.toHaveValue('');
+      await targets.getByText(region.name, { exact: true }).click();
+      await expect(targets.getByRole('radio', { name: region.name, exact: true })).toBeChecked();
+      await expect(editor).toHaveAttribute('data-edit-focus', region.key);
+      await expect(primary(page)).toHaveText(region.action);
+      await expect(editor.locator('textarea')).toHaveValue('');
+      expect(posts).toHaveLength(count);
+      await primary(page).click();
+      await expect.poll(() => posts.length).toBe(count + 1);
+      await expect(editor.locator('img[data-result-source]')).toBeVisible();
+      expect(posts[count].get('focus')).toBe(region.key);
+      expect(posts[count].get('mode')).toBe('muscle');
+      expect(posts[count].get('instructions') ?? '').toBe('');
+    }
+    await page.locator('#real-results [data-load-example="shoulders"]').click();
+    await expect(editor).toHaveAttribute('data-photo-source', 'sample');
+    await expect(editor).toHaveAttribute('data-edit-focus', 'shoulders');
+    await expect(targets.getByRole('radio', { name: 'Shoulders', exact: true })).toBeChecked();
+    await expect(primary(page)).toHaveText('Define shoulders');
+    await expect(primary(page)).toBeEnabled();
+    expect(posts).toHaveLength(2);
+    await primary(page).click();
+    await expect(editor.locator('img[data-result-source]')).toBeVisible();
+    expect((posts[2].get('image') as File).name).toBe('shoulders-original.png');
+    await editor.getByRole('button', { name: 'Continue editing', exact: true }).click();
+    await expect(editor).toHaveAttribute('data-photo-source', 'generated');
+    await expect(editor).toHaveAttribute('data-edit-focus', 'shoulders');
+    await primary(page).click();
+    await expect.poll(() => posts.length).toBe(4);
+    await expect(editor.locator('img[data-result-source]')).toBeVisible();
+    expect(posts.slice(2).map(form => form.get('focus'))).toEqual(['shoulders', 'shoulders']);
+    await page.locator('#real-results [data-load-example="muscle"]').click();
+    await expect(editor).toHaveAttribute('data-edit-focus', 'muscle');
+    await expect(targets.getByRole('radio', { name: 'Athletic build', exact: true })).toBeChecked();
+    await expect(primary(page)).toHaveText('Add muscle');
+    expect(posts).toHaveLength(4);
+  });
+});
+
+test.describe('homepage muscle area controls', () => {
+  test.use({ reducedMotion: 'reduce' });
+  const modePicker = (page: Page) => page.locator('[data-body-editor] [data-edit-modes]');
+  const targetPicker = (page: Page) => page.locator('[data-body-editor] [data-muscle-targets]');
+
+  test('all four muscle targets submit their focus and Breast restores generic editing', async ({ page, baseURL }) => {
+    const { posts } = await mockEditor(page, baseURL!, 100);
+    const editor = page.locator('[data-body-editor]');
+    await pickPhotos(page, ['home-muscle.png']);
+    await modePicker(page).getByText('Muscle', { exact: true }).click();
+    await expect(targetPicker(page).getByRole('radio', { name: 'Athletic build', exact: true })).toBeChecked();
+    await expect(targetPicker(page).getByRole('radio')).toHaveCount(4);
+    const regions = [
+      { focus: 'muscle', name: 'Athletic build', action: 'Add muscle' },
+      { focus: 'arms', name: 'Arms', action: 'Build arms' },
+      { focus: 'shoulders', name: 'Shoulders', action: 'Define shoulders' },
+      { focus: 'abs', name: 'Abs', action: 'Define abs' },
+    ];
+    for (const [index, region] of regions.entries()) {
+      await targetPicker(page).getByText(region.name, { exact: true }).click();
+      await expect(editor).toHaveAttribute('data-edit-focus', region.focus);
+      await expect(modePicker(page).getByRole('radio')).toHaveCount(4);
+      await expect(primary(page)).toHaveText(region.action);
+      expect(posts).toHaveLength(index);
+      await primary(page).click();
+      await expect.poll(() => posts.length).toBe(index + 1);
+      await expect(editor.locator('img[data-result-source]')).toBeVisible();
+      expect(posts[index].get('mode')).toBe('muscle');
+      expect(posts[index].get('focus')).toBe(region.focus);
+    }
+    await modePicker(page).getByText('Breast', { exact: true }).click();
+    await expect(modePicker(page).getByRole('radio')).toHaveCount(4);
+    await expect(modePicker(page).getByRole('radio', { name: 'Breast', exact: true })).toBeChecked();
+    await expect(targetPicker(page)).toHaveCount(0);
+    await expect(editor).not.toHaveAttribute('data-edit-focus');
+    await expect(primary(page)).toHaveText('Edit Photo');
+    expect(posts).toHaveLength(4);
+    await primary(page).click();
+    await expect.poll(() => posts.length).toBe(5);
+    await expect(editor.locator('img[data-result-source]')).toBeVisible();
+    expect(posts[4].get('mode')).toBe('breast');
+    expect(posts[4].get('focus')).toBeNull();
+
+  });
+
+  test('a homepage muscle batch keeps the chosen area and displays its total', async ({ page, baseURL }) => {
+    const { posts } = await mockEditor(page, baseURL!, 100);
+    await modePicker(page).getByText('Muscle', { exact: true }).click();
+    await targetPicker(page).getByText('Abs', { exact: true }).click();
+    await pickPhotos(page, ['first.png', 'second.png']);
+    await expect(page.locator('[data-body-editor]')).toHaveAttribute('data-edit-focus', 'abs');
+    await expect(modePicker(page).getByRole('radio')).toHaveCount(4);
+    await expect(targetPicker(page).getByRole('radio', { name: 'Abs', exact: true })).toBeChecked();
+    await expect(primary(page)).toHaveText('Define abs in 2 photos · 20 credits');
+    expect(posts).toHaveLength(0);
+    await primary(page).click();
+    await expect(rows(page)).toHaveCount(2);
+    for (const row of await rows(page).all()) await expect(row).toHaveAttribute('data-batch-status', 'succeeded');
+    expect(namesOf(posts)).toEqual(['first.png', 'second.png']);
+    expect(posts.map(form => form.get('focus'))).toEqual(['abs', 'abs']);
+    expect(posts.map(form => form.get('mode'))).toEqual(['muscle', 'muscle']);
+
+    await pickPhotos(page, ['new-muscle-photo.png'], results(page).getByRole('button', { name: 'Choose photos', exact: true }));
+    const editor = page.locator('[data-body-editor]');
+    await expect(modePicker(page).getByRole('radio', { name: 'Muscle', exact: true })).toBeChecked();
+    await expect(targetPicker(page).getByRole('radio', { name: 'Athletic build', exact: true })).toBeChecked();
+    const extra = editor.getByRole('button', { name: 'Extra instructions (optional)', exact: true });
+    if (await extra.getAttribute('aria-expanded') !== 'true') await extra.click();
+    const instructions = 'Keep the muscle definition subtle under the same shirt.';
+    await editor.locator('textarea').fill(instructions);
+    await expect(editor).toHaveAttribute('data-edit-focus', 'muscle');
+    await expect(primary(page)).toHaveText('Add muscle');
+    expect(posts).toHaveLength(2);
+    await primary(page).click();
+    await expect.poll(() => posts.length).toBe(3);
+    await expect(editor.locator('img[data-result-source]')).toBeVisible();
+    expect(posts[2].get('mode')).toBe('muscle');
+    expect(posts[2].get('focus')).toBe('muscle');
+    expect(posts[2].get('instructions')).toBe(instructions);
+  });
+
+  test('shoulder recipes clear on area changes while mixed examples and their continuation stay generic', async ({ page, baseURL }) => {
+    const { posts } = await mockEditor(page, baseURL!, 100);
+    const editor = page.locator('[data-body-editor]');
+    await page.locator('#real-results [data-load-example="shoulders"]').click();
+    await expect(editor).toHaveAttribute('data-photo-source', 'sample');
+    await expect(editor).toHaveAttribute('data-edit-focus', 'shoulders');
+    await expect(primary(page)).toBeEnabled();
+    await expect(targetPicker(page).getByRole('radio', { name: 'Shoulders', exact: true })).toBeChecked();
+    await expect(modePicker(page).getByRole('radio')).toHaveCount(4);
+    await expect(editor.locator('textarea')).not.toHaveValue('');
+    await targetPicker(page).getByText('Arms', { exact: true }).click();
+    await expect(editor).toHaveAttribute('data-edit-focus', 'arms');
+    await expect(editor.locator('textarea')).toHaveValue('');
+    await expect(primary(page)).toHaveText('Build arms');
+    expect(posts).toHaveLength(0);
+    await page.screenshot({ path: 'test-results/homepage-muscle-targets.png' });
+    await primary(page).click();
+    await expect(editor.locator('img[data-result-source]')).toBeVisible();
+    expect(posts[0].get('focus')).toBe('arms');
+    expect(posts[0].get('instructions') ?? '').toBe('');
+
+    await page.locator('#real-results [data-load-example="customCombination"]').click();
+    await expect(editor).toHaveAttribute('data-photo-source', 'sample');
+    await expect(primary(page)).toBeEnabled();
+    await expect(editor).not.toHaveAttribute('data-edit-focus');
+    await expect(modePicker(page).getByRole('radio', { name: 'Muscle', exact: true })).toBeChecked();
+    await expect(targetPicker(page).getByRole('radio')).toHaveCount(4);
+    await expect(targetPicker(page).locator('input:checked')).toHaveCount(0);
+    const instructions = await editor.locator('textarea').inputValue();
+    expect(instructions).toMatch(/shoulder/i);
+    expect(instructions).toMatch(/waist/i);
+    expect(posts).toHaveLength(1);
+    await primary(page).click();
+    await expect(editor.locator('img[data-result-source]')).toBeVisible();
+    expect(posts[1].get('focus')).toBeNull();
+    expect(posts[1].get('instructions')).toBe(instructions);
+    await editor.getByRole('button', { name: 'Continue editing', exact: true }).click();
+    await expect(editor).toHaveAttribute('data-photo-source', 'generated');
+    await expect(editor).not.toHaveAttribute('data-edit-focus');
+    await expect(editor.locator('textarea')).toHaveValue(instructions);
+    await primary(page).click();
+    await expect.poll(() => posts.length).toBe(3);
+    await expect(editor.locator('img[data-result-source]')).toBeVisible();
+    expect(posts[2].get('focus')).toBeNull();
+    expect(posts[2].get('mode')).toBe('muscle');
+    expect(posts[2].get('instructions')).toBe(instructions);
+    await targetPicker(page).getByText('Athletic build', { exact: true }).click();
+    await expect(editor).toHaveAttribute('data-edit-focus', 'muscle');
+    await expect(editor.locator('textarea')).toHaveValue('');
+    expect(posts).toHaveLength(3);
+  });
 });

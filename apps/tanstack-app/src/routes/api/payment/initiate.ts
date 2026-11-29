@@ -3,7 +3,15 @@ import { withCfDb } from '@/lib/with-request-db'
 import { config } from '@config'
 
 export const Route = createFileRoute('/api/payment/initiate')({
-  server: { handlers: { POST: withCfDb(async ({ request }) => {
+  server: { handlers: {
+  GET: withCfDb(async ({ request }) => {
+    const { auth } = await import('@libs/auth')
+    const session = await auth.api.getSession({ headers: new Headers(request.headers) })
+    if (!session?.user?.id) return Response.json({ error: 'UNAUTHORIZED' }, { status: 401 })
+    const { getMiniPurchaseStatus } = await import('@libs/payment/checkout-service')
+    return Response.json(await getMiniPurchaseStatus(session.user.id), { headers: { 'Cache-Control': 'no-store' } })
+  }),
+  POST: withCfDb(async ({ request }) => {
     const { auth } = await import('@libs/auth')
     const session = await auth.api.getSession({ headers: new Headers(request.headers) })
     if (!session?.user?.id) return Response.json({ error: 'UNAUTHORIZED' }, { status: 401 })

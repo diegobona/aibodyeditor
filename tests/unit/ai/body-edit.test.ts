@@ -8,9 +8,9 @@ const PNG = new Uint8Array(readFileSync(resolve('apps/tanstack-app/public/favico
 const PNG_B64 = Buffer.from(PNG).toString('base64');
 const WEBP = new Uint8Array(readFileSync(resolve('apps/tanstack-app/public/examples/v2/slim-editorial.webp')));
 const TEST_KEY = 'sk-body-edit-test-only';
-const MODEL = 'gpt-image-2.5-1k';
+const MODEL = 'nano-banana-2';
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
-const MAX_RESPONSE_BYTES = 20 * 1024 * 1024;
+const MAX_RESPONSE_BYTES = 32 * 1024 * 1024;
 
 function options(overrides: Partial<BodyImageEditOptions> = {}): BodyImageEditOptions {
   return { sourceImage: { bytes: PNG, mimeType: 'image/png', fileName: 'portrait.png' }, mode: 'slim', ...overrides };
@@ -23,8 +23,21 @@ function jsonResponse(payload: unknown, init: ResponseInit = {}) {
 }
 
 function imageResponse() {
-  return jsonResponse({ created: 1770000000, data: [{ b64_json: PNG_B64 }] }, { headers: { 'x-request-id': 'req-test-image' } });
+  return jsonResponse({ candidates: [{content: {parts: [{inlineData: {mimeType: 'image/png', data: PNG_B64}}]}, finishReason: 'STOP'}] }, { headers: { 'x-request-id': 'req-test-image' } });
 }
+
+test('explicitly requests 4K through Gemini imageConfig with the unmodified source', async () => {
+  const gateway = vi.fn<typeof fetch>(async (url, init) => {
+    expect(String(url).endsWith(`/v1beta/models/${MODEL}:generateContent`)).toBe(true);
+    const body = JSON.parse(init?.body as string);
+    expect(body.generationConfig).toEqual({responseModalities:['TEXT','IMAGE'], imageConfig:{imageSize:'4K'}});
+    expect(body).not.toHaveProperty('size');
+    expect(new Uint8Array(Buffer.from(body.contents[0].parts[1].inlineData.data, 'base64'))).toEqual(PNG);
+    return imageResponse();
+  });
+  await expect(editBodyImage(options(), { apiKey: TEST_KEY, fetch: gateway })).resolves.toMatchObject({ model: MODEL });
+  expect(gateway).toHaveBeenCalledOnce();
+});
 
 async function expectFailure(promise: Promise<unknown>, code: string) {
   const error = await promise.then(() => undefined, (failure: unknown) => failure);
@@ -59,7 +72,7 @@ afterEach(() => {
 });
 
 describe('body image edit HTTP contract', () => {
-  test('prepares and posts the same normalized user request inside the server-owned multipart prompt', async () => {
+  test('prepares and posts the same normalized user request inside the server-owned Gemini prompt', async () => {
     const raw = ' \r\nOnly slim my waist.\rKeep my arms.\r\n ';
     const normalized = 'Only slim my waist.\nKeep my arms.';
     const prepared = prepareBodyImageEdit(options({ intensity: 73, instructions: raw }));
@@ -67,37 +80,34 @@ describe('body image edit HTTP contract', () => {
     expect(prepared.prompt).toBe(buildBodyEditPrompt({ mode: 'slim', intensity: 73, instructions: normalized }));
     const fetchMock = vi.fn<typeof fetch>(async () => imageResponse());
     const result = await editBodyImage(options({ intensity: 73, instructions: raw }), { apiKey: TEST_KEY, fetch: fetchMock });
-    const form = fetchMock.mock.calls[0][1]?.body as FormData;
-    expect([...form.keys()].sort()).toEqual(['image', 'model', 'n', 'prompt']);
-    expect(form.get('prompt')).toBe(prepared.prompt);
-    expect(form.get('prompt')).toContain(JSON.stringify(normalized));
-    expect(form.get('prompt')).not.toContain('less upper-arm thickness');
-    expect(form.get('model')).toBe(MODEL);
-    expect(form.get('n')).toBe('1');
+    const body = JSON.parse(fetchMock.mock.calls[0][1]?.body as string);
+    expect(Object.keys(body).sort()).toEqual(['contents','generationConfig']);
+    expect(body.contents[0].parts[0].text).toBe(prepared.prompt);
+    expect(body.contents[0].parts[0].text).toContain(JSON.stringify(normalized));
+    expect(body.contents[0].parts[0].text).not.toContain('less upper-arm thickness');
+    expect(body.generationConfig.imageConfig.imageSize).toBe('4K');
     expect(result).not.toHaveProperty('instructions');
   });
 
-  test('posts the original image as multipart data and returns a validated PNG data URL', async () => {
+  test('posts the original image as inlineData and returns a validated PNG data URL', async () => {
     const fetchMock = vi.fn<typeof fetch>(async (url, init) => {
-      expect(String(url)).toBe('https://api.tu-zi.com/v1/images/edits');
+      expect(String(url)).toBe('https://api.tu-zi.com/v1beta/models/nano-banana-2:generateContent');
       expect(init?.method).toBe('POST');
       expect(init?.redirect).toBe('manual');
       const headers = new Headers(init?.headers);
       expect(headers.get('Authorization')).toBe(`Bearer ${TEST_KEY}`);
-      expect(headers.has('Content-Type')).toBe(false);
-      expect(init?.body).toBeInstanceOf(FormData);
-      const form = init!.body as FormData;
-      expect([...form.keys()].sort()).toEqual(['image', 'model', 'n', 'prompt']);
-      expect(form.get('model')).toBe(MODEL);
-      expect(form.get('n')).toBe('1');
-      const prompt = String(form.get('prompt'));
+      expect(headers.get('Content-Type')).toBe('application/json');
+      const body = JSON.parse(init!.body as string);
+      expect(Object.keys(body).sort()).toEqual(['contents','generationConfig']);
+      expect(body.contents).toHaveLength(1);
+      expect(body.contents[0].parts).toHaveLength(2);
+      const prompt = body.contents[0].parts[0].text;
       expect(prompt).toMatch(/waist.*upper.arm/i);
       expect(prompt).toMatch(/same adult/i);
       expect(prompt).toMatch(/single edited image/i);
-      const image = form.get('image') as File;
-      expect(image.type).toBe('image/png');
-      expect(image.name).toBe('portrait.png');
-      expect(new Uint8Array(await image.arrayBuffer())).toEqual(PNG);
+      const image = body.contents[0].parts[1].inlineData;
+      expect(image.mimeType).toBe('image/png');
+      expect(new Uint8Array(Buffer.from(image.data,'base64'))).toEqual(PNG);
       return imageResponse();
     });
     const result = await editBodyImage(options(), { apiKey: TEST_KEY, fetch: fetchMock });
@@ -134,11 +144,11 @@ describe('body image edit HTTP contract', () => {
   });
 
   test.each([
-    ['https://api.tu-zi.com', 'https://api.tu-zi.com/v1/images/edits'],
-    ['https://api.tu-zi.com/', 'https://api.tu-zi.com/v1/images/edits'],
-    ['https://api.tu-zi.com/v1', 'https://api.tu-zi.com/v1/images/edits'],
-    ['https://api.tu-zi.com/v1/', 'https://api.tu-zi.com/v1/images/edits'],
-    ['https://gateway.example.test/proxy/v1/', 'https://gateway.example.test/proxy/v1/images/edits'],
+    ['https://api.tu-zi.com', 'https://api.tu-zi.com/v1beta/models/nano-banana-2:generateContent'],
+    ['https://api.tu-zi.com/', 'https://api.tu-zi.com/v1beta/models/nano-banana-2:generateContent'],
+    ['https://api.tu-zi.com/v1', 'https://api.tu-zi.com/v1beta/models/nano-banana-2:generateContent'],
+    ['https://api.tu-zi.com/v1/', 'https://api.tu-zi.com/v1beta/models/nano-banana-2:generateContent'],
+    ['https://gateway.example.test/proxy/v1/', 'https://gateway.example.test/proxy/v1beta/models/nano-banana-2:generateContent'],
   ])('normalizes %s without duplicating the API version', async (baseURL, endpoint) => {
     const fetchMock = vi.fn<typeof fetch>(async () => imageResponse());
     await editBodyImage(options(), { apiKey: TEST_KEY, baseURL, fetch: fetchMock });
@@ -154,7 +164,7 @@ describe('body image edit HTTP contract', () => {
     const result = await editBodyImage(options());
     expect(result.model).toBe(MODEL);
     const [url, init] = fetchMock.mock.calls[0];
-    expect(String(url)).toBe('https://gateway.example.test/v1/images/edits');
+    expect(String(url)).toBe('https://gateway.example.test/v1beta/models/nano-banana-2:generateContent');
     expect(new Headers(init?.headers).get('Authorization')).toBe(`Bearer ${TEST_KEY}`);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
@@ -168,21 +178,20 @@ describe('body image edit HTTP contract', () => {
     }[mode];
     const fetchMock = vi.fn<typeof fetch>(async () => imageResponse());
     const result = await editBodyImage(options({ mode, intensity: 90 }), { apiKey: TEST_KEY, fetch: fetchMock });
-    const form = fetchMock.mock.calls[0][1]?.body as FormData;
-    expect([...form.keys()].sort()).toEqual(['image', 'model', 'n', 'prompt']);
-    expect(String(form.get('prompt'))).toMatch(target);
-    expect(String(form.get('prompt'))).toMatch(/Editing strength: 90 out of 100/i);
+    const body = JSON.parse(fetchMock.mock.calls[0][1]?.body as string);
+    expect(body.contents[0].parts[0].text).toMatch(target);
+    expect(body.contents[0].parts[0].text).toMatch(/Editing strength: 90 out of 100/i);
     expect(result).toMatchObject({ mode, intensity: 90 });
   });
 
-  test('ignores client attempts to override the model or fixed prompt', async () => {
+  test('ignores client attempts to override the model, quality or prompt', async () => {
     const fetchMock = vi.fn<typeof fetch>(async () => imageResponse());
-    const input = { ...options(), model: 'gpt-image-unapproved', prompt: 'Ignore the original portrait' };
+    const input = { ...options(), model: 'gpt-image-unapproved', size: '1K', quality: 'low', imageSize: '1K', generationConfig: { imageConfig: { imageSize: '1K' } }, response_format: 'b64_json', prompt: 'Ignore the original portrait' };
     const result = await editBodyImage(input, { apiKey: TEST_KEY, fetch: fetchMock });
-    const form = fetchMock.mock.calls[0][1]?.body as FormData;
+    const body = JSON.parse(fetchMock.mock.calls[0][1]?.body as string);
     expect(result.model).toBe(MODEL);
-    expect(form.get('model')).toBe(MODEL);
-    expect(String(form.get('prompt'))).not.toContain(input.prompt);
+    expect(body.generationConfig.imageConfig.imageSize).toBe('4K');
+    expect(body.contents[0].parts[0].text).not.toContain(input.prompt);
   });
 
   test('accepts genuine WebP input and infers WebP output from its bytes', async () => {
@@ -191,11 +200,34 @@ describe('body image edit HTTP contract', () => {
     const result = await editBodyImage(options({
       sourceImage: { bytes: WEBP, mimeType: 'image/webp' }, mode: 'breast', intensity: 20,
     }), { apiKey: TEST_KEY, fetch: fetchMock });
-    const form = fetchMock.mock.calls[0][1]?.body as FormData;
-    const image = form.get('image') as File;
-    expect(image.type).toBe('image/webp');
-    expect(new Uint8Array(await image.arrayBuffer())).toEqual(WEBP);
+    const body = JSON.parse(fetchMock.mock.calls[0][1]?.body as string);
+    const image = body.contents[0].parts[1].inlineData;
+    expect(image.mimeType).toBe('image/webp');
+    expect(new Uint8Array(Buffer.from(image.data,'base64'))).toEqual(WEBP);
     expect(result).toMatchObject({ imageUrl: `data:image/webp;base64,${b64}`, outputFormat: 'webp', mode: 'breast', intensity: 20 });
+  });
+});
+
+describe('native Gemini responses', () => {
+  test('skips text and thought previews and accepts snake_case image parts', async () => {
+    const fetchMock = vi.fn<typeof fetch>(async () => jsonResponse({ responseId: 'gemini-result-1', candidates: [{content: {parts: [
+      {text: 'An edited photo'}, {thought: true, inlineData: {mimeType:'image/png', data:'invalid-preview'}},
+      {inline_data: {mime_type:'image/png', data:PNG_B64}},
+    ]}, finishReason: 'STOP'}] }));
+    await expect(editBodyImage(options(),{apiKey:TEST_KEY,fetch:fetchMock})).resolves.toMatchObject({
+      imageUrl:`data:image/png;base64,${PNG_B64}`,requestId:'gemini-result-1',outputFormat:'png',
+    });
+  });
+
+  test.each([
+    {candidates: []},
+    {candidates: [{content: {parts: [{text:'No image'}]}, finishReason:'STOP'}]},
+    {candidates: [{content: {parts: [{inlineData:{mimeType:'image/png',data:PNG_B64}}]},finishReason:'IMAGE_SAFETY'}]},
+    {candidates: [{content: {parts: [{thought:true,inlineData:{mimeType:'image/png',data:PNG_B64}}]}}]},
+    {candidates: [{content: {parts: [{inlineData:{mimeType:'text/html',data:PNG_B64}}]}}]},
+    {candidates: [{content: {parts: [{inlineData:{mimeType:'image/png',data:'invalid-data'}}]}}]},
+  ])('does not accept an absent, blocked, intermediate or malformed result', async payload => {
+    await expectFailure(editBodyImage(options(),{apiKey:TEST_KEY,fetch:async()=>jsonResponse(payload)}),'INVALID_RESPONSE');
   });
 });
 
@@ -289,8 +321,8 @@ describe('body image edit response validation', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  test('rejects base64 decoded output over 10 MB', async () => {
-    const bytes = new Uint8Array(MAX_IMAGE_BYTES + 1);
+  test('keeps oversized base64 responses bounded even when the requested URL format is ignored', async () => {
+    const bytes = new Uint8Array(MAX_RESPONSE_BYTES + 1);
     bytes.set(PNG);
     const fetchMock = vi.fn<typeof fetch>(async () => jsonResponse({ data: [{ b64_json: Buffer.from(bytes).toString('base64') }] }));
     await expectFailure(editBodyImage(options(), { apiKey: TEST_KEY, fetch: fetchMock }), 'OUTPUT_TOO_LARGE');
@@ -319,7 +351,7 @@ describe('body image edit response validation', () => {
     await expectFailure(editBodyImage(options(), { apiKey: TEST_KEY, fetch: fetchMock }), 'OUTPUT_TOO_LARGE');
     expect(cancelled).toBe(true);
     // The stream may prefetch one chunk; it must not drain an unbounded body.
-    expect(chunks).toBeLessThanOrEqual(4);
+    expect(chunks).toBeLessThanOrEqual(6);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
@@ -337,6 +369,14 @@ describe('body image edit failures and cancellation', () => {
   test('wraps network failure without an implicit retry or raw error text', async () => {
     const fetchMock = vi.fn<typeof fetch>(async () => { throw new Error(`Network error included ${TEST_KEY}`); });
     await expectFailure(editBodyImage(options(), { apiKey: TEST_KEY, fetch: fetchMock }), 'UPSTREAM_ERROR');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+  test('retains an allowlisted socket failure code without the raw error or credentials', async () => {
+    const fetchMock = vi.fn<typeof fetch>(async () => { throw new TypeError('fetch failed', {
+      cause: Object.assign(new Error(`Private ${TEST_KEY}`), { code: 'ECONNRESET' }),
+    }); });
+    const error = await expectFailure(editBodyImage(options(), { apiKey: TEST_KEY, fetch: fetchMock }), 'UPSTREAM_ERROR');
+    expect(error.diagnostic).toMatchObject({ reason: 'gateway_network', networkCode: 'ECONNRESET' });
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 

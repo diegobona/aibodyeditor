@@ -34,11 +34,14 @@ export function normalizeBodyEditIntensity(value: unknown = BODY_EDIT_INTENSITY.
 
 export const bodyEditConfig = {
   resultRetentionDays: 30,
-  model: "gpt-image-2.5-1k",
+  // Supplier-confirmed model ID; resolution belongs in Gemini imageConfig.
+  model: "nano-banana-2",
+  imageSize: "4K",
   baseURL: "https://api.tu-zi.com/v1",
   maxInputBytes: 10 * 1024 * 1024,
-  maxOutputBytes: 10 * 1024 * 1024,
-  maxResponseBytes: 20 * 1024 * 1024,
+  maxOutputBytes: 20 * 1024 * 1024,
+  // Native Gemini returns base64: allow encoding overhead for a 20 MB image.
+  maxResponseBytes: 32 * 1024 * 1024,
   maxInstructionsLength: 500,
   timeoutMs: 180_000,
   resultTimeoutMs: 30_000,

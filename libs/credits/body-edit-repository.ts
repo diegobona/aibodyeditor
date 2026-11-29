@@ -1,12 +1,14 @@
 import type Database from 'better-sqlite3';
 import { normalizeBodyEditIntensity } from '../../config/body-editor';
+import { normalizeBodyEditFocus, type BodyEditFocus } from '../../config/body-editor-focus';
 import { BODY_EDIT_WELCOME_CREDITS } from '../../config/credits';
 import { TransactionTypeCode } from './utils';
+import { isTransientDatabaseError } from '../database/shared/transient-error';
 import { BodyEditError, type BodyEditJob, type BodyEditOutcome, type BodyEditRepository, type ReserveBodyEdit } from './body-edit-types';
 
 interface PgClient {
   query(text: string, values?: unknown[]): Promise<{ rows: any[] }>;
-  release(): void;
+  release(error?: Error): void;
 }
 interface PgOptions {
   dialect: 'pg';
@@ -17,8 +19,14 @@ type Options = PgOptions | { dialect: 'sqlite'; sqlite: Database.Database };
 export type BodyEditRepositoryOptions = Options;
 const trialId = (userId: string) => `body_edit_trial:${userId}`;
 function record(row: any, sqlite: boolean): BodyEditJob {
+  let focus: BodyEditFocus | undefined;
+  try {
+    const stored = typeof row.edit_metadata === 'string' ? JSON.parse(row.edit_metadata) : row.edit_metadata;
+    focus = normalizeBodyEditFocus(stored?.focus, row.mode);
+  } catch { /* Historical or malformed optional metadata has no targeted scope. */ }
   return { id: row.id, userId: row.user_id, requestId: row.request_id, inputHash: row.input_hash,
     mode: row.mode, intensity: normalizeBodyEditIntensity(row.intensity), model: row.model, status: row.status, costCredits: Number(row.cost_credits),
+    ...(focus ? { focus } : {}),
     resultKey: row.result_key, resultMimeType: row.result_mime_type, errorCode: row.error_code, refunded: Boolean(row.refunded),
     createdAt: new Date(sqlite ? Number(row.created_at) : row.created_at),
     updatedAt: new Date(sqlite ? Number(row.updated_at) : row.updated_at),
@@ -29,8 +37,9 @@ function assertUser(row: any, checkBan = false) {
   if (checkBan && row.banned) throw new BodyEditError('FORBIDDEN', 403);
 }
 function assertJob(row: any) { if (!row) throw new BodyEditError('NOT_FOUND', 404); }
-function metadata(job: Pick<BodyEditJob, 'id' | 'model' | 'mode' | 'intensity'>) {
-  return JSON.stringify({ operation: 'body_edit', jobId: job.id, provider: 'openai', model: job.model, mode: job.mode, intensity: job.intensity });
+function metadata(job: Pick<BodyEditJob, 'id' | 'model' | 'mode' | 'intensity' | 'focus'>) {
+  return JSON.stringify({ operation: 'body_edit', jobId: job.id, provider: 'openai', model: job.model, mode: job.mode, intensity: job.intensity,
+    ...(job.focus ? { focus: job.focus } : {}) });
 }
 
 /** Each transition owns its transaction; provider work never holds a DB transaction open. */
@@ -41,7 +50,7 @@ export function createBodyEditRepository(options: Options): BodyEditRepository &
     const db = options.sqlite;
     const transaction = <T>(fn: () => T): T => db.transaction(fn).immediate();
     const account = (userId: string) => db.prepare('SELECT * FROM user WHERE id = ?').get(userId) as any;
-    const job = (userId: string, id: string) => db.prepare('SELECT * FROM body_image_edit WHERE user_id = ? AND id = ?').get(userId, id) as any;
+    const job = (userId: string, id: string) => db.prepare("SELECT j.*, t.metadata AS edit_metadata FROM body_image_edit j LEFT JOIN credit_transaction t ON t.id = 'body_edit_debit:' || j.id AND t.user_id = j.user_id WHERE j.user_id = ? AND j.id = ?").get(userId, id) as any;
     const outcome = (row: any, reused = false): BodyEditOutcome => ({ job: record(row, true), balance: Number(account(row.user_id).credit_balance), reused });
     const ledger = (id: string, userId: string, type: string, amount: number, description: string, info: string, now: Date) => {
       db.prepare('INSERT INTO credit_transaction (id,user_id,type,amount,balance,description,metadata,created_at) VALUES (?,?,?,?,?,?,?,?)')
@@ -87,7 +96,8 @@ export function createBodyEditRepository(options: Options): BodyEditRepository &
           db.prepare('INSERT INTO body_image_edit (id,user_id,request_id,input_hash,mode,intensity,model,cost_credits,created_at,updated_at,deadline_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
             .run(input.jobId, input.userId, input.requestId, input.inputHash, input.mode, String(input.intensity), input.model, input.costCredits, input.now.getTime(), input.now.getTime(), input.deadlineAt.getTime());
           const created = job(input.userId, input.jobId);
-          ledger(`body_edit_debit:${input.jobId}`, input.userId, 'consumption', -input.costCredits, TransactionTypeCode.AI_BODY_EDIT, metadata(record(created, true)), input.now);
+          created.edit_metadata = metadata({ ...record(created, true), focus: input.focus });
+          ledger(`body_edit_debit:${input.jobId}`, input.userId, 'consumption', -input.costCredits, TransactionTypeCode.AI_BODY_EDIT, created.edit_metadata, input.now);
           return outcome(created);
         });
       },
@@ -97,7 +107,7 @@ export function createBodyEditRepository(options: Options): BodyEditRepository &
       async getByRequest(userId, requestId, now) {
         return transaction(() => {
           assertUser(account(userId), true);
-          const row = db.prepare('SELECT * FROM body_image_edit WHERE user_id = ? AND request_id = ?').get(userId, requestId) as any;
+          const row = db.prepare("SELECT j.*, t.metadata AS edit_metadata FROM body_image_edit j LEFT JOIN credit_transaction t ON t.id = 'body_edit_debit:' || j.id AND t.user_id = j.user_id WHERE j.user_id = ? AND j.request_id = ?").get(userId, requestId) as any;
           assertJob(row); return outcome(expire(row, now), true);
         });
       },
@@ -118,9 +128,10 @@ export function createBodyEditRepository(options: Options): BodyEditRepository &
   const transaction = async <T>(fn: (client: PgClient) => Promise<T>): Promise<T> => {
     const execute = async () => {
       const client = await options.pool.connect();
+      let disconnected = false;
       try { await client.query('BEGIN'); const result = await fn(client); await client.query('COMMIT'); return result; }
-      catch (error) { await client.query('ROLLBACK').catch(() => undefined); throw error; }
-      finally { client.release(); }
+      catch (error) { disconnected = isTransientDatabaseError(error); await client.query('ROLLBACK').catch(() => { disconnected = true; }); throw error; }
+      finally { if (disconnected) client.release(new Error('Discard disconnected body-edit client')); else client.release(); }
     };
     return options.withFresh ? options.withFresh(execute) : execute();
   };
@@ -132,8 +143,9 @@ export function createBodyEditRepository(options: Options): BodyEditRepository &
     finally { client.release(); }
   };
   const readOutcome = async (userId: string, field: 'id' | 'request_id', value: string, now: Date): Promise<BodyEditOutcome | undefined> => {
-    const row = await read(`SELECT j.*, u.id AS account_id, u.banned, u.credit_balance
+    const row = await read(`SELECT j.*, u.id AS account_id, u.banned, u.credit_balance, t.metadata AS edit_metadata
       FROM "user" u LEFT JOIN body_image_edit j ON j.user_id = u.id AND j.${field} = $2
+      LEFT JOIN credit_transaction t ON t.id = 'body_edit_debit:' || j.id AND t.user_id = j.user_id
       WHERE u.id = $1`, [userId, value]);
     assertUser(row, true);
     assertJob(row.id ? row : undefined);
@@ -191,7 +203,8 @@ export function createBodyEditRepository(options: Options): BodyEditRepository &
         if (!debit.rows.length) throw new BodyEditError('INSUFFICIENT_CREDITS', 402);
         const created = (await client.query('INSERT INTO body_image_edit (id,user_id,request_id,input_hash,mode,intensity,model,cost_credits,created_at,updated_at,deadline_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$9,$10) RETURNING *',
           [input.jobId, input.userId, input.requestId, input.inputHash, input.mode, String(input.intensity), input.model, input.costCredits, input.now, input.deadlineAt])).rows[0];
-        await ledger(client, `body_edit_debit:${input.jobId}`, input.userId, 'consumption', -input.costCredits, TransactionTypeCode.AI_BODY_EDIT, metadata(record(created, false)), input.now);
+        created.edit_metadata = metadata({ ...record(created, false), focus: input.focus });
+        await ledger(client, `body_edit_debit:${input.jobId}`, input.userId, 'consumption', -input.costCredits, TransactionTypeCode.AI_BODY_EDIT, created.edit_metadata, input.now);
         return outcome(client, created);
       });
     },

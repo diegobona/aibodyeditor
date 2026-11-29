@@ -64,8 +64,11 @@ describe('body editor smoke test CLI', () => {
     expect(result.status).toBe(0);
     expect(result.stderr).toBe('');
     expect(result.stdout).toContain('"dryRun": true');
-    expect(result.stdout).toContain('"endpoint": "https://body-edit.test/v1/images/edits"');
-    expect(result.stdout).toContain('"model": "gpt-image-2.5-1k"');
+    expect(result.stdout).toContain('"endpoint": "https://body-edit.test/v1beta/models/nano-banana-2:generateContent"');
+    expect(result.stdout).toContain('"model": "nano-banana-2"');
+    expect(result.stdout).not.toContain('"size":');
+    expect(result.stdout).not.toContain('"quality":');
+    expect(result.stdout).toContain('"imageSize": "4K"');
     expect(result.stdout).toContain('"mode": "breast"');
     expect(result.stdout).toContain('"intensity": 70');
     expect(result.stdout).toContain('Dry run passed.');
@@ -112,7 +115,7 @@ describe('body editor smoke test CLI', () => {
     expect(existsSync(`${prefix}.webp`)).toBe(false);
   });
 
-  test('makes one multipart edit, saves the actual format, and refuses to overwrite it', () => {
+  test('makes one native 4K edit, saves the actual format, and refuses to overwrite it', () => {
     const prefix = join(directory, 'edited');
     const args = ['--input', input, '--mode', 'muscle', '--intensity', '20', '--execute', '--output', prefix];
     const result = run(args, true);
@@ -121,10 +124,10 @@ describe('body editor smoke test CLI', () => {
     expect(result.stderr).toBe('');
     expect(result.requests).toHaveLength(1);
     expect(result.requests[0]).toMatchObject({
-      kind: 'fetch', url: 'https://body-edit.test/v1/images/edits', method: 'POST', multipart: true,
-      keys: ['image', 'model', 'n', 'prompt'], model: 'gpt-image-2.5-1k', n: '1', mimeType: 'image/png',
+      kind: 'fetch', url: 'https://body-edit.test/v1beta/models/nano-banana-2:generateContent', method: 'POST',
+      keys: ['contents','generationConfig'], imageSize: '4K', mimeType: 'image/png',
       sourceHash: createHash('sha256').update(PNG).digest('hex'),
-      authorizationMatches: true, contentTypeWasForced: false,
+      authorizationMatches: true, contentType: 'application/json',
     });
     expect(result.requests[0].prompt).toMatch(/shoulders.*arms/i);
     expect(result.requests[0].prompt).toMatch(/Editing strength: 20 out of 100/i);

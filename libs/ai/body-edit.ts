@@ -8,6 +8,7 @@ import {
   type BodyEditIntensityInput,
 } from "../../config/body-editor";
 import { buildBodyEditPrompt } from "./body-edit-prompts";
+import { normalizeBodyEditFocus, type BodyEditFocus } from '../../config/body-editor-focus';
 import { normalizeBodyEditInstructions } from "./body-edit-instructions";
 import { getApiKey, getBaseUrl } from "./config";
 
@@ -32,8 +33,9 @@ export class BodyImageEditError extends Error {
     public readonly status?: number,
     public readonly requestId?: string,
     public readonly diagnostic?: {
-      reason: 'result_origin' | 'result_http' | 'result_format' | 'result_network' | 'result_timeout';
+      reason: 'result_origin' | 'result_http' | 'result_format' | 'result_network' | 'result_timeout' | 'gateway_network';
       resultHost?: string;
+      networkCode?: string;
     },
   ) {
     super(message);
@@ -46,6 +48,7 @@ export interface BodyImageEditOptions {
   mode: BodyEditMode;
   intensity?: BodyEditIntensityInput;
   instructions?: string;
+  focus?: BodyEditFocus;
   signal?: AbortSignal;
 }
 
@@ -59,10 +62,13 @@ export interface BodyEditConnection {
 
 export interface BodyImageEditResult {
   imageUrl: string;
+  /** Validated server-only result bytes; avoids encoding CDN downloads as base64. */
+  imageBytes?: Uint8Array;
   provider: "openai";
   model: typeof bodyEditConfig.model;
   mode: BodyEditMode;
   intensity: BodyEditIntensity;
+  focus?: BodyEditFocus;
   requestId?: string;
   outputFormat?: OutputFormat;
 }
@@ -102,7 +108,8 @@ function editEndpoint(baseURL: string): string {
       throw new Error();
     const path = url.pathname.replace(/\/+$/, "");
     if (path && !path.endsWith("/v1")) throw new Error();
-    url.pathname = `${path || "/v1"}/images/edits`;
+    const prefix = path.replace(/\/v1$/, "");
+    url.pathname = `${prefix}/v1beta/models/${bodyEditConfig.model}:generateContent`;
     return url.toString();
   } catch {
     throw new BodyImageEditError(
@@ -135,6 +142,9 @@ export function prepareBodyImageEdit(
   let intensity: BodyEditIntensity;
   try { intensity = normalizeBodyEditIntensity(options.intensity); }
   catch { throw new BodyImageEditError('INVALID_INPUT', 'Provide an integer editing intensity from 1 to 100.'); }
+  let focus: BodyEditFocus | undefined;
+  try { focus = normalizeBodyEditFocus(options.focus, options.mode); }
+  catch { throw new BodyImageEditError('INVALID_INPUT', 'Provide a supported focus matching the edit mode.'); }
   let instructions: string;
   try { instructions = normalizeBodyEditInstructions(options.instructions); }
   catch { throw new BodyImageEditError('INVALID_INSTRUCTIONS', 'Provide valid body edit instructions within the text limit.'); }
@@ -149,10 +159,12 @@ export function prepareBodyImageEdit(
       connection.baseURL ?? getBaseUrl("openai") ?? bodyEditConfig.baseURL,
     ),
     model: bodyEditConfig.model,
+    imageSize: bodyEditConfig.imageSize,
     mode: options.mode,
     intensity,
     instructions,
-    prompt: buildBodyEditPrompt({ mode: options.mode, intensity, instructions }),
+    ...(focus ? { focus } : {}),
+    prompt: buildBodyEditPrompt({ mode: options.mode, intensity, instructions, focus }),
     inputBytes: source.bytes.byteLength,
     mimeType: source.mimeType,
     fileName: fileName.slice(-128),
@@ -163,6 +175,19 @@ function safeRequestId(value: unknown): string | undefined {
   return typeof value === "string" && /^[a-zA-Z0-9_.:-]{1,128}$/.test(value)
     ? value
     : undefined;
+}
+
+function networkFailureCode(error: unknown): string | undefined {
+  const allowed = new Set(['ECONNRESET', 'ECONNREFUSED', 'ETIMEDOUT', 'EPIPE', 'ENOTFOUND', 'EAI_AGAIN',
+    'UND_ERR_CONNECT_TIMEOUT', 'UND_ERR_HEADERS_TIMEOUT', 'UND_ERR_BODY_TIMEOUT', 'UND_ERR_SOCKET',
+    'CERT_HAS_EXPIRED', 'UNABLE_TO_VERIFY_LEAF_SIGNATURE', 'SELF_SIGNED_CERT_IN_CHAIN']);
+  let current = error;
+  for (let depth = 0; current && typeof current === 'object' && depth < 5; depth++) {
+    const value = current as { code?: unknown; cause?: unknown };
+    if (typeof value.code === 'string' && allowed.has(value.code)) return value.code;
+    current = value.cause;
+  }
+  return undefined;
 }
 
 function safeImageURL(value: unknown): string | undefined {
@@ -287,6 +312,30 @@ async function readResponse(
   }
 }
 
+/** Native Gemini image parts; thought previews and text-only answers are not results. */
+function geminiImageItem(data: Record<string, unknown>): Record<string, unknown> | undefined {
+  if (!Array.isArray(data.candidates)) return undefined;
+  for (const candidate of data.candidates) {
+    if (!candidate || typeof candidate !== 'object') continue;
+    const reason = candidate.finishReason ?? candidate.finish_reason;
+    if (reason && reason !== 'STOP') continue;
+    const parts = candidate.content?.parts;
+    if (!Array.isArray(parts)) continue;
+    for (const part of parts) {
+      if (!part || typeof part !== 'object' || part.thought) continue;
+      const inline = part.inlineData ?? part.inline_data;
+      if (inline && typeof inline === 'object' && bodyEditConfig.allowedMimeTypes.includes(inline.mimeType ?? inline.mime_type)) {
+        return { b64_json: inline.data };
+      }
+      const file = part.fileData ?? part.file_data;
+      if (file && typeof file === 'object' && bodyEditConfig.allowedMimeTypes.includes(file.mimeType ?? file.mime_type)) {
+        return { url: file.fileUri ?? file.file_uri };
+      }
+    }
+  }
+  return undefined;
+}
+
 function imageResult(
   payload: unknown,
   status: number,
@@ -296,8 +345,8 @@ function imageResult(
     payload && typeof payload === "object"
       ? (payload as Record<string, unknown>)
       : {};
-  const requestId = headerRequestId ?? safeRequestId(data.request_id);
-  const item =
+  const requestId = headerRequestId ?? safeRequestId(data.request_id) ?? safeRequestId(data.responseId);
+  const item = Array.isArray(data.candidates) ? geminiImageItem(data) :
     Array.isArray(data.data) && data.data[0] && typeof data.data[0] === "object"
       ? (data.data[0] as Record<string, unknown>)
       : undefined;
@@ -314,7 +363,7 @@ function imageResult(
     if (value.length > Math.ceil(bodyEditConfig.maxOutputBytes / 3) * 4) {
       throw new BodyImageEditError(
         "OUTPUT_TOO_LARGE",
-        "The edited image exceeded 10 MB.",
+        "The edited image exceeded the result size limit.",
         status,
         requestId,
       );
@@ -331,7 +380,7 @@ function imageResult(
     if (bytes.byteLength > bodyEditConfig.maxOutputBytes) {
       throw new BodyImageEditError(
         "OUTPUT_TOO_LARGE",
-        "The edited image exceeded 10 MB.",
+        "The edited image exceeded the result size limit.",
         status,
         requestId,
       );
@@ -396,23 +445,22 @@ export async function editBodyImage(
     timedOut = true;
     controller.abort();
   }, timeoutMs);
-  const form = new FormData();
-  form.set("model", prepared.model);
-  form.set("prompt", prepared.prompt);
-  form.set("n", "1");
-  form.set(
-    "image",
-    new Blob([new Uint8Array(options.sourceImage.bytes)], {
-      type: prepared.mimeType,
-    }),
-    prepared.fileName,
-  );
+  const body = JSON.stringify({
+    contents: [{ role: 'user', parts: [
+      { text: prepared.prompt },
+      { inlineData: { mimeType: prepared.mimeType, data: Buffer.from(options.sourceImage.bytes).toString('base64') } },
+    ] }],
+    generationConfig: {
+      responseModalities: ['TEXT', 'IMAGE'],
+      imageConfig: { imageSize: prepared.imageSize },
+    },
+  });
   try {
     const response = await abortable(
       (connection.fetch ?? fetch)(prepared.endpoint, {
         method: "POST",
-        headers: { Authorization: `Bearer ${apiKey}` },
-        body: form,
+        headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+        body,
         signal: controller.signal,
         // workerd does not support "error"; reject 3xx below without following it.
         redirect: "manual",
@@ -432,10 +480,12 @@ export async function editBodyImage(
     const payload = await readResponse(response, controller.signal, requestId);
     return {
       ...imageResult(payload, response.status, requestId),
+      // Retain the existing Rabbit connection/billing provider identifier.
       provider: "openai",
       model: prepared.model,
       mode: prepared.mode,
       intensity: prepared.intensity,
+      ...(prepared.focus ? { focus: prepared.focus } : {}),
     };
   } catch (error) {
     if (controller.signal.aborted) {
@@ -454,6 +504,7 @@ export async function editBodyImage(
       "The image gateway could not be reached. Check the gateway request before retrying.",
       undefined,
       requestId,
+      { reason: 'gateway_network', networkCode: networkFailureCode(error) },
     );
   } finally {
     clearTimeout(timer);
@@ -479,7 +530,8 @@ export async function materializeBodyImageResult(
       url.hash ||
       (url.port && url.port !== "443") ||
       !bodyEditConfig.resultHostPattern.test(url.hostname) ||
-      !url.pathname.startsWith("/ximg/")
+      // GPT results use /ximg/; observed Nano Banana results use /img/.
+      !/^\/(?:ximg|img)\//.test(url.pathname)
     )
       throw new Error();
   } catch {
@@ -533,7 +585,7 @@ export async function materializeBodyImageResult(
       void response.body.cancel().catch(() => undefined);
       throw new BodyImageEditError(
         "OUTPUT_TOO_LARGE",
-        "The edited image exceeded 10 MB.",
+        "The edited image exceeded the result size limit.",
       );
     }
     reader = response.body.getReader();
@@ -546,7 +598,7 @@ export async function materializeBodyImageResult(
       if (size > bodyEditConfig.maxOutputBytes)
         throw new BodyImageEditError(
           "OUTPUT_TOO_LARGE",
-          "The edited image exceeded 10 MB.",
+          "The edited image exceeded the result size limit.",
         );
       chunks.push(next.value);
     }
@@ -556,6 +608,7 @@ export async function materializeBodyImageResult(
       bytes.set(chunk, offset);
       offset += chunk.byteLength;
     }
+    chunks.length = 0;
     const format = imageFormat(bytes);
     if (!format)
       throw new BodyImageEditError(
@@ -567,7 +620,7 @@ export async function materializeBodyImageResult(
       );
     return {
       ...result,
-      imageUrl: `data:image/${format};base64,${Buffer.from(bytes).toString("base64")}`,
+      imageBytes: bytes,
       outputFormat: format,
     };
   } catch (error) {

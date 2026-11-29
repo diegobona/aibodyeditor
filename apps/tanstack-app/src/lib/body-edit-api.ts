@@ -5,6 +5,7 @@ import { normalizeBodyEditInstructions } from '../../../../libs/ai/body-edit-ins
 import { isBodyEditUuid, type BodyEditorService } from '../../../../libs/ai/body-editor-service';
 import { BodyEditError, type BodyEditOutcome } from '../../../../libs/credits/body-edit-types';
 import { bodyEditExpiresAt, type BodyEditHistory } from '../../../../libs/credits/body-edit-history';
+import { normalizeBodyEditFocus } from '../../../../config/body-editor-focus';
 
 const noStore = { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' };
 const statuses: Record<string, number> = {
@@ -30,7 +31,7 @@ function project({ job, balance, reused }: BodyEditOutcome) {
     return json({ error: { code, refunded: job.refunded }, jobId: job.id }, statuses[code]);
   }
   return json({ jobId: job.id, status: 'succeeded',
-    result: { imageUrl: `/api/body-edit/${job.id}/image`, downloadUrl: `/api/body-edit/${job.id}/image?download=1`, mode: job.mode, intensity: job.intensity },
+    result: { imageUrl: `/api/body-edit/${job.id}/image`, downloadUrl: `/api/body-edit/${job.id}/image?download=1`, mode: job.mode, intensity: job.intensity, ...(job.focus ? { focus: job.focus } : {}) },
     credits: { charged: job.costCredits, balance }, reused });
 }
 
@@ -202,16 +203,21 @@ export function createBodyEditHandlers(deps: {
         let instructions: string;
         try { instructions = normalizeBodyEditInstructions(form.get('instructions') ?? undefined); }
         catch { throw new BodyEditError('INVALID_INSTRUCTIONS', 400); }
+        if (form.getAll('focus').length > 1) throw new BodyEditError('INVALID_INPUT', 400);
+        let focus: BodyImageEditOptions['focus'];
+        try { focus = normalizeBodyEditFocus(form.get('focus') ?? undefined, form.get('mode') as BodyImageEditOptions['mode']); }
+        catch { throw new BodyEditError('INVALID_INPUT', 400); }
         const options: BodyImageEditOptions = {
           sourceImage: { bytes: new Uint8Array(await image.arrayBuffer()), mimeType: image.type as BodyImageEditOptions['sourceImage']['mimeType'] },
           mode: form.get('mode') as BodyImageEditOptions['mode'],
           intensity,
+          ...(focus ? { focus } : {}),
           ...(instructions ? { instructions } : {}),
         };
         try { prepareBodyImageEdit(options, { baseURL: bodyEditConfig.baseURL }); }
         catch { throw new BodyEditError('INVALID_INPUT', 400); }
         if (!(await deps.getConfig()).available) throw new BodyEditError('NOT_CONFIGURED', 503);
-        const outcome = await current.service.submit({ userId: current.id, requestId, image: options.sourceImage, mode: options.mode, intensity: options.intensity, ...(instructions ? { instructions } : {}) });
+        const outcome = await current.service.submit({ userId: current.id, requestId, image: options.sourceImage, mode: options.mode, intensity: options.intensity, ...(instructions ? { instructions } : {}), ...(focus ? { focus } : {}) });
         if (outcome.job.userId !== current.id) throw new BodyEditError('FORBIDDEN', 403);
         return project(outcome);
       } catch (error) { return failure(error); }

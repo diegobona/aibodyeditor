@@ -45,7 +45,8 @@ export function BatchPickerHint({ id, max }: { id: string; max: number }) {
   }, []);
 
   const mobileHint = copy.entryHint.replace("{max}", String(max));
-  const keyboardHint = platform === "mac" ? copy.multiSelectCommand : copy.multiSelectCtrl;
+  const [beforeKey, afterKey] = copy.multiSelectKeyboard.split("{key}");
+  const keyboardHint = <>{beforeKey}<kbd className="inline-flex items-center rounded-md border border-primary/40 border-b-2 bg-primary/10 px-2 py-0.5 font-sans text-sm font-bold text-primary shadow-sm">{platform === "mac" ? copy.commandKey : copy.ctrlKey}</kbd>{afterKey}</>;
   return <p id={id} className="text-sm text-muted-foreground">
     {platform ? (platform === "mobile" ? mobileHint : keyboardHint) : <>
       <span className="pointer-coarse:hidden">{keyboardHint}</span>

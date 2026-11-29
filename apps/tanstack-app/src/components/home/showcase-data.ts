@@ -2,6 +2,7 @@ import type {
   BodyEditMode,
   BodyEditIntensity,
 } from "../../../../../config/body-editor";
+import type { BodyEditFocus } from "../../../../../config/body-editor-focus";
 
 export type EditorSample = {
   id: string;
@@ -12,9 +13,10 @@ export type EditorSample = {
   intensity?: BodyEditIntensity;
   instructions?: string;
   loadPhoto?: boolean;
+  focus?: BodyEditFocus;
 };
 
-export type EditorSettings = { mode: BodyEditMode; intensity: BodyEditIntensity; instructions: string };
+export type EditorSettings = { mode: BodyEditMode; intensity: BodyEditIntensity; instructions: string; focus?: BodyEditFocus };
 export type EditorPhotoSource = "local" | "sample" | "generated" | null;
 
 /** Actual editor outputs paired with their fictional sample originals. */

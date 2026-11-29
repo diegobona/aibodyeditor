@@ -15,6 +15,32 @@ const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const WIRE_LIMIT = MAX_IMAGE_BYTES + 64 * 1024;
 const PRIVATE_ERROR = 'sk-private-unit-only upstream-detail private/storage-path';
 
+test.each([['waist', 'slim'], ['legs', 'proportions'], ['slim', 'slim'], ['muscle', 'muscle'], ['arms', 'muscle'], ['shoulders', 'muscle'], ['abs', 'muscle'], ['breast', 'breast']] as const)('forwards valid %s focus and exposes it on the result', async (focus, mode) => {
+  const { handlers, service } = setup();
+  service.submit.mockResolvedValueOnce(outcome({ focus, mode }));
+  const response = await handlers.submit(formRequest({ focus, mode, instructions: '' }));
+  expect(response.status).toBe(200);
+  expect(service.submit).toHaveBeenCalledWith(expect.objectContaining({ focus, mode }));
+  expect(await response.json()).toMatchObject({ result: { focus, mode } });
+});
+
+test.each([['legs', 'slim'], ['waist', 'proportions'], ['waist', 'muscle'], ['slim', 'muscle'], ['muscle', 'slim'], ['arms', 'slim'], ['shoulders', 'slim'], ['abs', 'slim'], ['breast', 'muscle'], ['', 'slim'], ['hips', 'slim'], ['__proto__', 'slim']])(
+  'rejects focus %s with mode %s before execution', async (focus, mode) => {
+    const { handlers, service, getConfig } = setup();
+    await expectError(await handlers.submit(formRequest({ focus, mode })), 400, 'INVALID_INPUT');
+    expect(service.submit).not.toHaveBeenCalled();
+    expect(getConfig).not.toHaveBeenCalled();
+  });
+
+test.each(['duplicate', 'file'])('rejects a %s focus field before execution', async kind => {
+  const { handlers, service } = setup();
+  const body = await formRequest().formData();
+  if (kind === 'duplicate') { body.append('focus', 'waist'); body.append('focus', 'legs'); }
+  else body.set('focus', new Blob(['waist']), 'focus.txt');
+  await expectError(await handlers.submit(new Request(API_URL, { method: 'POST', headers: { Origin: ORIGIN }, body })), 400, 'INVALID_INPUT');
+  expect(service.submit).not.toHaveBeenCalled();
+});
+
 test('batch submissions require the account and unit price shown at confirmation', async () => {
   const { handlers, service, getUser } = setup();
   const headers = { 'X-Body-Edit-Account': 'user-owner', 'X-Body-Edit-Cost': String(BODY_EDIT_CREDIT_COST) };
@@ -196,18 +222,18 @@ describe('welcome account initialization boundary', () => {
   const request = (origin = ORIGIN) => new Request(`${API_URL}/account`, { method: 'POST', headers: { Origin: origin } });
   test('initializes the authenticated account only and returns private balance data', async () => {
     const { getUser, service, getConfig, readImage } = setup();
-    const initializeAccount = vi.fn(async () => ({ balance: 10, bonusGranted: true, welcomeCredits: 10 }));
+    const initializeAccount = vi.fn(async () => ({ balance: 20, bonusGranted: true, welcomeCredits: 20 }));
     const handlers = createBodyEditHandlers({ getUser, service, getConfig, readImage, initializeAccount });
     const response = await handlers.account(request());
     expect(response.status).toBe(200);
     expect(response.headers.get('Cache-Control')).toContain('no-store');
-    expect(await response.json()).toEqual({ ownerId: 'user-owner', balance: 10, bonusGranted: true, welcomeCredits: 10 });
+    expect(await response.json()).toEqual({ ownerId: 'user-owner', balance: 20, bonusGranted: true, welcomeCredits: 20 });
     expect(initializeAccount).toHaveBeenCalledExactlyOnceWith('user-owner', expect.any(Date));
     expect(service.submit).not.toHaveBeenCalled();
   });
   test('denies foreign origins, guests and bans before issuing a grant', async () => {
     const { getUser, service, getConfig, readImage } = setup();
-    const initializeAccount = vi.fn(async () => ({ balance: 10, bonusGranted: true, welcomeCredits: 10 }));
+    const initializeAccount = vi.fn(async () => ({ balance: 20, bonusGranted: true, welcomeCredits: 20 }));
     const handlers = createBodyEditHandlers({ getUser, service, getConfig, readImage, initializeAccount });
     await expectError(await handlers.account(request('https://other.example')), 403, 'INVALID_ORIGIN');
     getUser.mockResolvedValue(null);

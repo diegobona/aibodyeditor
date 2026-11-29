@@ -14,7 +14,7 @@ export interface PreviewRegion extends PreviewPoint { radiusX: number; radiusY: 
 export interface BodyContourPreview {
   originalPath: string;
   targetPath: string;
-  /** False when the current region produces no measurable chest-side change. */
+  /** False for surface-detail guides or when no eligible focused edge can move. */
   targetAvailable: boolean;
   /** Unscaled deformation field saved by manual alignment. */
   region: PreviewRegion;

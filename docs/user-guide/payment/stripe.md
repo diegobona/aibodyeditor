@@ -1,8 +1,21 @@
 # Stripe 配置
 
-本项目的正式积分购买配置、部署脚本和验证步骤见 [AI Body Editor 正式支付](../../implementation/stripe-live-payments.md)。正式套餐为 $4.99 / 200 积分（20 次编辑）、$9.99 / 1,000 积分（100 次编辑，推荐）和 $29.99 / 4,000 积分（400 次编辑）；均为一次性购买、积分永不过期，每次编辑扣 10 积分。下文订阅示例属于原模板说明。
+本项目的正式积分购买配置、部署脚本和验证步骤见 [AI Body Editor 正式支付](../../implementation/stripe-live-payments.md)。正式网站与 Stripe 已同步切换至下列套餐。下文订阅示例属于原模板说明。
 
-完整套餐说明和购买入口在 [独立定价页](https://aibodyeditor.net/pricing)。顶部 Pricing、积分余额、页脚和账户充值入口均进入该页面；首页保留套餐预览。未登录时选择购买，会先进入登录页，登录后回到所选套餐，由用户再次点击购买。
+当前已上线四档套餐（2026-11-29）：
+
+| 套餐 | 美元价格 | 积分 | 编辑次数 |
+| --- | ---: | ---: | ---: |
+| Starter | $3.99 | 100 | 10 |
+| Pro（推荐） | $8.99 | 500 | 50 |
+| Ultimate | $18.99 | 2,000 | 200 |
+| Mini 小额包 | $0.99 | 50 | 5 |
+
+四档均为一次性购买、积分永不过期。Mini 标明 **First-time only**，每个账号限购一次，买过后显示已购买；后台和数据库同时限制重复购买。其他三档可以重复购买。定价页保留三个主卡片，小额包放在下方横幅。每次编辑扣 10 积分，注册一次性赠送 30 积分。此前 $1.99 小额包提案已被本方案取代。
+
+四个真实 Stripe Price 已创建并配置，旧商品已归档。已购积分和历史订单不减少，旧订单仍按购买时保存的积分快照发放。支付验收由用户自行操作，本次部署没有发起真实付款。
+
+完整套餐说明和购买入口在 [独立定价页](https://aibodyeditor.net/pricing)。顶部 Pricing、积分余额、页脚和账户充值入口均进入该页面；首页保留通往定价页的入口。未登录时选择购买，会先进入登录页，登录后回到所选套餐，由用户再次点击购买。
 
 Stripe 是全球领先的在线支付平台，支持多种币种和支付方式，特别适合国际业务。
 
@@ -50,6 +63,11 @@ Stripe 是全球领先的在线支付平台，支持多种币种和支付方式�
 STRIPE_SECRET_KEY=sk_test_xxxxxxxx        # 秘密密钥 (生产环境用 sk_live_)
 STRIPE_PUBLIC_KEY=pk_test_xxxxxxxx        # 可发布密钥 (生产环境用 pk_live_)
 STRIPE_WEBHOOK_SECRET=whsec_xxxxxxxx      # Webhook 签名秘钥 (本地开发用 Stripe CLI 时会自动生成)
+# 新版四档尚未创建真实价格；发布前填写对应 Price ID，不复用旧套餐 ID
+STRIPE_PRICE_BODY_STARTER=""
+STRIPE_PRICE_BODY_PRO=""
+STRIPE_PRICE_BODY_ULTIMATE=""
+STRIPE_PRICE_BODY_MINI=""
 ```
 
 > 📝 **开发环境说明**：

@@ -30,7 +30,7 @@ function backend() {
     state.calls++;
     if (state.failNext) { state.failNext = false; throw new Error('fixture failure'); }
     return { imageUrl: 'data:image/png;base64,' + PNG.toString('base64'), outputFormat: 'png' as const,
-      provider: 'openai' as const, model: 'gpt-image-2.5-1k', mode: 'slim' as const, intensity: 70 };
+      provider: 'openai' as const, model: 'gpt-image-2.5', mode: 'slim' as const, intensity: 70 };
   } };
   const guestRepo = createBodyGuestRepository({ dialect: 'sqlite', sqlite: db, networkHash: 'e2e-network' });
   const accountRepo = createBodyEditRepository({ dialect: 'sqlite', sqlite: db });

@@ -6,25 +6,26 @@ import { Button } from "@libs/react-shared/ui/button";
 import { cn } from "@libs/ui/utils/cn";
 import { useTranslation } from "@/hooks/use-translation";
 import type { BodyEditMode, BodyEditIntensity } from "../../../../../config/body-editor";
+import type { BodyEditFocus } from "../../../../../config/body-editor-focus";
 import { UploadDropzone } from "./upload-dropzone";
 import { RealResultsGallery } from "./real-results-gallery";
 import { REAL_RESULT_CASES, REAL_RESULT_IMAGES, type EditorPhotoSource, type EditorSample } from "./showcase-data";
 
 type ExampleKey = (typeof REAL_RESULT_CASES)[number]["key"];
 
-export function ExamplePlayground({ selectedMode, onModeChange, pending, onPendingChange, title, introduction, batchEntryBenefit, breadcrumb, caseKeys, galleryTitle, galleryDescription, defaultIntensity, uploadFirst = false, compactGallery = false }: {
+export function ExamplePlayground({ selectedMode, onModeChange, pending, onPendingChange, title, introduction, breadcrumb, caseKeys, galleryTitle, galleryDescription, defaultIntensity, focus, uploadFirst = false, compactGallery = false }: {
   selectedMode: BodyEditMode;
   onModeChange: (mode: BodyEditMode) => void;
   pending: boolean;
   onPendingChange: (pending: boolean) => void;
   title?: string;
   introduction?: string;
-  batchEntryBenefit?: string;
   breadcrumb?: ReactNode;
   caseKeys?: readonly ExampleKey[];
   galleryTitle?: string;
   galleryDescription?: string;
   defaultIntensity?: BodyEditIntensity;
+  focus?: BodyEditFocus;
   uploadFirst?: boolean;
   compactGallery?: boolean;
 }) {
@@ -55,7 +56,7 @@ export function ExamplePlayground({ selectedMode, onModeChange, pending, onPendi
 
   useEffect(() => {
     const element = rail.current;
-    if (!element || !canScroll || pending || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!element || !canScroll || pending || viewing || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const hover = window.matchMedia("(hover: hover)");
     let frame = 0, last = 0, position = element.scrollLeft;
     const move = (now: number) => {
@@ -77,7 +78,7 @@ export function ExamplePlayground({ selectedMode, onModeChange, pending, onPendi
     };
     frame = requestAnimationFrame(move);
     return () => cancelAnimationFrame(frame);
-  }, [canScroll, pending]);
+  }, [canScroll, pending, viewing]);
 
   function scrollExamples(direction: 1 | -1) {
     const element = rail.current;
@@ -105,8 +106,15 @@ export function ExamplePlayground({ selectedMode, onModeChange, pending, onPendi
   };
   const focusEditor = () => photoInput.current?.closest("[data-body-editor]")
     ?.querySelector<HTMLButtonElement>("[data-editor-primary-action]")?.focus({ preventScroll: true });
+  const exampleFocus = (key: ExampleKey) => {
+    if (!focus || focus === "muscle") {
+      if (key === "shoulders") return "shoulders";
+      if (key === "muscle") return "muscle";
+    }
+    return focus;
+  };
 
-  const applyEffect = (key: ExampleKey) => {
+  const selectExample = (key: ExampleKey, loadPhoto: boolean) => {
     if (pending) return;
     const chosen = REAL_RESULT_CASES.find((value) => value.key === key)!;
     const details = t.home.realResults[key];
@@ -115,12 +123,14 @@ export function ExamplePlayground({ selectedMode, onModeChange, pending, onPendi
     setSelected(key);
     setSample({ id: key, src: REAL_RESULT_IMAGES[key], alt: details.beforeAlt, afterAlt: details.afterAlt,
       mode: chosen.mode, intensity: chosen.intensity, instructions: details.instructions,
-      loadPhoto: false });
+      loadPhoto, focus: exampleFocus(key) });
     document.getElementById("try")?.scrollIntoView({ block: "start" });
     if (!viewing) focusEditor();
     // Keep the picker in the click gesture; choosing an effect never starts a generation.
-    if (!photoSource) photoInput.current?.click();
+    if (!loadPhoto && (!photoSource || photoSource === "sample")) photoInput.current?.click();
   };
+  const applyEffect = (key: ExampleKey) => selectExample(key, false);
+  const useExamplePhoto = (key: ExampleKey) => selectExample(key, true);
   const viewedCase = viewing ? REAL_RESULT_CASES.find(item => item.key === viewing) : undefined;
   const viewedCopy = viewing ? t.home.realResults[viewing] : undefined;
 
@@ -136,7 +146,11 @@ export function ExamplePlayground({ selectedMode, onModeChange, pending, onPendi
           {cases.map((value) => (
             <div key={value.key} data-example={value.key} data-subject={value.subject}
               className={cn("flex w-64 max-w-full shrink-0 items-center gap-2 overflow-hidden rounded-xl border p-1.5 text-left", selected === value.key ? "border-primary bg-accent ring-1 ring-primary/30" : "border-border bg-card")}>
-              <DiptychPhoto src={REAL_RESULT_IMAGES[value.key]} alt={t.home.realResults[value.key].beforeAlt} className="w-9 shrink-0 rounded-lg" />
+              <button type="button" data-preview-example-thumbnail={value.key} disabled={pending} onClick={() => viewExample(value.key)}
+                aria-label={copy.viewExampleLabel.replace("{name}", copy.labels[value.key])}
+                className="w-9 shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50">
+                <DiptychPhoto src={REAL_RESULT_IMAGES[value.key]} alt={t.home.realResults[value.key].beforeAlt} className="w-full rounded-lg" />
+              </button>
               <div className="min-w-0 flex-1">
                 <span className="block truncate text-xs font-semibold leading-snug">{copy.labels[value.key]}</span>
                 <div className="mt-0.5 flex items-center gap-2">
@@ -167,14 +181,14 @@ export function ExamplePlayground({ selectedMode, onModeChange, pending, onPendi
           {breadcrumb}
         </div>
         {!uploadFirst && samplePicker}
-        <UploadDropzone layout="workbench" compactWorkbench={uploadFirst} batchEntryBenefit={batchEntryBenefit} selectedMode={selectedMode} onModeChange={onModeChange} defaultIntensity={defaultIntensity}
+        <UploadDropzone layout="workbench" compactWorkbench={uploadFirst} selectedMode={selectedMode} onModeChange={onModeChange} defaultIntensity={defaultIntensity} focus={focus}
           onPendingChange={onPendingChange} onPhotoChange={setPhotoSource} photoInputRef={photoInput} preserveSettingsOnPhotoChange
           sample={sample} onSampleClear={() => { setSample(undefined); setSelected(undefined); }} />
         {uploadFirst && samplePicker}
       </div>
     </section>
     <RealResultsGallery compact={compactGallery} pending={pending} caseKeys={caseKeys} title={galleryTitle} description={galleryDescription}
-      onView={viewExample} onApply={applyEffect} />
+      onUseExample={useExamplePhoto} onApply={applyEffect} focusLabel={focus ? key => t.home.focusedEditing[exampleFocus(key)!].name : undefined} />
     <Dialog open={Boolean(viewing)} onOpenChange={(open) => { if (!open) setViewing(undefined); }}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto p-4 sm:max-w-[480px]" onCloseAutoFocus={(event) => {
         event.preventDefault();
@@ -189,8 +203,11 @@ export function ExamplePlayground({ selectedMode, onModeChange, pending, onPendi
           <PhotoComparison key={viewing} src={REAL_RESULT_IMAGES[viewing]} beforeAlt={viewedCopy.beforeAlt} afterAlt={viewedCopy.afterAlt}
             beforeLabel={t.home.realResults.before} afterLabel={t.home.realResults.after} controlLabel={t.home.realResults.compareLabel}
             hint={t.home.showcase.compareHint} eager className="mx-auto w-full max-w-[min(400px,calc((100dvh-15rem)*0.75))]" />
-          <p className="text-center text-xs text-muted-foreground">{t.home.upload.modes[viewedCase.mode]} · {t.home.realResults.intensity.replace("{value}", String(viewedCase.intensity))}</p>
-          <Button type="button" disabled={pending} onClick={() => applyEffect(viewing)}>{copy.applyEffect}</Button>
+          <p className="text-center text-xs text-muted-foreground">{focus ? t.home.focusedEditing[exampleFocus(viewing)!].name : t.home.upload.modes[viewedCase.mode]} · {t.home.realResults.intensity.replace("{value}", String(viewedCase.intensity))}</p>
+          <div className="grid grid-cols-2 gap-2">
+            <Button type="button" variant="outline" className="min-w-0 px-2 text-xs sm:text-sm" data-load-example={viewing} disabled={pending} onClick={() => useExamplePhoto(viewing)}>{copy.usePhoto}</Button>
+            <Button type="button" className="min-w-0 px-2 text-xs sm:text-sm" data-apply-example={viewing} disabled={pending} onClick={() => applyEffect(viewing)}>{copy.applyEffect}</Button>
+          </div>
         </>}
       </DialogContent>
     </Dialog>

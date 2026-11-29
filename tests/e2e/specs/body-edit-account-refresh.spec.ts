@@ -13,7 +13,7 @@ function holdRequest() {
   return { until, release };
 }
 
-async function mockAccount(page: Page, baseURL: string, read: (number: number) => Promise<number>) {
+async function mockAccount(page: Page, baseURL: string, read: (number: number) => Promise<number>, options: { bonusGranted?: boolean } = {}) {
   const ownerId = 'account-refresh-fixture';
   const origin = new URL(baseURL).origin;
   let reads = 0;
@@ -28,10 +28,10 @@ async function mockAccount(page: Page, baseURL: string, read: (number: number) =
     } });
     if (url.pathname === '/api/body-edit/account') {
       const credits = await read(++reads);
-      return route.fulfill({ json: { ownerId, balance: credits, welcomeCredits: 10, bonusGranted: false } });
+      return route.fulfill({ json: { ownerId, balance: credits, welcomeCredits: 20, bonusGranted: options.bonusGranted ?? false } });
     }
     if (url.pathname === '/api/body-edit' && request.method() === 'GET') {
-      return route.fulfill({ json: { available: true, costCredits: 10, freeTrialEdits: 1, guestTrialEdits: 1 } });
+      return route.fulfill({ json: { available: true, costCredits: 10, freeTrialEdits: 2, guestTrialEdits: 1 } });
     }
     if (url.pathname === '/api/body-edit' && request.method() === 'POST') {
       edits++;
@@ -113,3 +113,42 @@ test('a confirmed mocked refund refreshes credits immediately despite the freshn
   await expect(balance(page)).toContainText('190');
   expect(requests.edits).toBe(1);
 });
+
+test('20-credit welcome account displays its API balance and welcome note without editing', async ({ page, baseURL }) => {
+  const requests = await mockAccount(page, baseURL!, async () => 20, { bonusGranted: true });
+  await expect(balance(page)).toContainText('20');
+  await choosePhoto(page);
+  await expect(page.getByText('20 free credits added.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Balance: 20 credits · 10 credits per edit.', { exact: true })).toBeVisible();
+  await expect(primary(page)).toBeEnabled();
+  expect(requests.reads).toBe(1);
+  expect(requests.edits).toBe(0);
+});
+
+for (const interrupted of ['database response', 'lost response'] as const) {
+  test(`a ${interrupted} automatically reconciles the existing signed-in edit without resubmitting`, async ({ page, baseURL }) => {
+    await mockAccount(page, baseURL!, async () => 80);
+    let posts = 0, reads = 0;
+    const jobId = '77777777-7777-4777-8777-777777777777';
+    await page.route('**/api/body-edit', async route => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      posts++;
+      if (interrupted === 'lost response') return route.abort('connectionreset');
+      return route.fulfill({ status: 500, json: { jobId, error: { code: 'INTERNAL_ERROR' } } });
+    });
+    await page.route(/\/api\/body-edit(?:\?requestId=|\/77777777-7777-4777-8777-777777777777$)/, async route => {
+      reads++;
+      if (reads === 1) return route.fulfill({ status: 503, json: { error: { code: 'SESSION_UNAVAILABLE' } } });
+      return route.fulfill({ status: 502, json: { jobId, error: { code: 'UPSTREAM_ERROR', refunded: true } } });
+    });
+    await choosePhoto(page);
+    await expect(primary(page)).toBeEnabled();
+    await primary(page).click();
+    await expect(primary(page)).toHaveText('Checking previous edit…');
+    await expect(page.locator('[data-body-editor]').getByRole('alert')).toContainText('credits for this edit were returned', {timeout:15000});
+    await expect(primary(page)).toHaveText('Edit Photo');
+    await expect(primary(page)).toBeEnabled();
+    expect(posts).toBe(1);
+    expect(reads).toBe(2);
+  });
+}

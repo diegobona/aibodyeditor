@@ -1,4 +1,5 @@
 import type { BodyEditMode, BodyEditIntensity } from '../../config/body-editor';
+import type { BodyEditFocus } from '../../config/body-editor-focus';
 
 export class BodyEditError extends Error {
   constructor(public readonly code: string, public readonly status = 500, public readonly jobId?: string, public readonly refunded?: boolean) {
@@ -14,6 +15,7 @@ export interface BodyEditJob {
   inputHash: string;
   mode: BodyEditMode;
   intensity: BodyEditIntensity;
+  focus?: BodyEditFocus;
   model: string;
   status: 'processing' | 'succeeded' | 'failed';
   costCredits: number;
@@ -34,6 +36,7 @@ export interface ReserveBodyEdit {
   inputHash: string;
   mode: BodyEditMode;
   intensity: BodyEditIntensity;
+  focus?: BodyEditFocus;
   model: string;
   costCredits: number;
   trialCredits: number;

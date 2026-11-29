@@ -36,6 +36,7 @@ async function main() {
   const prepared = prepareBodyImageEdit(options);
   console.log(JSON.stringify({
     dryRun: !values.execute, endpoint: prepared.endpoint, model: prepared.model,
+    imageSize: prepared.imageSize,
     mode: prepared.mode, intensity: prepared.intensity, mimeType: prepared.mimeType,
     inputBytes: prepared.inputBytes, prompt: prepared.prompt,
   }, null, 2));

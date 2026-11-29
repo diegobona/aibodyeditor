@@ -157,6 +157,115 @@ describe('real-photo target contour', () => {
     expect(after[14]).toEqual(before[14]);
   });
 
+  test('waist focus narrows the waist without moving arms, hips, thighs or photo height', () => {
+    const result = buildBodyContourPreview(analysis(), 'slim', 100, undefined, 'waist');
+    const before = coordinates(result.originalPath), after = coordinates(result.targetPath);
+    expect(after[8].x).toBeGreaterThan(before[8].x);
+    expect(after[before.length - 1 - 8].x).toBeLessThan(before[before.length - 1 - 8].x);
+    for (const index of [0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14]) {
+      expect(after[index]).toEqual(before[index]);
+      expect(after[before.length - 1 - index]).toEqual(before[before.length - 1 - index]);
+    }
+    after.forEach((point, index) => expect(point.y).toBe(before[index].y));
+    expect(result.targetPath).not.toBe(buildBodyContourPreview(analysis(), 'slim', 100).targetPath);
+  });
+
+  test('waist focus protects a forearm crossing the waist boundary', () => {
+    const photo = analysis();
+    photo.landmarks[13] = { x: .3, y: .46, visibility: 1 };
+    photo.landmarks[15] = { x: .7, y: .46, visibility: 1 };
+    const result = buildBodyContourPreview(photo, 'slim', 100, undefined, 'waist');
+    const before = coordinates(result.originalPath), after = coordinates(result.targetPath);
+    expect(after[8]).toEqual(before[8]);
+    expect(after[before.length - 1 - 8]).toEqual(before[before.length - 1 - 8]);
+  });
+
+  test('legs focus changes hip and knee heights while keeping every outline width unchanged', () => {
+    const result = buildBodyContourPreview(analysis(), 'proportions', 100, undefined, 'legs');
+    const before = coordinates(result.originalPath), after = coordinates(result.targetPath);
+    after.forEach((point, index) => expect(point.x).toBe(before[index].x));
+    expect(after[9].y).toBeLessThan(before[9].y);
+    expect(after[11].y).toBeLessThan(before[11].y);
+    expect(after[0]).toEqual(before[0]);
+    expect(after[13]).toEqual(before[13]);
+    expect(after[14]).toEqual(before[14]);
+    expect(result.targetPath).not.toBe(buildBodyContourPreview(analysis(), 'proportions', 100).targetPath);
+  });
+
+  test.each([['slim', 'waist'], ['proportions', 'legs']] as const)('%s focus preserves alignment and scales with strength', (mode, focus) => {
+    const initial = buildBodyContourPreview(analysis(), mode, 70, undefined, focus);
+    const adjusted = { ...initial.region, y: initial.region.y - .025 };
+    const low = buildBodyContourPreview(analysis(), mode, 25, adjusted, focus);
+    const high = buildBodyContourPreview(analysis(), mode, 100, adjusted, focus);
+    expect(low.region).toEqual(adjusted);
+    expect(high.region).toEqual(adjusted);
+    expect(high.originalPath).toBe(initial.originalPath);
+    expect(high.targetPath).not.toBe(buildBodyContourPreview(analysis(), mode, 100, undefined, focus).targetPath);
+    expect(displacement(high.originalPath, high.targetPath)).toBeGreaterThan(displacement(low.originalPath, low.targetPath));
+  });
+
+  test('an unrelated focus does not alter another mode', () => {
+    for (const [mode, focus] of [['slim', 'legs'], ['proportions', 'waist'], ['muscle', 'waist'], ['breast', 'legs']] as const) {
+      expect(buildBodyContourPreview(analysis(), mode, 70, undefined, focus))
+        .toEqual(buildBodyContourPreview(analysis(), mode, 70));
+    }
+  });
+
+  test.each(['slim', 'muscle', 'breast'] as const)('%s tool focus keeps the matching general preview', mode => {
+    expect(buildBodyContourPreview(analysis(), mode, 70, undefined, mode))
+      .toEqual(buildBodyContourPreview(analysis(), mode, 70));
+  });
+
+  test('arms focus broadens visible upper arms without moving shoulders, torso or legs', () => {
+    const result = buildBodyContourPreview(analysis(), 'muscle', 100, undefined, 'arms');
+    const before = coordinates(result.originalPath), after = coordinates(result.targetPath);
+    expect(after[4].x).toBeLessThan(before[4].x);
+    expect(result.targetAvailable).toBe(true);
+    for (const index of [0, 1, 2, 3, 6, 7, 8, 9, 10, 11, 12, 13, 14]) {
+      expect(after[index]).toEqual(before[index]);
+      expect(after[before.length - 1 - index]).toEqual(before[before.length - 1 - index]);
+    }
+  });
+
+  test('shoulders focus widens the shoulder edge without thickening arms or changing the torso', () => {
+    const result = buildBodyContourPreview(analysis(), 'muscle', 100, undefined, 'shoulders');
+    const before = coordinates(result.originalPath), after = coordinates(result.targetPath);
+    expect(after[3].x).toBeLessThan(before[3].x);
+    expect(result.targetAvailable).toBe(true);
+    for (const index of [0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]) {
+      expect(after[index]).toEqual(before[index]);
+      expect(after[before.length - 1 - index]).toEqual(before[before.length - 1 - index]);
+    }
+    after.forEach((point, index) => expect(point.y).toBe(before[index].y));
+  });
+
+  test('abs focus provides an adjustable core area without inventing muscle contours', () => {
+    for (const strength of [1, 70, 100]) {
+      const result = buildBodyContourPreview(analysis(), 'muscle', strength, undefined, 'abs');
+      expect(result.targetAvailable).toBe(false);
+      expect(result.targetPath).toBe(result.originalPath);
+      expect(result.region.y).toBeGreaterThan(.34);
+      expect(result.region.y).toBeLessThan(.55);
+      const moved = { ...result.region, x: result.region.x + .04 };
+      const adjusted = buildBodyContourPreview(analysis(), 'muscle', strength, moved, 'abs');
+      expect(adjusted.region).toEqual(moved);
+      expect(adjusted.guideRegion).toEqual(moved);
+      expect(adjusted.targetPath).toBe(result.originalPath);
+    }
+  });
+
+  test.each(['arms', 'shoulders'] as const)('%s focus scales with strength and keeps alignment without guessing missing landmarks', focus => {
+    const initial = buildBodyContourPreview(analysis(), 'muscle', 70, undefined, focus);
+    const adjusted = { ...initial.region, x: initial.region.x + .02 };
+    const low = buildBodyContourPreview(analysis(), 'muscle', 25, adjusted, focus);
+    const high = buildBodyContourPreview(analysis(), 'muscle', 100, adjusted, focus);
+    expect(high.region).toEqual(adjusted);
+    expect(displacement(high.originalPath, high.targetPath)).toBeGreaterThan(displacement(low.originalPath, low.targetPath));
+    const missing = buildBodyContourPreview({ ...analysis(), landmarks: [] }, 'muscle', 100, undefined, focus);
+    expect(missing.targetAvailable).toBe(false);
+    expect(missing.targetPath).toBe(missing.originalPath);
+  });
+
   test('a user adjustment relocates the target area without inventing contour segments', () => {
     const first = buildBodyContourPreview(analysis(),'breast',100);
     const moved = buildBodyContourPreview(analysis(),'breast',100,{...first.region,y:first.region.y+.15});

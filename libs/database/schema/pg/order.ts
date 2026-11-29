@@ -1,4 +1,5 @@
-import { pgTable, text, timestamp, numeric, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, numeric, jsonb, uniqueIndex } from "drizzle-orm/pg-core";
+import { sql } from 'drizzle-orm';
 import { user } from "./user";
 import { orderStatus, paymentProviders } from "../../constants";
 
@@ -16,4 +17,5 @@ export const order = pgTable("order", {
   metadata: jsonb("metadata"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
-});
+}, table => [uniqueIndex('order_body_mini_once_per_user').on(table.userId)
+  .where(sql`${table.planId} = 'bodyMini' AND ${table.status} IN ('pending', 'paid', 'refunded')`)]);

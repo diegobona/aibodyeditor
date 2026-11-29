@@ -28,9 +28,10 @@
 	"vars": {
 		"DB_DIALECT": "pg",
 		"PRICING_MODE": "static",
-		"STRIPE_PRICE_BODY_STARTER": "price_1UgecXGelOOAaEaPYDXhy967",
-		"STRIPE_PRICE_BODY_PRO": "price_1UgecZGelOOAaEaP20uMaU0r",
-		"STRIPE_PRICE_BODY_ULTIMATE": "price_1UgecbGelOOAaEaPshMb3YaQ",
+		"STRIPE_PRICE_BODY_STARTER": "price_1Uh16wGelOOAaEaPutq9kVfN",
+		"STRIPE_PRICE_BODY_PRO": "price_1Uh170GelOOAaEaPzlehsnIf",
+		"STRIPE_PRICE_BODY_ULTIMATE": "price_1Uh171GelOOAaEaPuQrBxjNe",
+		"STRIPE_PRICE_BODY_MINI": "price_1Uh173GelOOAaEaPwbqPnXfo",
 		// Canonical origin: https, apex domain, no www.
 		"APP_BASE_URL": "https://aibodyeditor.net",
 		"BETTER_AUTH_URL": "https://aibodyeditor.net",

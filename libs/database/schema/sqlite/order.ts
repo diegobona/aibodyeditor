@@ -1,4 +1,5 @@
-import { sqliteTable, text, integer } from "drizzle-orm/sqlite-core";
+import { sqliteTable, text, integer, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { sql } from 'drizzle-orm';
 import { user } from "./user";
 import { orderStatus, paymentProviders } from "../../constants";
 
@@ -16,4 +17,5 @@ export const order = sqliteTable("order", {
   metadata: text("metadata", { mode: 'json' }),
   createdAt: integer("created_at", { mode: 'timestamp' }).$defaultFn(() => new Date()),
   updatedAt: integer("updated_at", { mode: 'timestamp' }).$defaultFn(() => new Date()),
-});
+}, table => [uniqueIndex('order_body_mini_once_per_user').on(table.userId)
+  .where(sql`${table.planId} = 'bodyMini' AND ${table.status} IN ('pending', 'paid', 'refunded')`)]);

@@ -37,7 +37,7 @@ function HomePage() {
 
   return (
     <div className="bg-background">
-      <ExamplePlayground introduction={home.hero.seoIntro} batchEntryBenefit={home.batchEditing.zipBenefit}
+      <ExamplePlayground introduction={home.hero.seoIntro}
         selectedMode={editMode} onModeChange={setEditMode} pending={editingPending} onPendingChange={setEditingPending} uploadFirst compactGallery />
 
       <Section id="about-the-editor" className="border-y border-border py-8 md:py-12">

@@ -5,17 +5,18 @@ export const zhCN: Locale = {
   pricingPage: {
     metadata: {
       title: "AI Body Editor 定价 — 一次性照片编辑积分包",
-      description: "比较 AI Body Editor 的 20 次、100 次和 400 次照片编辑套餐。一次性购买，使用全部编辑模式，积分永不过期，无需订阅。",
+      description: "比较 AI Body Editor 的 5 次、10 次、50 次和 200 次照片编辑套餐。一次性购买，使用全部编辑模式，积分永不过期，无需订阅。",
     },
     title: "定价",
     viewAllPlans: "查看定价",
     promotionalClaim: "功能更强、价格全网最低！",
     allModes: "全部四种编辑模式",
     creditNote: "每次编辑 {creditsPerEdit} 积分 · 通过 Stripe 安全支付",
+    miniPack: { title: "只想修几张照片？", badge: "首次专享" },
     faq: {
       title: "常见问题",
       items: [
-        { question: "可以免费试用吗？", answer: "可以。每个浏览器可免注册免费试用一次。注册即送 10 积分，每个账户限领一次。" },
+        { question: "可以免费试用吗？", answer: "可以。每个浏览器可免注册免费试用一次。注册即送 20 积分，每个账户限领一次。" },
         { question: "购买前需要登录吗？", answer: "需要。请先登录，购买后积分会存入你的账户。" },
         { question: "以后还能加购积分吗？", answer: "可以。购买任意套餐，积分都会叠加到现有余额。" },
       ],
@@ -1194,6 +1195,9 @@ export const zhCN: Locale = {
     checkout: {
       buy: "购买积分",
       opening: "正在打开安全支付页面…",
+      checkingOffer: "正在确认购买资格…",
+      offerUsed: "已购买 · 每个账号限购一次",
+      processing: "上一笔支付正在确认，请稍后重试。",
       unavailable: "支付暂时不可用，请稍后重试。",
       edits: "{edits} 次照片编辑",
       processingTitle: "正在处理付款",
@@ -1891,7 +1895,7 @@ export const zhCN: Locale = {
     productGuide: {
       benefits: {
         guestTrial: "免注册免费试用",
-        signupCredits: "注册即送 10 积分",
+        signupCredits: "注册即送 20 积分",
         localPreview: "照片本地预览",
         batch: "支持批量编辑",
         creditExpiry: "积分永不过期",
@@ -1912,7 +1916,7 @@ export const zhCN: Locale = {
       },
       reuse: {
         title: "把示例效果用在自己的照片上",
-        description: "点“查看示例”看效果，再点“用于我的照片”套用相同设置。",
+        description: "直接试用示例照片，或把相同设置用于自己的照片。",
         alt: "示例预览和将示例设置应用到自己照片的操作入口。",
       },
     },
@@ -1939,16 +1943,93 @@ export const zhCN: Locale = {
     hero: {
       badge: "AI 照片编辑",
       title: "AI Body Editor",
-      seoIntro: "瘦腰、增强肌肉线条、调整身材比例。免注册免费试用，注册即送 10 积分。",
+      seoIntro: "瘦腰、增强肌肉线条、调整身材比例。免注册免费试用，注册即送 20 积分。",
       subtitle: "选择照片、编辑模式与强度。生成结果，与原图比较，再下载照片。",
       note: "仅限穿着衣物的成年人照片 · 首次游客编辑免费 · 结果私有存储"
+    },
+    muscleTargets: { label: "增肌部位", muscle: "整体健美", arms: "手臂", shoulders: "肩部", abs: "腹肌" },
+    focusedEditing: {
+      slim: {
+        name: "整体瘦身", settingsTitle: "瘦身设置", target: "整体身形",
+        uploadTitle: "选择身体轮廓清晰的照片", intensityLabel: "瘦身程度",
+        description: "调整腰腹、上臂和大腿轮廓，保持身高与胸部大小。",
+        instructionsPlaceholder: "例如：保持原来的衣服，让整体变化自然轻微。",
+        instructionsHint: "仅调整腰部，请在工具菜单选择瘦腰。",
+        submit: "开始瘦身", submitOne: "开始瘦身 · {total} 积分", submitBatch: "瘦身 {count} 张 · {total} 积分",
+        resultHint: "调整设置后，点击“开始瘦身”。", sampleNote: "已保存的示例。点击“开始瘦身”按当前设置生成。",
+      },
+      muscle: {
+        name: "整体健美", settingsTitle: "增肌设置", target: "整体健美",
+        uploadTitle: "选择能看清增肌部位的照片", intensityLabel: "肌肉明显程度",
+        description: "增强肩部、手臂、胸肌和可见腹部的肌肉线条，保留原有衣物。",
+        instructionsPlaceholder: "例如：保留原来的T恤，让整体肌肉匀称自然。",
+        instructionsHint: "选择上方部位，可只调整特定区域。",
+        submit: "增加肌肉", submitOne: "增加肌肉 · {total} 积分", submitBatch: "增肌 {count} 张 · {total} 积分",
+        resultHint: "调整设置后，点击“增加肌肉”。", sampleNote: "已保存的示例。点击“增加肌肉”按当前设置生成。",
+      },
+      arms: {
+        name: "手臂增肌", settingsTitle: "增肌设置", target: "仅手臂",
+        uploadTitle: "选择手臂清晰可见的照片", intensityLabel: "肌肉明显程度",
+        description: "增强上臂肌肉体积和线条，保持肩、胸、腰和腿不变。",
+        instructionsPlaceholder: "例如：让双臂匀称，保留袖子的原有款式。",
+        instructionsHint: "补充说明仅作用于所选增肌部位。",
+        submit: "手臂增肌", submitOne: "手臂增肌 · {total} 积分", submitBatch: "手臂增肌 {count} 张 · {total} 积分",
+        resultHint: "调整设置后，点击“手臂增肌”。", sampleNote: "已保存的示例。点击“手臂增肌”按当前设置生成。",
+      },
+      shoulders: {
+        name: "肩部增肌", settingsTitle: "增肌设置", target: "仅肩部",
+        uploadTitle: "选择肩部清晰可见的照片", intensityLabel: "肌肉明显程度",
+        description: "仅增强肩部宽度和线条，保持手臂、胸、腰和腿不变。",
+        instructionsPlaceholder: "例如：保持原来的上衣，让双肩变化均衡。",
+        instructionsHint: "补充说明仅作用于所选增肌部位。",
+        submit: "肩部增肌", submitOne: "肩部增肌 · {total} 积分", submitBatch: "肩部增肌 {count} 张 · {total} 积分",
+        resultHint: "调整设置后，点击“肩部增肌”。", sampleNote: "已保存的示例。点击“肩部增肌”按当前设置生成。",
+      },
+      abs: {
+        name: "腹肌线条", settingsTitle: "增肌设置", target: "仅腹肌",
+        uploadTitle: "选择能看清腹部区域的照片", intensityLabel: "肌肉明显程度",
+        description: "增强可见腹肌线条，不收腰、不移除衣物，不在布料上绘制腹肌。",
+        instructionsPlaceholder: "例如：让腹肌线条自然轻微。",
+        instructionsHint: "预览仅标示作用区域，不展示肌肉细节。",
+        submit: "增强腹肌", submitOne: "增强腹肌 · {total} 积分", submitBatch: "增强腹肌 {count} 张 · {total} 积分",
+        resultHint: "调整设置后，点击“增强腹肌”。", sampleNote: "已保存的示例。点击“增强腹肌”按当前设置生成。",
+      },
+      breast: {
+        name: "胸型调整", settingsTitle: "胸部设置", target: "仅胸部",
+        uploadTitle: "选择躯干清晰可见的穿衣照片", intensityLabel: "胸部丰盈度",
+        description: "调整原有衣物下的胸部轮廓，保持领口、肩部和腰部不变。",
+        instructionsPlaceholder: "例如：保持原来的上衣，让胸型自然匀称。",
+        instructionsHint: "丰盈度控制视觉效果，不对应罩杯尺寸。",
+        submit: "调整胸型", submitOne: "调整胸型 · {total} 积分", submitBatch: "调整胸型 {count} 张 · {total} 积分",
+        resultHint: "调整设置后，点击“调整胸型”。", sampleNote: "已保存的示例。点击“调整胸型”按当前设置生成。",
+      },
+      waist: {
+        name: "瘦腰", settingsTitle: "瘦腰设置", target: "仅调整腰部",
+        uploadTitle: "选择腰部清晰可见的照片", intensityLabel: "收腰程度",
+        description: "收窄腰部，保持手臂、腿、臀部和胸部不变。",
+        instructionsPlaceholder: "例如：在保持原有上衣的基础上，轻微收窄腰部。",
+        instructionsHint: "如需调整其他部位，请从 Tools 菜单选择相应工具。",
+        submit: "瘦腰", submitOne: "瘦腰 · {total} 积分", submitBatch: "为 {count} 张照片瘦腰 · {total} 积分",
+        resultHint: "调整设置后，点击“瘦腰”生成。", sampleNote: "已保存的示例效果。点击“瘦腰”按当前设置生成。",
+      },
+      legs: {
+        name: "长腿", settingsTitle: "长腿设置", target: "仅调整腿身比例",
+        uploadTitle: "选择完整的全身照片", intensityLabel: "拉长程度",
+        description: "拉长腿身比例，保持腰围、臀围和身体宽度不变。",
+        instructionsPlaceholder: "例如：保持自然的腿身比例和原来的鞋子。",
+        instructionsHint: "如需调整其他部位，请从 Tools 菜单选择相应工具。",
+        submit: "拉长腿部", submitOne: "拉长腿部 · {total} 积分", submitBatch: "为 {count} 张照片拉长腿部 · {total} 积分",
+        resultHint: "调整设置后，点击“拉长腿部”生成。", sampleNote: "已保存的示例效果。点击“拉长腿部”按当前设置生成。",
+      },
     },
     examples: {
       title: "试试真实案例",
       selectorLabel: "选择编辑案例",
       chooseLabel: "试试{name}",
+      usePhoto: "使用示例",
       viewExample: "查看示例",
       viewExampleLabel: "查看{name}示例",
+      usePhotoLabel: "使用{name}示例照片",
       applyEffect: "用于我的照片",
       applyEffectLabel: "将{name}用于我的照片",
       previousExamples: "向前查看案例",
@@ -1959,7 +2040,7 @@ export const zhCN: Locale = {
       result: "结果",
       photoViews: "照片视图",
       settingsTitle: "编辑设置",
-      emptyHint: "上传自己的照片，或选择顶部案例，试用其照片和设置。",
+      emptyHint: "上传自己的照片，或直接试用示例照片。",
       resultPlaceholder: "编辑后的照片将在这里显示",
       generationIncomplete: "尚未获得新的生成结果",
       resultPlaceholderHint: "选择设置后，点击“编辑照片”生成结果。",
@@ -2163,10 +2244,10 @@ export const zhCN: Locale = {
       comingSoon: "选择模式与强度，然后免费生成首张游客编辑照片。"
     },
     batchEditing: {
-      zipBenefit: "一键打包下载",
       entryHint: "选多张即可批量编辑，最多 {max} 张。",
-      multiSelectCtrl: "按住 Ctrl 可多选照片，进行批量编辑。",
-      multiSelectCommand: "按住 ⌘ 可多选照片，进行批量编辑。",
+      multiSelectKeyboard: "按住 {key} 可多选照片，进行批量编辑。",
+      ctrlKey: "Ctrl",
+      commandKey: "⌘",
       entryLimit: "最多可选 {max} 张照片。",
       firstPhoto: "首张",
       previewPhoto: "设置预览",
@@ -2233,6 +2314,8 @@ export const zhCN: Locale = {
         unavailable: "轮廓预览无法加载。请重试，或继续编辑。",
         retry: "重试轮廓预览",
         chestUnclear: "胸部大致作用区域；遮挡处无法预测轮廓。可通过“校准”调整位置。",
+        coreArea: "腹部区域",
+        coreNote: "仅标示大致腹部区域，肌肉细节在生成结果中呈现。可通过“校准”调整位置。",
         area: "胸部区域",
         original: "原始轮廓",
         target: "目标轮廓",
@@ -2287,11 +2370,11 @@ export const zhCN: Locale = {
       packTerms: "一次性购买，积分永不过期，无需订阅。",
       backToEditor: "返回编辑器",
       signinTitle: "登录以继续编辑",
-      signinDescription: "登录或注册即可领取 10 积分，每个账户限领一次。登录时会保留你选择的照片。",
+      signinDescription: "登录或注册即可领取 20 积分，每个账户限领一次。登录时会保留你选择的照片。",
       signinRequired: "登录领取积分",
-      trialNote: "免注册免费试用 · 注册即送 10 积分。",
+      trialNote: "免注册免费试用 · 注册即送 20 积分。",
       costNote: "每次编辑消耗 {credits} 积分。",
-      guestUsedNote: "游客免费编辑已使用。登录后可获赠 10 积分，每个账户仅一次。",
+      guestUsedNote: "游客免费编辑已使用。登录后可获赠 20 积分，每个账户仅一次。",
       guestRetryNote: "免费编辑机会仍然可用，可在重试限额内再次尝试。",
       refunded: "本次编辑消耗的积分已退回。",
       checkEdit: "查看编辑状态",
@@ -2451,11 +2534,14 @@ export const zhCN: Locale = {
         detail: "每个浏览器免费编辑一次 · 无需登录"
       },
       packs: {
+        mini: "小额包",
         starter: "入门",
         pro: "专业",
         ultimate: "旗舰"
       },
-      recommended: "推荐套餐",
+      recommended: "热门套餐",
+      bestValue: "最划算",
+      quality: "4K 高清修图",
       oneTime: "一次性付款",
       noSubscription: "无需订阅",
       perEdit: "每次编辑约 {price}",
@@ -2470,7 +2556,7 @@ export const zhCN: Locale = {
       items: [
         {
           question: "这个 AI 体型编辑器免费吗？需要注册吗？",
-          answer: "每个浏览器可免注册免费试用一次。注册即送 10 积分，每个账户限领一次。"
+          answer: "每个浏览器可免注册免费试用一次。注册即送 20 积分，每个账户限领一次。"
         },
         {
           question: "编辑一次需要多少积分？",
@@ -2643,33 +2729,32 @@ export const zhCN: Locale = {
     skinnyFilter: {
       keyword: "skinny filter",
       metadata: {
-        title: "Skinny Filter | 瘦身照片与人像选择指南",
-        description: "在 AI 体型编辑器中使用瘦身模式与连续强度滑杆。参考 Skinny Filter 照片建议，比较生成结果并下载照片。"
+        title: "Skinny Filter | AI 在线照片瘦身",
+        description: "使用专用 AI 瘦身工具调整照片中的身体轮廓。设置瘦身程度、对比原图与结果，也可用统一设置批量编辑照片。"
       },
       breadcrumb: "Skinny Filter",
       examples: {
-        title: "瘦身与瘦腰案例",
-        description: "对比整体瘦身与仅调整腰部的效果。选择案例带入原图和设置，再按自己的照片调整修改要求。"
+        title: "自然瘦身案例",
+        description: "查看真实瘦身效果，将相同效果用于自己的照片。"
       },
       hero: {
         title: "Skinny Filter",
-        subtitle: "通过照片选择和整体比例建议，规划更纤细、协调的人像轮廓。",
-        note: "仅限穿着衣物的成年人照片 · 四种模式 · 连续强度滑杆 · 首次游客编辑免费"
+        subtitle: "上传照片，调整瘦身程度，对比更纤细的身体轮廓。",
+        note: "免注册免费试用 · 注册赠送 20 积分 · 支持批量编辑"
       },
       what: {
         title: "什么是瘦身滤镜？",
         paragraphs: [
-          "瘦身滤镜指让人物轮廓显得更纤细的照片效果。这个词涵盖多种调整，从轻微改变躯干，到收窄整个人像的轮廓。本指南关注如何选择合适的照片，以及规划与人物、姿势和穿搭相协调的小幅变化。",
-          "决定哪里需要更纤细前，先观察原图。坐姿会使衣物在腰部形成褶皱。宽大的外套可能让上身显得更宽，贴着躯干的手臂也可能遮住腰部。同一次拍摄中的另一张照片，或许能更清楚地呈现轮廓，减少调整需要。",
-          "适合参考的瘦身照片应在人身周围留有空间。站立人像尽量保留手和脚；坐姿照应让躯干容易辨认，衣物没有堆在一起。比较候选照片时保留原始构图，以便判断整张画面。",
-          "瘦身模式属于首页和各指南共用的 AI Body Editor，用于收窄腰部与上臂轮廓。选择原图，用滑杆设置 1–100 的调整强度，生成结果。下载前将整张编辑照片与原图比较。需要增强肌肉线条、调整整体比例或衣物下的胸部轮廓时，可在同一个编辑器中选择其他模式。"
+          "AI 瘦身滤镜用于收窄照片中的身体轮廓。本页已选好瘦身效果，默认强度为 60，上传人像后调整一个滑杆即可。AI 会按要求在收窄轮廓的同时保留面部、姿势、衣物和背景。",
+          "选择躯干清晰可见、身体周围留有空间的穿衣成年人人像。手臂与腰部之间留出空隙，更容易判断轮廓。紫色线条只是调整方向的示意，实际效果以生成照片为准。",
+          "补充说明可以留空，清空后仍会应用瘦身效果。只想瘦腰、拉长腿部或使用其他效果，可从 Tools 选择专用工具。批量照片统一使用当前设置，开始前编辑按钮会显示总积分。"
         ],
-        linkBefore: "了解产品和其他模式，请访问 ",
-        linkAfter: " 首页。",
+        linkBefore: "了解所有编辑选项，请访问 ",
+        linkAfter: " 首页，或从 Tools 选择专用工具。",
         sibling: {
           key: "bodyEditor",
-          before: "关于更广泛的体型调整目标和人像选择，请阅读 ",
-          after: " 指南。"
+          before: "需要更广泛的体型调整，可打开 ",
+          after: "。"
         },
         figure: {
           beforeAlt: "瘦身滤镜概念插图，展示原始轮廓",
@@ -2681,20 +2766,16 @@ export const zhCN: Locale = {
         title: "如何使用瘦身滤镜",
         steps: [
           {
-            title: "选择合适的人像",
-            description: "选择不超过 10 MB 的 JPG、PNG 或 WebP 照片。使用穿着衣物的成年人照片，轮廓清晰，身体周围有足够空间来判断比例。"
+            title: "上传照片",
+            description: "选择一张或多张清晰的穿衣成年人照片，支持 JPG、PNG、WebP，每张不超过 10 MB。"
           },
           {
-            title: "选择瘦身",
-            description: "在共用编辑器中选择瘦身，再用滑杆设置 1–100 的调整强度。此设置会控制 AI 指令中期望的调整幅度。想先判断腰部和上臂的小幅变化时，从轻微开始。"
+            title: "调整瘦身程度",
+            description: "使用“瘦身程度”滑杆调整幅度。可从默认的 60 开始，想要轻微变化就降低强度。补充说明可以留空。"
           },
           {
-            title: "观察姿势与衣物",
-            description: "结合整体画面检查腰部和手臂。衬衫褶皱或遮住躯干的手臂，可能就是当前轮廓的原因。如果调整目标难以判断，可以比较另一张图片。"
-          },
-          {
-            title: "生成并保留参照",
-            description: "点击“编辑照片”。结果生成后，与原图比较，结合腰部检查面部、手部与整体比例。检查衣物缝线和背景直线，确认变化适合这张人像后再下载。"
+            title: "瘦身并对比",
+            description: "点击“开始瘦身”。批量编辑时先查看照片数量和总积分。逐张对比完成的结果，再单张下载或打包为 ZIP。"
           }
         ]
       },
@@ -2719,69 +2800,64 @@ export const zhCN: Locale = {
         title: "瘦身滤镜常见问题",
         items: [
           {
-            question: "现在可以应用瘦身滤镜吗？",
-            answer: "可以。选择照片、瘦身模式与强度，生成结果。同一个编辑器支持将编辑图片与原图比较，并下载照片。"
+            question: "需要先选择模式吗？",
+            answer: "不需要。本页已经设置好身体瘦身效果。上传照片，调整“瘦身程度”，再点击“开始瘦身”即可。"
           },
           {
-            question: "如何选择适合瘦身效果的照片？",
-            answer: "选择躯干可见、衣物不遮挡轮廓的清晰人像。人物周围留出空间，并检查拍摄角度或姿势是否导致了你想调整的形状。"
+            question: "不写补充说明也能用吗？",
+            answer: "可以。补充说明留空时仍会应用身体瘦身效果，只在有额外要求时填写即可。"
           },
           {
-            question: "这是 AI Body Editor 以外的另一个应用吗？",
-            answer: "不是。本指南和首页使用同一个 AI Body Editor，提供瘦身、增肌、比例调整、胸部调整四种模式及连续强度滑杆。"
+            question: "可以只瘦腰吗？",
+            answer: "可以从 Tools 打开专用瘦腰工具。本页的瘦身滤镜用于调整整体身体轮廓。"
           },
           {
-            question: "支持视频或批量照片吗？",
-            answer: "批量编辑仅支持照片。登录后选好照片，设置一次效果，编辑按钮会显示所需总积分。点一次开始，每完成一张就能看到结果。"
+            question: "可以一次编辑多张照片吗？",
+            answer: "可以。登录后选择多张照片，整批统一使用当前设置。按钮会显示照片数量和所需总积分。每完成一张就显示结果，支持单张下载或 ZIP 打包下载，暂不支持视频。"
           },
           {
-            question: "瘦身编辑一定自然吗？",
-            answer: "这取决于原图和调整方式。衣物图案、身体比例和背景线条，都会影响编辑人像是否协调。保留原图，并比较完整画面。"
+            question: "紫色轮廓就是最终效果吗？",
+            answer: "不是。紫色轮廓仅示意调整方向。生成照片后才能查看实际效果，再与原图比较面部、衣物和背景。"
           },
           {
-            question: "这些建议适用于不同性别吗？",
-            answer: "适用。清晰的身体边缘、易于辨认的姿势和人物周围的空间，对任何穿着衣物的成年人人像都很有用。选择适合照片中人物的目标。"
-          },
-          {
-            question: "可以使用裸露照片吗？",
-            answer: "请仅使用穿着衣物的成年人照片。选择你有权使用和分享的图片。"
+            question: "哪些照片更适合？",
+            answer: "选择躯干清晰可见、身体周围留有空间的穿衣成年人照片，并确保已获得编辑许可。适中的强度更方便判断变化。"
           }
         ]
       },
       related: {
-        description: "为共用编辑器的瘦身模式选择照片、规划轻微变化。"
+        description: "用一个强度滑杆进行照片瘦身，支持前后对比和批量编辑。"
       }
     },
     breastExpansion: {
       keyword: "AI breast expansion",
       metadata: {
-        title: "AI Breast Expansion | 穿着衣物的照片比例指南",
-        description: "在 AI 体型编辑器中使用胸部调整模式编辑衣物下的胸部轮廓。选择强度，生成结果，比较细节并下载照片。"
+        title: "AI Breast Expansion | 穿衣人像胸型调整",
+        description: "使用专用 AI 工具调整穿衣成年人人像的胸部丰盈度。设置强度、查看真实案例，支持单张或批量照片编辑。"
       },
       breadcrumb: "AI Breast Expansion",
       examples: {
         title: "胸部调整案例",
-        description: "对比原有衣物下自然与饱满的胸部调整效果。选择案例带入原图和强度，再按自己的照片调整设置。"
+        description: "对比原有衣物下自然与饱满的真实效果，将任一效果用于自己的照片。"
       },
       hero: {
         title: "AI Breast Expansion",
-        subtitle: "了解穿着衣物的人像中的胸部比例，选择合适的原图，并掌握需要检查的衣物细节。",
-        note: "仅限穿着衣物的成年人照片 · 四种模式 · 连续强度滑杆 · 首次游客编辑免费"
+        subtitle: "上传穿衣人像，调整胸部丰盈度，对比生成效果。",
+        note: "免注册免费试用 · 注册赠送 20 积分 · 支持批量编辑"
       },
       what: {
         title: "什么是 AI 胸部比例调整？",
         paragraphs: [
-          "AI 胸部调整用于让原有衣物下的胸部轮廓显得更丰满，目标是在保留领口、遮盖范围与姿势的同时调整衣物体积。本指南说明如何选择合适的人像并检查这些细节。在共用的 AI Body Editor 中选择胸部调整模式；需要更广泛的整体轮廓变化时，可以选择比例调整。",
-          "决定变化前，先观察衣物。宽松衬衫可能遮住身体边缘，而有结构的外套可能保持自身形状。领口、缝线和褶皱反映衣物在原图中如何贴合。选择能看清这些细节的图片，便于之后进行有依据的比较。",
-          "更饱满的轮廓也会改变上身与肩部、腰部和臀部在画面中的关系。包含躯干的人像比仅裁切胸部更有参考价值。保留人物姿势，并判断拍摄角度或布料的垂坠方式是否导致了你想调整的外观。",
-          "编辑人像改变的是图片，不是身体。它无法预测身体变化或衣物在现实中的贴合情况。选择已获许可的、穿着衣物的成年人人像，设置胸部调整模式与强度，生成结果。先比较整张图片与原图，再观察胸部轮廓，并检查领口、衣褶、手部和周围背景。"
+          "AI 胸型调整用于改变原有衣物下的胸部轮廓。本工具已选好胸部调整效果，默认饱满度为 40。使用“胸部丰盈度”滑杆选择轻微或更饱满的效果，无需再选择通用编辑模式。",
+          "AI 会按要求保留原有领口、衣物覆盖范围、面部和姿势。请选择衣物边缘、缝线和褶皱可见的穿衣成年人人像，并保留肩部和腰部，便于结合完整躯干判断变化。",
+          "补充说明可以留空，清空后仍会应用胸部调整。其他体型效果可从 Tools 选择。批量照片使用统一设置，编辑按钮会在生成前显示总积分。预览线条只是示意，下载前请将实际生成照片与原图比较。"
         ],
-        linkBefore: "了解产品与四种模式，请访问 ",
-        linkAfter: " 首页。",
+        linkBefore: "了解产品，请访问 ",
+        linkAfter: " 首页，或从 Tools 选择其他编辑工具。",
         sibling: {
           key: "bodyEditor",
-          before: "关于完整轮廓和人像选择，请阅读 ",
-          after: " 指南。它使用同一个编辑器。"
+          before: "需要更广泛的体型调整，可打开 ",
+          after: "。"
         },
         figure: {
           beforeAlt: "胸部比例调整概念插图，展示原始上身轮廓",
@@ -2790,23 +2866,19 @@ export const zhCN: Locale = {
         }
       },
       howTo: {
-        title: "如何编辑衣物下的胸部轮廓",
+        title: "如何调整衣物下的胸部轮廓",
         steps: [
           {
-            title: "选择清晰的穿衣人像",
-            description: "使用不超过 10 MB 的 JPG、PNG 或 WebP 成年人人像，人物应穿着衣物。保留肩部和腰部，结合整体判断上身。避免裁掉衣物边缘。"
+            title: "上传照片",
+            description: "选择一张或多张穿衣成年人人像，支持 JPG、PNG、WebP，每张不超过 10 MB。画面中保留肩部和腰部。"
           },
           {
-            title: "检查衣物",
-            description: "寻找可见的缝线、纽扣或布料褶皱。合体衣物能让轮廓更容易判断，厚重的叠穿可能遮住它。如果形状不清楚，换另一张照片。"
+            title: "调整胸部丰盈度",
+            description: "使用“胸部丰盈度”滑杆设置幅度。可从默认的 40 开始，或参考自然与饱满两个案例。补充说明可以留空。"
           },
           {
-            title: "选择胸部调整与强度",
-            description: "在共用编辑器中选择胸部调整，再用滑杆设置 1–100 的调整强度。AI 指令要求保留衣物覆盖与原有领口，但无法保证完全保留，仍需检查结果。"
-          },
-          {
-            title: "生成并检查结果",
-            description: "点击“编辑照片”。结果生成后，与原图比较肩部、腰部和臀部，检查领口与衣物缝线的褶皱是否连贯。下载前确认手部和背景仍显得自然。"
+            title: "生成并对比",
+            description: "点击“调整胸型”。批量编辑前先查看总积分。逐张比较领口、布料和身体比例，再单张下载或打包为 ZIP。"
           }
         ]
       },
@@ -2828,40 +2900,40 @@ export const zhCN: Locale = {
         ]
       },
       faq: {
-        title: "AI 胸部比例调整常见问题",
+        title: "AI 胸型调整常见问题",
         items: [
           {
-            question: "现在可以生成 AI 胸部比例编辑吗？",
-            answer: "可以。在共用编辑器中选择胸部调整模式与强度，选择穿着衣物的成年人人像，生成结果。下载前与原图比较，并检查衣物细节。"
+            question: "需要先选择胸部调整模式吗？",
+            answer: "不需要。本页已经设置好胸部调整效果。上传穿衣人像，调整“胸部丰盈度”，再点击“调整胸型”即可。"
           },
           {
-            question: "哪种模式用于调整胸部轮廓？",
-            answer: "选择胸部调整，用于让原有衣物下的胸部轮廓更丰满；选择比例调整，用于改变肩部、腰部和腿部的整体比例。两种模式都不提供精确罩杯或单独的身体部位滑块。"
+            question: "不写补充说明也能用吗？",
+            answer: "可以。补充说明留空时仍会应用胸部调整，需要时再填写额外要求。"
           },
           {
-            question: "本指南使用不同的编辑器吗？",
-            answer: "不是。各指南和首页使用同一个 AI Body Editor，提供四种模式与连续强度滑杆。本指南补充衣物下胸部轮廓的建议。"
+            question: "可以选择精确罩杯吗？",
+            answer: "不可以。滑杆控制照片中期望的饱满度，并不代表测量出的罩杯。编辑图片无法预测实际身体变化或衣物是否合身。"
           },
           {
-            question: "哪些衣物更容易判断比例？",
-            answer: "选择轮廓、领口和缝线可见的衣物。合体上衣通常比厚重的多层穿搭更有参考价值。照片中保留足够的躯干部位，以观察衣物的贴合方式。"
+            question: "可以批量编辑照片吗？",
+            answer: "可以。登录后选择多张照片，统一使用当前饱满度和补充说明。先查看编辑按钮上的总积分，再开始批量处理，每完成一张就显示结果。"
           },
           {
-            question: "编辑图片能预测实际身体变化吗？",
-            answer: "照片编辑改变的是图片，不能预测实际身体变化，也不能展示变化后衣物是否合身。请将它作为视觉构想。"
+            question: "原来的衣物会保留吗？",
+            answer: "AI 指令要求保留原有衣物和覆盖范围，但无法保证完全保留。请在生成结果中检查领口、缝线、图案和褶皱。"
           },
           {
-            question: "可以使用其他人的照片吗？",
-            answer: "仅在本人同意后，使用穿着衣物的成年人照片。编辑或分享前，商定想做的调整和图片用途。"
+            question: "可以使用哪些照片？",
+            answer: "请选择已获本人许可的清晰穿衣成年人照片。保留躯干，选择轮廓清楚的衣物。其他编辑效果可从 Tools 打开。"
           },
           {
-            question: "所选照片何时会上传？",
-            answer: "选择照片时只在本地预览。提交编辑后，原图会发送至兔子 API 进行处理。结果仅当前游客浏览器或已登录账户可访问，应用不会持久保存上传的原图。"
+            question: "预览线条就是最终效果吗？",
+            answer: "不是。线条仅示意大致区域和调整方向。生成照片后才能看到实际效果，再与原图比较。"
           }
         ]
       },
       related: {
-        description: "规划胸部比例照片编辑时的衣物和轮廓建议。"
+        description: "调整原有衣物下的胸部丰盈度，支持效果对比与批量编辑。"
       }
     }
   },

@@ -8,7 +8,10 @@ vi.mock('@libs/database/schema/subscription', () => ({ subscription: {}, subscri
 vi.mock('@libs/database/schema/user', () => ({ user: {} }));
 vi.mock('@libs/database/schema/order', () => ({ order: { id: 'id', status: 'status' }, orderStatus: { PENDING: 'pending', FAILED: 'failed', CANCELED: 'canceled' } }));
 vi.mock('drizzle-orm', () => ({ eq: (a: unknown, b: unknown) => [a, b], and: (...args: unknown[]) => args }));
-vi.mock('@libs/pricing', () => ({ getPlanById: async () => ({ duration: { type: 'credits' }, credits: 400 }) }));
+vi.mock('@libs/pricing', async () => {
+  const { bodyCreditPlans } = await import('../../../config/body-credit-packs');
+  return { getPlanById: async (id: keyof typeof bodyCreditPlans) => bodyCreditPlans[id] };
+});
 vi.mock('@libs/payment/fulfillment', async importOriginal => ({ ...await importOriginal<Record<string, unknown>>(), claimOrderPaid: mock.mark, ensureCreditsForOrder: mock.credits }));
 import { StripeProvider } from '@libs/payment/providers/stripe';
 
@@ -32,6 +35,23 @@ describe('Stripe signed fulfillment', () => {
     expect(await new StripeProvider().handleWebhook(...signed(type))).toEqual({ success: true, orderId: 'o1' });
     expect(mock.credits).toHaveBeenCalledWith(expect.objectContaining({ userId: 'u1', credits: 100, orderId: 'o1' }));
   });
+  it.each(['checkout.session.completed', 'checkout.session.async_payment_succeeded'])('fulfills a mini purchase from its saved 50-credit snapshot on %s', async type => {
+    const mini = { ...local, planId: 'bodyMini', amount: '0.99', metadata: { credits: 50 } };
+    mock.find.mockResolvedValue(mini);
+    mock.mark.mockResolvedValue({ status: 'claimed', order: mini });
+    const signedMini = signed(type, { amount_total: 99, metadata: { ...session.metadata, planId: 'bodyMini' } });
+    expect(await new StripeProvider().handleWebhook(...signedMini)).toEqual({ success: true, orderId: 'o1' });
+    expect(mock.credits).toHaveBeenCalledWith(expect.objectContaining({ userId: 'u1', credits: 50, orderId: 'o1', planId: 'bodyMini' }));
+  });
+  it.each([['bodyStarter', 4.99, 500], ['bodyPro', 9.99, 1500], ['bodyUltimate', 19.99, 4000]] as const)(
+    'preserves the previous %s purchased credits after the current plan is reduced', async (planId, amount, credits) => {
+      const previous = { ...local, planId, amount: String(amount), metadata: { credits } };
+      mock.find.mockResolvedValue(previous);
+      mock.mark.mockResolvedValue({ status: 'claimed', order: previous });
+      const previousEvent = signed('checkout.session.completed', { amount_total: Math.round(amount * 100), metadata: { ...session.metadata, planId } });
+      expect(await new StripeProvider().handleWebhook(...previousEvent)).toEqual({ success: true, orderId: 'o1' });
+      expect(mock.credits).toHaveBeenCalledWith(expect.objectContaining({ credits, planId, orderId: 'o1' }));
+    });
   it('does not grant on unpaid completion', async () => {
     expect(await new StripeProvider().handleWebhook(...signed('checkout.session.completed', { payment_status: 'unpaid' }))).toEqual({ success: true });
     expect(mock.mark).not.toHaveBeenCalled();

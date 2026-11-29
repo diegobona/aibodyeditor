@@ -1,14 +1,73 @@
 # AI Body Editor Stripe payments
 
-## Production configuration
+## Latest presentation release — 2026-11-29
+
+Worker `c0b6b72e-83a6-4bfe-93db-5f19c662b627` retains the four configured Prices and once-per-account Mini enforcement below. Pro now displays **Popular**, Ultimate **Best Value**, and the main cards and purchase options state **4K high-resolution edits**. The underlying editor now uses the native `nano-banana-2` fixed-4K adapter. Production Edge verified all four prices, quantities, labels and the Mini banner; no Checkout or payment was started. Evidence: `test-results/final-all-production-smoke.json` and `final-all-production-pricing.png`.
+
+## Current production four-pack revision — released 2026-11-29
+
+Worker `bc06eb52-1208-4d16-890c-3172c05c8ac2` publishes all pending changes and supersedes the earlier Mini proposal below:
+
+| Plan | USD price | Credits | Photo edits |
+| --- | ---: | ---: | ---: |
+| `bodyStarter` | $3.99 | 100 | 10 |
+| `bodyPro` (recommended) | $8.99 | 500 | 50 |
+| `bodyUltimate` | $18.99 | 2,000 | 200 |
+| `bodyMini` | $0.99 | 50 | 5 |
+
+All four are one-time purchases with nonexpiring credits. Mini is limited to one purchase per account and shows **First-time only**; the other three remain repeatable. Pro is the only recommendation, with Mini below the three main cards. Registration grants 30 credits once and every edit costs 10. Fixed-consumption configuration includes `gpt-image-2.5` at 10 credits and retains `gpt-image-2.5-1k` for compatibility.
+
+The four live Prices were provisioned in account `acct_1Ugca3GelOOAaEaP`, verified against shared amounts and credits, and configured in source and generated Wrangler configuration. Existing Worker secrets were retained. Starter uses `price_1Uh16wGelOOAaEaPutq9kVfN`, Pro `price_1Uh170GelOOAaEaPzlehsnIf`, Ultimate `price_1Uh171GelOOAaEaPuQrBxjNe`, and Mini `price_1Uh173GelOOAaEaPwbqPnXfo`.
+
+Production migration `libs/database/migrations/body-mini-once.sql` adds a partial unique index reserving one Mini order per user across pending, paid and refunded states. Paid/refunded accounts receive `OFFER_ALREADY_USED`; pending purchases resume the same Checkout, including concurrent clicks. Confirmed expired sessions release the reservation. The authenticated GET `/api/payment/initiate` exposes only the current user's eligibility. The UI replaces an already-used Mini purchase button with its used status. Stripe product metadata records the limit; enforcement is in the application and database.
+
+Six superseded products were archived after the new website passed its production display check. Stripe refuses to archive a product's default Price, so those Prices remain attached to archived products for history; the website uses only the four current IDs. The retirement script now handles this restriction. Receipt: `test-results/all-pending-stripe-retire-complete.log`.
+
+Paid orders keep the amount and credits saved at purchase. Offline signed-event checks confirm that previous Starter 500-credit, Pro 1,500-credit and Ultimate 4,000-credit purchases still receive those full quantities after the current plan quantities decrease. Existing balances are not recalculated, and fulfillment retains its duplicate-delivery protection.
+
+Verification: earlier four-pack checks passed (58 tests); the final once-only change passed 27 checkout/configuration/database checks and 14 webhook checks. Typecheck, build and Wrangler dry-run passed. All four focused local Edge cases passed, including a rerun after fixing Mini focus restoration. The production read-only Edge pricing check passed. No real Checkout session, payment or image generation was initiated. Logs: `mini-once-unit.log`, `mini-once-webhook-unit.log`, `mini-once-typecheck.log`, `mini-once-build.log`, `mini-once-e2e.log`, `mini-once-focus-e2e.log`, `all-pending-production-deploy.log`, and `all-pending-production-display.log`, all under `test-results/`.
+
+## Superseded local Mini proposal — 2026-11-29, never deployed
+
+This section records the earlier $1.99 proposal and its checks. The current local offer is the four-pack revision above.
+
+Added `bodyMini`: **$1.99 / 100 credits / 10 photo edits**, one-time with nonexpiring credits. It is a normal pack that can be purchased repeatedly; there is no first-purchase restriction. The existing $4.99 / 50-edit, $9.99 / 150-edit (recommended), and $19.99 / 400-edit plans are unchanged, as are the 10-credit edit cost and 30-credit registration grant.
+
+The pricing page keeps its three main cards and places Mini in a compact **Just a few photos?** banner below them, using the same purchase flow. `creditsConfig.publicOffer.packs` appends `{ key: 'mini', planId: 'bodyMini' }`; `config/payment.ts` already includes the shared plans, so the checkout whitelist, order snapshot and credit fulfillment need no new mechanism. Signed payment events grant the purchased 100 credits from the order snapshot, with existing duplicate-delivery protection.
+
+`STRIPE_PRICE_BODY_MINI` is documented in `env.example` and remains empty. No live Stripe Product/Price has been created, no Worker variable or secret has changed, and this addition has not been deployed. Until a real Price ID is supplied, the server rejects Mini Checkout before creating an order or a session. Do not substitute a main-pack Price ID.
+
+For a separately authorized release, the existing `scripts/setup-stripe-live.ts --apply --prices-only` workflow automatically includes Mini through `Object.values(bodyCreditPlans)`. It reuses the three unchanged offers and provisions the Mini product/price with lookup key `aibodyeditor_bodyMini_199_100_usd`, then saves the returned real ID as `STRIPE_PRICE_BODY_MINI` in the ignored provisioning file. Supply that returned ID to the release configuration before deployment. Mini is additive; its release does not require retiring the three main packs. The setup script was not run for this local change.
+
+Local offline checks passed: **49 tests across five files**, covering unchanged main offers and welcome credits, Mini's empty/configured environment mapping, checkout whitelist and server-owned price/credit snapshot, signed completion events, and existing fulfillment idempotency. Log: `test-results/mini-pack-unit.log`. Typecheck and production build also passed (`mini-pack-typecheck.log`, `mini-pack-build.log`). All Stripe calls and persistence were mocked; no real Checkout session, payment, generation or account mutation occurred. Focused Edge display and purchase-entry checks are recorded in `tests/e2e/TEST-CATALOG.md`.
+
+## Previous released offer — 2026-11-29 (superseded)
+
+After local verification, the user explicitly authorized deployment. The website and live Stripe catalog now use these quantities and prices:
+
+| Plan | USD price | Credits | Photo edits |
+| --- | ---: | ---: | ---: |
+| `bodyStarter` | $4.99 | 500 | 50 |
+| `bodyPro` (recommended) | $9.99 | 1,500 | 150 |
+| `bodyUltimate` | $19.99 | 4,000 | 400 |
+
+All remain one-time purchases with nonexpiring credits and 10 credits per edit. Pricing cards, purchase options, unit prices and structured offers derive from the shared configuration. EN/ZH metadata and descriptions use the new counts.
+
+Provisioned versioned Stripe Products/Prices using `--apply --prices-only`, updated all three source Wrangler Price IDs, rebuilt and deployed Worker version `ff5ae65a-adb9-4b5a-8cba-f8e8d54af35f`, replacing `ec88e25f-d727-4fc4-90da-7b3e32a6d24f`. Existing runtime secrets, webhook and historical order snapshots are retained. The user handles payment acceptance; no payment tests or Checkout sessions were initiated.
+
+Typecheck, production build and Wrangler dry-run passed. The focused Microsoft Edge production display check passed (9.2 seconds): all three prices, edit and credit quantities, only Pro recommended, one-time payment and nonexpiring credits were visible. JavaScript was disabled, no write requests occurred, and Edge was closed. Logs: `test-results/revised-packs-stripe-setup.log`, `revised-packs-release-build.log`, `revised-packs-release-dry-run.log`, `revised-packs-production-deploy.log`, and `revised-packs-production-display.log`.
+
+Previous Products/Prices remain active in Stripe but are no longer selected by the website. Automatic approval review rejected the retirement command before execution because deactivation could affect historical checkout links and required separate explicit authorization. No retry or workaround was attempted; retirement is pending user authorization and is not required for the completed release.
+
+## Previous production configuration (historical)
 
 Target Stripe account: `acct_1Ugca3GelOOAaEaP`. Target Cloudflare Worker: `aibodyeditor`, canonical origin `https://aibodyeditor.net`.
 
 | Plan | USD price | Credits | Photo edits | Stripe live Price |
 | --- | --- | --- | --- | --- |
-| `bodyStarter` | $4.99 | 200 | 20 | `price_1UgecXGelOOAaEaPYDXhy967` |
-| `bodyPro` (recommended) | $9.99 | 1,000 | 100 | `price_1UgecZGelOOAaEaP20uMaU0r` |
-| `bodyUltimate` | $29.99 | 4,000 | 400 | `price_1UgecbGelOOAaEaPshMb3YaQ` |
+| `bodyStarter` | $4.99 | 500 | 50 | `price_1UgoVnGelOOAaEaPWJHBOApY` |
+| `bodyPro` (recommended) | $9.99 | 1,500 | 150 | `price_1UgoVpGelOOAaEaPwA9knBjL` |
+| `bodyUltimate` | $19.99 | 4,000 | 400 | `price_1UgoVsGelOOAaEaPQ4qZscnH` |
 
 All three packs are one-time purchases; credits do not expire. Each photo edit costs 10 credits. Pro is the only recommended pack. Definitions live in `config/body-credit-packs.ts`, with runtime Price IDs supplied through Wrangler vars. Template plans remain for historical compatibility but cannot be purchased through the product checkout API.
 
@@ -58,7 +117,7 @@ Refunds remain an operator workflow: review usage and reconcile the money refund
 
 ## Three permanent credit packs — 2026-11-28
 
-- Released the production configuration shown above as Worker version `e9709334-17d4-4390-bf93-0b953308ad1e`, replacing `b7ee5a53-ffb3-4c97-9826-22523d476c28`.
+- Released the original three-pack configuration ($4.99 / 20 edits, $9.99 / 100 edits, $29.99 / 400 edits) as Worker version `e9709334-17d4-4390-bf93-0b953308ad1e`, replacing `b7ee5a53-ffb3-4c97-9826-22523d476c28`.
 - Homepage pricing, editor purchase options and SEO offers use the same three plans. Pro is the only recommended choice; all three are one-time purchases with no expiration. Existing balances and historical order snapshots remain unchanged.
 - Created new versioned live Stripe Products/Prices, validated their amounts/credits and deployed their IDs as Worker vars. Existing secrets and webhook were retained. Archived the previous $5/100-credit and $15/400-credit Products/Prices only after confirming the new page was live.
 - `pnpm typecheck` and `pnpm build` passed. The production build retains non-blocking bundle-size warnings. A brief Microsoft Edge inspection at `https://aibodyeditor.net/#pricing` confirmed all three cards, amounts, counts, expiration wording and Pro emphasis. Closed the task tab immediately afterward.

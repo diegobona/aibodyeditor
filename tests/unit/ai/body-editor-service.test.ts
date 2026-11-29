@@ -36,7 +36,7 @@ function setup() {
   };
   const store: BodyEditResultStore = { put: vi.fn(async (jobId) => `body-edits/${jobId}.png`), get: vi.fn(async () => null), delete: vi.fn(async () => undefined) };
   const edit = vi.fn(async () => ({ imageUrl: `data:image/png;base64,${Buffer.from(PNG).toString('base64')}`,
-    outputFormat: 'png' as const, provider: 'openai' as const, model: 'gpt-image-2.5-1k' as const, mode: 'slim' as const, intensity: 70 as const }));
+    outputFormat: 'png' as const, provider: 'openai' as const, model: 'nano-banana-2' as const, mode: 'slim' as const, intensity: 70 as const }));
   const available = vi.fn(async () => true);
   const service = createBodyEditorService({ repository: repo, storage: store, editImage: edit, checkAvailable: available,
     now: () => new Date('2026-10-14T12:00:00Z'), newJobId: () => id });
@@ -45,6 +45,23 @@ function setup() {
 }
 
 describe('body editor domain', () => {
+  test.each(['legs', 'hips', '', null])('rejects invalid slim focus %j before readiness or billing', async focus => {
+    const { service, repo, edit, available, input } = setup();
+    await expect(service.submit({ ...input, focus } as SubmitBodyEdit)).rejects.toMatchObject({ code: 'INVALID_INPUT', status: 400 });
+    expect(available).not.toHaveBeenCalled(); expect(repo.reserve).not.toHaveBeenCalled(); expect(edit).not.toHaveBeenCalled();
+  });
+
+  test.each([['waist', 'slim'], ['legs', 'proportions'], ['slim', 'slim'], ['muscle', 'muscle'], ['arms', 'muscle'], ['shoulders', 'muscle'], ['abs', 'muscle'], ['breast', 'breast']] as const)('%s focus reaches execution and has a distinct stable request hash', async (focus, mode) => {
+    const { service, repo, edit, input } = setup();
+    const focused = await service.submit({ ...input, focus, mode });
+    expect(focused.job.focus).toBe(focus);
+    expect(edit).toHaveBeenCalledWith(expect.objectContaining({ focus, mode }));
+    await service.submit({ ...input, focus, mode, instructions: ' \r\n ' });
+    await service.submit({ ...input, mode });
+    const hashes = vi.mocked(repo.reserve).mock.calls.map(([value]) => value.inputHash);
+    expect(hashes[0]).toBe(hashes[1]); expect(hashes[0]).not.toBe(hashes[2]);
+  });
+
   test.each([null, 1, {}, 'x'.repeat(501), 'waist\0', '\vwaist', 'waist\u007f'])('rejects invalid instructions before checking readiness or reserving credits', async (instructions) => {
     const { service, repo, edit, available, input } = setup();
     await expect(service.submit({ ...input, instructions } as SubmitBodyEdit)).rejects.toMatchObject({ code: 'INVALID_INSTRUCTIONS', status: 400 });
@@ -123,10 +140,10 @@ describe('body editor domain', () => {
   test('reserves billing once, stores only the output, and reuses a completed request', async () => {
     const { service, repo, edit, store, input } = setup();
     const first = await service.submit(input);
-    expect(first).toMatchObject({ job: { status: 'succeeded', costCredits: 10 }, balance: 0, reused: false });
-    expect(repo.reserve).toHaveBeenCalledWith(expect.objectContaining({ trialCredits: 10, costCredits: 10, inputHash: expect.stringMatching(/^[a-f0-9]{64}$/) }));
+    expect(first).toMatchObject({ job: { status: 'succeeded', costCredits: 10 }, balance: 10, reused: false });
+    expect(repo.reserve).toHaveBeenCalledWith(expect.objectContaining({ trialCredits: 20, costCredits: 10, inputHash: expect.stringMatching(/^[a-f0-9]{64}$/) }));
     expect(store.put).toHaveBeenCalledWith(id, PNG, 'image/png');
-    expect(await service.submit(input)).toMatchObject({ job: { status: 'succeeded' }, reused: true });
+    expect(await service.submit(input)).toMatchObject({ job: { status: 'succeeded' }, balance: 10, reused: true });
     expect(edit).toHaveBeenCalledTimes(1);
     expect(store.put).toHaveBeenCalledTimes(1);
   });
@@ -147,10 +164,49 @@ describe('body editor domain', () => {
   test('refunds provider failure and reuses the failed job without retrying', async () => {
     const { service, repo, edit, input } = setup();
     edit.mockRejectedValue(Object.assign(new Error('Private upstream text'), { code: 'TIMEOUT' }));
-    expect(await service.submit(input)).toMatchObject({ job: { status: 'failed', errorCode: 'TIMEOUT', refunded: true }, balance: 10 });
+    expect(await service.submit(input)).toMatchObject({ job: { status: 'failed', errorCode: 'TIMEOUT', refunded: true }, balance: 20 });
     expect(await service.submit(input)).toMatchObject({ job: { status: 'failed' }, reused: true });
     expect(edit).toHaveBeenCalledTimes(1);
     expect(repo.fail).toHaveBeenCalledTimes(1);
+  });
+  test('retries a disconnected refund without repeating generation or the debit', async () => {
+    const { service, repo, edit, input } = setup();
+    edit.mockRejectedValue(new BodyImageEditError('UPSTREAM_ERROR', 'private'));
+    vi.mocked(repo.fail).mockRejectedValueOnce(Object.assign(new Error('Connection terminated unexpectedly'), { code: 'ECONNRESET' }));
+    expect(await service.submit(input)).toMatchObject({ job: { status: 'failed', refunded: true }, balance: 20 });
+    expect(repo.fail).toHaveBeenCalledTimes(2);
+    expect(repo.reserve).toHaveBeenCalledTimes(1);
+    expect(edit).toHaveBeenCalledTimes(1);
+  });
+  test('recovers a lost completion acknowledgement without refunding a generated result', async () => {
+    const { service, repo, edit, store, input } = setup();
+    const complete = repo.succeed;
+    repo.succeed = vi.fn(async (...args: Parameters<typeof complete>) => {
+      const result = await complete(...args);
+      if (vi.mocked(repo.succeed).mock.calls.length === 1) throw Object.assign(new Error('socket closed'), { code: 'ECONNRESET' });
+      return result;
+    });
+    expect(await service.submit(input)).toMatchObject({ job: { status: 'succeeded', refunded: false }, balance: 10 });
+    expect(repo.succeed).toHaveBeenCalledTimes(2);
+    expect(repo.fail).not.toHaveBeenCalled();
+    expect(store.put).toHaveBeenCalledTimes(1);
+    expect(edit).toHaveBeenCalledTimes(1);
+  });
+  test('keeps the job identity and uncertainty when refund persistence remains unavailable', async () => {
+    const { service, repo, edit, input } = setup();
+    edit.mockRejectedValue(new BodyImageEditError('UPSTREAM_ERROR', 'private'));
+    vi.mocked(repo.fail).mockRejectedValue(Object.assign(new Error('socket closed'), { code: 'ECONNRESET' }));
+    await expect(service.submit(input)).rejects.toMatchObject({ code: 'INTERNAL_ERROR', jobId: id });
+    expect(repo.fail).toHaveBeenCalledTimes(2);
+    expect(edit).toHaveBeenCalledTimes(1);
+  });
+  test('does not turn an unknown completion commit into a refund', async () => {
+    const { service, repo, store, input } = setup();
+    vi.mocked(repo.succeed).mockRejectedValue(Object.assign(new Error('socket closed'), { code: 'ECONNRESET' }));
+    await expect(service.submit(input)).rejects.toMatchObject({ code: 'INTERNAL_ERROR', jobId: id });
+    expect(repo.succeed).toHaveBeenCalledTimes(2);
+    expect(repo.fail).not.toHaveBeenCalled();
+    expect(store.delete).not.toHaveBeenCalled();
   });
   test('logs safe provider diagnostics with the job ID while refunding a rejected result', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -158,9 +214,9 @@ describe('body editor domain', () => {
     const error = Object.assign(new BodyImageEditError('INVALID_RESPONSE', 'private upstream message', 200, 'req-provider-unit'),
       { diagnostic: { reason: 'result_origin', resultHost: 'other.example.test' } });
     edit.mockRejectedValue(error);
-    expect(await service.submit(input)).toMatchObject({ job: { status: 'failed', refunded: true }, balance: 10 });
+    expect(await service.submit(input)).toMatchObject({ job: { status: 'failed', refunded: true }, balance: 20 });
     expect(warn).toHaveBeenCalledWith('[body-edit] failed', expect.objectContaining({ jobId: id,
-      model: 'gpt-image-2.5-1k', stage: 'provider', code: 'INVALID_RESPONSE', providerRequestId: 'req-provider-unit',
+      model: 'nano-banana-2', stage: 'provider', code: 'INVALID_RESPONSE', providerRequestId: 'req-provider-unit',
       diagnostic: { reason: 'result_origin', resultHost: 'other.example.test' } }));
     expect(JSON.stringify(warn.mock.calls)).not.toContain('private upstream message');
   });

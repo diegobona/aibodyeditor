@@ -1,4 +1,5 @@
 import { BODY_EDIT_MODES, type BodyEditMode } from '../../config/body-editor';
+import type { BodyEditFocus } from '../../config/body-editor-focus';
 import { getBodyEditTargets, volumeIncreaseToWidthScale } from '../../config/body-editor-targets';
 import type { BodyContourPreview, BodyPhotoAnalysis, PreviewPoint, PreviewRegion } from './types';
 
@@ -31,8 +32,14 @@ export function buildBodyContourPreview(
   mode: BodyEditMode,
   intensity: number,
   adjustedRegion?: PreviewRegion,
+  focus?: BodyEditFocus,
 ): BodyContourPreview {
   if (!BODY_EDIT_MODES.includes(mode)) throw new TypeError('Unsupported body edit mode');
+  const waistOnly = mode === 'slim' && focus === 'waist';
+  const legsOnly = mode === 'proportions' && focus === 'legs';
+  const armsOnly = mode === 'muscle' && focus === 'arms';
+  const shouldersOnly = mode === 'muscle' && focus === 'shoulders';
+  const absOnly = mode === 'muscle' && focus === 'abs';
   const targets = getBodyEditTargets(intensity);
   const { width, height } = analysis;
   if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
@@ -67,8 +74,14 @@ export function buildBodyContourPreview(
   const torsoWidth = Math.max(bodyWidth * .3, distance(shoulders[0], shoulders[1]));
   const waist = mix(shoulder, hip, .7), chest = mix(shoulder, hip, .3);
   const defaultRegions: Record<BodyEditMode, PreviewRegion> = {
-    slim: { x: waist.x / width, y: (waist.y + hip.y) / (2 * height), radiusX: Math.max(bodyWidth * .6, torsoWidth) / width, radiusY: torsoHeight * 1.2 / height },
-    muscle: { x: chest.x / width, y: chest.y / height, radiusX: Math.max(bodyWidth * .65, torsoWidth) / width, radiusY: torsoHeight * .85 / height },
+    slim: waistOnly
+      ? { x: waist.x / width, y: waist.y / height, radiusX: torsoWidth * .75 / width, radiusY: torsoHeight * .4 / height }
+      : { x: waist.x / width, y: (waist.y + hip.y) / (2 * height), radiusX: Math.max(bodyWidth * .6, torsoWidth) / width, radiusY: torsoHeight * 1.2 / height },
+    muscle: absOnly
+      ? { x: waist.x / width, y: waist.y / height, radiusX: torsoWidth * .35 / width, radiusY: torsoHeight * .28 / height }
+      : shouldersOnly
+        ? { x: shoulder.x / width, y: (shoulder.y + torsoHeight * .02) / height, radiusX: Math.max(bodyWidth * .65, torsoWidth) / width, radiusY: torsoHeight * .35 / height }
+        : { x: chest.x / width, y: chest.y / height, radiusX: Math.max(bodyWidth * .65, torsoWidth) / width, radiusY: torsoHeight * .85 / height },
     proportions: { x: hip.x / width, y: hip.y / height, radiusX: bodyWidth * .7 / width, radiusY: Math.max(torsoHeight, ankle.y - hip.y) / height },
     breast: { x: chest.x / width, y: chest.y / height, radiusX: torsoWidth * .8 / width, radiusY: torsoHeight * .32 / height },
   };
@@ -125,6 +138,39 @@ export function buildBodyContourPreview(
     if (ratio < .65 || ratio >= 1.18) return 0;
     return clamp((ratio - .65) / .2) * bell(Math.max(0, ratio - 1) / .18);
   };
+  const waistEdgeWeight = (point: PreviewPoint) => {
+    if (nearArm(point)) return 0;
+    const local = chestCoordinates(point);
+    if (local.t < .3 || local.t >= 1) return 0;
+    const half = shoulderHalfWidth + (hipHalfWidth - shoulderHalfWidth) * local.t;
+    if (half <= 0) return 0;
+    const ratio = Math.abs(local.side) / half;
+    // Keep nearby arms, upper thighs and interior segmentation loops out of
+    // the waist guide, including when the user moves its alignment region.
+    if (ratio < .65 || ratio >= 1.35) return 0;
+    return clamp((ratio - .65) / .2) * bell(Math.max(0, ratio - 1) / .35);
+  };
+  const isolatedArmEdge = (point: PreviewPoint, side: number) => {
+    if (!chestPoseReliable || !trusted(side === 0 ? 13 : 14)) return false;
+    const local = chestCoordinates(point);
+    const half = shoulderHalfWidth + (hipHalfWidth - shoulderHalfWidth) * clamp(local.t);
+    // A broad limb capsule can overlap the torso mask. Do not reshape its
+    // observed sides merely because an arm passes close to them.
+    if (local.t >= 0 && local.t <= 1 && Math.abs(local.side) <= half * 1.35) return false;
+    const start = shoulders[side], end = elbows[side];
+    const vx = end.x - start.x, vy = end.y - start.y;
+    const projection = ((point.x - start.x) * vx + (point.y - start.y) * vy) / Math.max(vx * vx + vy * vy, 1);
+    return projection > 0 && projection < 1;
+  };
+  const shoulderEdgeWeight = (point: PreviewPoint) => {
+    if (![11, 12].every(index => trusted(index))) return 0;
+    const local = chestCoordinates(point);
+    if (local.t < -.12 || local.t > .28) return 0;
+    return Math.max(...shoulders.map(anchor => bell(Math.hypot(
+      (point.x - anchor.x) / (torsoWidth * .45),
+      (point.y - anchor.y) / (torsoHeight * .3),
+    ))));
+  };
 
   /** Radial limb-width changes taper to zero at both joints. */
   const limbDelta = (point: PreviewPoint, start: PreviewPoint, end: PreviewPoint, scale: number): PreviewPoint => {
@@ -139,6 +185,9 @@ export function buildBodyContourPreview(
   };
 
   const deform = (point: PreviewPoint): PreviewPoint => {
+    // Ab definition is surface detail, absent from a silhouette mask. Its
+    // draggable core region is a guide, not a fabricated six-pack prediction.
+    if (absOnly) return point;
     const xScale = region.radiusX / base.radiusX, yScale = region.radiusY / base.radiusY;
     const p = { x: base.x * width + (point.x - region.x * width) / xScale, y: base.y * height + (point.y - region.y * height) / yScale };
     const regionDistance = Math.hypot((p.x - base.x * width) / (base.radiusX * width), (p.y - base.y * height) / (base.radiusY * height));
@@ -146,27 +195,31 @@ export function buildBodyContourPreview(
     const regionWeight = regionDistance <= .65 ? 1 : bell((regionDistance - .65) / .35);
     if (regionWeight === 0 || point.y < Math.min(shoulders[0].y, shoulders[1].y) || point.y >= ankle.y) return point;
     let dx = 0, dy = 0;
-    const waistWeight = bell((p.y - waist.y) / (torsoHeight * .48));
+    const waistWeight = bell((p.y - waist.y) / (torsoHeight * (waistOnly ? .3 : .48)));
     // Torso field stops before separate arms to avoid moving an entire arm sideways.
     const torsoWeight = bell(Math.max(0, Math.abs(p.x - waist.x) / torsoWidth - .55) / .35);
-    if (mode === 'slim' || mode === 'proportions') {
+    if (mode === 'slim' || (mode === 'proportions' && !legsOnly)) {
       const reduction = mode === 'slim' ? targets.slim.waistReductionPercent : targets.proportions.waistReductionPercent;
-      dx -= (p.x - waist.x) * reduction / 100 * waistWeight * torsoWeight;
+      dx -= (p.x - waist.x) * reduction / 100 * waistWeight * torsoWeight * (waistOnly ? waistEdgeWeight(point) : 1);
     }
-    if (mode === 'slim' || mode === 'muscle') {
+    if ((mode === 'slim' && !waistOnly) || (mode === 'muscle' && !shouldersOnly)) {
       const scale = mode === 'slim' ? 1 - targets.slim.upperArmReductionPercent / 100 : volumeIncreaseToWidthScale(targets.muscle.volumeIncreasePercent);
       for (let side = 0; side < 2; side++) {
-        const arm = limbDelta(p, shoulders[side], elbows[side], scale);
-        dx += arm.x; dy += arm.y;
+        if (!armsOnly || isolatedArmEdge(point, side)) {
+          const arm = limbDelta(p, shoulders[side], elbows[side], scale);
+          dx += arm.x; dy += arm.y;
+        }
         if (mode === 'slim') {
           const thigh = limbDelta(p, hips[side], knees[side], 1 - targets.slim.thighReductionPercent / 100);
           dx += thigh.x; dy += thigh.y;
         }
       }
     }
-    if (mode === 'muscle') {
-      const yWeight = bell((p.y - shoulder.y - torsoHeight * .1) / (torsoHeight * .5));
-      dx += (p.x - shoulder.x) * targets.muscle.shoulderIncreasePercent / 100 * yWeight * torsoWeight;
+    if (mode === 'muscle' && !armsOnly) {
+      const yWeight = shouldersOnly
+        ? bell((p.y - shoulder.y) / (torsoHeight * .28))
+        : bell((p.y - shoulder.y - torsoHeight * .1) / (torsoHeight * .5));
+      dx += (p.x - shoulder.x) * targets.muscle.shoulderIncreasePercent / 100 * yWeight * torsoWeight * (shouldersOnly ? shoulderEdgeWeight(point) : 1);
     }
     if (mode === 'proportions' && ankle.y > hip.y && hip.y > shoulder.y) {
       // Solve L'/T' = (L/T)*(1+target), keeping shoulder and ankle positions fixed.
@@ -195,6 +248,6 @@ export function buildBodyContourPreview(
   // An eligible edge elsewhere in the mask is not evidence of a target in the
   // current region. If nothing moves, the UI must show an adjustable area guide
   // instead of two coincident paths presented as a predicted contour change.
-  const targetAvailable = mode !== 'breast' || targetPath !== originalPath;
+  const targetAvailable = !absOnly && (!(mode === 'breast' || armsOnly || shouldersOnly) || targetPath !== originalPath);
   return { originalPath, targetPath, targetAvailable, region, guideRegion };
 }

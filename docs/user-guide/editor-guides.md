@@ -4,7 +4,7 @@
 
 Sign in for batch editing, then select **Choose photos**. Hold Ctrl on Windows or ⌘ on Mac to select several photos. Before starting, you can add or remove photos and drag them into the order you want.
 
-Set the mode, intensity and any extra instructions once. The purple outline on the preview photo shows the proposed adjustment. The edit button shows the total cost, such as **Edit 3 photos · 30 credits**. If you need more credits, the editor shows how many are missing and provides a purchase link.
+Set the mode or target area, intensity and any extra instructions once. The purple outline on the preview photo is a guide, not a generated result. The edit button shows the total cost, such as **Edit 3 photos · 30 credits**. If you need more credits, the editor shows how many are missing and provides a purchase link.
 
 Click the edit button once. Up to three photos are processed at the same time. Keep the page open and follow the completed and active photo counts. Each finished result appears in its original position. Drag the divider on each result to compare it with your original, or use the expand icon for a larger view. Download individual photos or choose **Download all (ZIP)** to save the finished batch together.
 
@@ -12,15 +12,38 @@ ZIP downloads reuse photos already loaded in the results. Any remaining files do
 
 ## Focused editing pages
 
-- `/ai-muscle-generator` shows an athletic build, broader shoulders only, and a shoulder-and-waist combination.
+Local update, not yet deployed: selecting **Muscle** on the homepage shows **Athletic build**, **Arms**, **Shoulders** and **Abs**, using the same settings, actions and generation targets as the muscle tool page. The four general modes remain available above the area choices. Switching to another mode clears the muscle target. Single photos and batches use the selected area; the shoulder example selects Shoulders automatically. The mixed shoulders-and-waist example keeps its custom instructions until you choose a specific muscle area.
+
+Skinny Filter, Muscle Generator, Breast Expansion, Waist Slimmer and Leg Lengthener each open with controls for their own editing goal.
+
+In **Try an example**, click a thumbnail to load that example's original photo and settings. You can also select **View example**, then **Use example photo**. The saved example result is labeled separately; changing settings requires a new edit. Loading a sample does not generate an image, use the free trial or spend credits. Select the tool's edit action when ready.
+
+**Use on my photo** keeps your uploaded photo and copies the example settings. If you have no photo or are using a sample, it opens the photo picker so you can select your own.
+
+- `/ai-muscle-generator` shows two real cases: an athletic build and broader shoulders only.
 - `/leg-lengthener` shows the dedicated longer-legs case.
 - `/waist-slimmer` shows the waist-only case.
 
-Every tool page uses the homepage's same workbench, example strip, image actions and comparison gallery. Initially there is no photo/result and extra instructions are blank. Home and Body Editor start at Slim 70/100; Skinny Filter and Waist Slimmer at Slim 60/100; Muscle at Muscle 60/100; Leg Lengthener at Proportions 60/100; Breast Expansion at Breast 40/100. These are entry defaults: uploading a photo or changing fields does not reset your choices. Body Editor shows all ten cases; Skinny Filter shows its Slim cases; Breast Expansion shows its two Breast cases. The upper strip and lower gallery always show the same relevant cases. Choosing a case loads its original photo and exact mode, intensity and optional instructions, overriding the initial values. Uploading afterward preserves your current settings. Selecting a case does not generate or spend credits. Review or change the settings before selecting Edit Photo.
+Every tool page shares uploads, examples, result comparisons, credits and batch ZIP downloads. Waist Slimmer and Leg Lengthener open with their target already selected at 60/100. Adjust **Waist slimming** or **Leg lengthening**, then select **Slim waist** or **Lengthen legs**. Single photos and batches use the same focused request. Extra instructions are optional: clearing them does not switch to whole-body slimming or add waist slimming to a leg edit. Use Tools to choose another goal.
+
+The waist page shows its waist-only example; the leg page shows its full-body leg-proportion example. Applying a case changes the strength and optional instructions while keeping the page's target. The purple outline is a guide, not the finished result. Review the generated photo and use its comparison before downloading.
+
+**Skinny Filter** starts at 60/100 and targets the waist, abdomen, upper arms and thighs while requesting unchanged height and bust size. **Breast Expansion** starts at 40/100 and targets fullness under the original clothing, with neckline and coverage preserved. Both have dedicated settings and edit actions instead of the general four-mode controls.
+
+**AI Muscle Generator** starts with **Athletic build** at 60/100. Select one of four areas:
+
+- **Athletic build** adjusts shoulders, arms, chest and visible core; select **Add muscle**.
+- **Arms** adjusts arm muscles only; select **Build arms**.
+- **Shoulders** adjusts shoulder contours only; select **Define shoulders**.
+- **Abs** adds definition only to abdominal skin already visible in the original; select **Define abs**. It does not uncover skin or add muscle details to clothing.
+
+Adjust strength and review the displayed credit cost before pressing the selected action. Choose several photos to apply the same target and settings to a batch, then compare the individual results or download the finished batch ZIP. Extra instructions are optional and only refine the selected scope. Clearing them does not remove the target. A saved shoulder example selects **Shoulders**; the athletic example selects **Athletic build**.
+
+Home and Body Editor retain the general four-mode controls and start at Slim 70/100. The upper example strip and lower gallery show each page's relevant cases. Uploading preserves the current settings, and selecting an example does not generate or spend credits.
 
 ## Free guest edit and welcome credits
 
-You can generate one successful guest edit per browser without signing in. Afterward, sign in or create an account in the editor dialog. Your current photo, result and settings stay in place. Your account receives 10 welcome credits once, enough for one generation. These are ordinary credits: use them for a fresh edit or for Continue editing. Signing in, registering or loading a continued result does not automatically generate a photo or spend credits.
+You can generate one successful guest edit per browser without signing in. Afterward, sign in or create an account in the editor dialog. Your current photo, result and settings stay in place. Your account receives 30 welcome credits once (local update, not yet deployed). These are ordinary credits: use them for a fresh edit or for Continue editing. Signing in, registering or loading a continued result does not automatically generate a photo or spend credits.
 
 The editor displays the current balance and the 10-credit generation cost. When the balance is insufficient, **Get credits** opens the credit packs. Closing the dialog returns you to your photos and settings. Opening or downloading an existing result remains available. Repeated login or refresh does not issue another welcome grant. Legacy account-trial grants count as already received. Failed credit-based generations return their original debit.
 
@@ -32,7 +55,11 @@ Select **Edit Photo** when the next settings are ready. That creates a separate 
 
 ## Output specifications
 
-After a generated result finishes loading, the editor shows its actual pixel dimensions, file format and file size below the result. My works displays the same information on each loaded image card and in the large-image view. These values describe the generated file, not the size of its onscreen preview. Download keeps the original generated bytes; the service does not add an unverified HD/4K label or upscale the file during download.
+The local configuration now requests `nano-banana-2` with fixed 4K output for account edits, guest trials, batches and topic tools. The original photo and edit settings are sent through the native Gemini endpoint with `imageConfig.imageSize: "4K"`. A real example returned a 3584 × 4780 JPEG; output dimensions follow the image aspect ratio. These settings are fixed on the server. This change has not been deployed.
+
+The editor no longer shows pixel dimensions, format or file size below a result. My works can still display file details. Download keeps the original generated bytes; the service does not add an unverified HD/4K label or upscale the file during download.
+
+Generated files can be up to 20 MB. Continue editing reuses files up to 10 MB unchanged. Larger results are encoded as a WebP reference within the 10 MB upload limit, retaining the same pixel width and height. This affects only the next edit's input; the saved result and its download remain unchanged.
 
 ## Privacy and image deletion
 
@@ -50,7 +77,9 @@ While signed in, choose **My works** in the header (or the mobile menu) to view 
 
 Results are available for 30 days from creation. Download anything you want to keep. Expired results stop being accessible immediately; deployed Cloudflare Workers clean stored files hourly, and visiting My works also cleans the signed-in user's expired results. Guest results are not imported into an account's history. Original uploads remain local and are not archived in My works.
 
-AI Body Editor uses the same editor on its homepage and three topic guides. The homepage uploader is directly below the short title at the top, with ten real editing examples to try. The selected example's saved comparison is beside it on desktop and below it on mobile. Tools opens advice about body reshaping, slimming and clothed bust proportions.
+## General editor controls
+
+AI Body Editor uses the same editing foundation on its homepage and topic tools. The homepage uploader is directly below the short title at the top, with ten real editing examples to try. The selected example's saved comparison is beside it on desktop and below it on mobile. Tools opens the dedicated editing pages. The general controls below apply to Home and Body Editor; focused tools use their own target settings described above.
 
 Choose one JPG, PNG or WebP image up to 10 MB. Use a clear, clothed adult portrait that you have permission to edit. Selecting the file creates a local preview; it is sent for processing only when you submit an edit.
 
@@ -71,7 +100,7 @@ The outline is a target guide, not a guaranteed prediction of the generated resu
 
 Breast preview limits contour changes to plausible visible torso edges and excludes detected arm paths. Breast mode always shows a purple dashed ellipse marking the approximate chest area alongside the original outline, with a purple target contour when usable side-edge changes are available. The ellipse position is estimated from shoulder and hip landmarks; the model does not specifically segment the chest. Other modes do not show this ellipse. The ellipse grows or shrinks continuously as you move Intensity, indicating the requested strength rather than predicting an exact edited silhouette. Select **Align** to move it with a drag or arrow keys, and **Reset alignment** to restore its position. Changing intensity preserves your aligned position. These controls adjust the local preview only; they do not change generation inputs. A covered boundary cannot be measured precisely from the silhouette, and the preview does not invent it. You can still generate an edit.
 
-Select **Edit Photo** to generate your first guest result free without signing in. The allowance is one successful edit per browser; keep cookies to retain access and quota. If generation fails, the free opportunity is restored, subject to retry limits. Once used, sign in to receive the one-time 10-credit welcome grant. Your selected original stays available while signing in. Signed-in edits cost 10 credits each; a failed edit returns consumed credits. Changing mode or intensity and generating again is another edit.
+Select **Edit Photo** to generate your first guest result free without signing in. The allowance is one successful edit per browser; keep cookies to retain access and quota. If generation fails, the free opportunity is restored, subject to retry limits. Once used, sign in to receive the one-time 30-credit welcome grant (local update, not yet deployed). Your selected original stays available while signing in. Signed-in edits cost 10 credits each; a failed edit returns consumed credits. Changing mode or intensity and generating again is another edit.
 
 While processing, wait for the result instead of submitting again. If the connection is interrupted, check the edit status before starting another edit. Reloading the same browser tab can recover the pending or completed result using its guest cookie or account session without generating another image. After a reload, the result remains downloadable, but the local original is no longer available for side-by-side comparison.
 

@@ -8,6 +8,8 @@ export interface PaymentParams {
   currency?: string;
   plan?: PaymentPlan;
   metadata?: Record<string, any>;
+  /** Stable for retries of the same one-time Checkout order. */
+  checkoutExpiresAt?: number;
 }
 
 export interface PaymentResult {

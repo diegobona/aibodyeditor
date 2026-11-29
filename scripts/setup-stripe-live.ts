@@ -117,12 +117,20 @@ async function retirePreviousPrices(stripe: Stripe) {
     previous.push({ product, prices });
   }
   for (const { product, prices } of previous) {
+    // Stripe does not allow archiving a product's default Price. Retire the
+    // product itself and keep that immutable Price for historical orders.
+    await stripe.products.update(product.id, { active: false });
+    console.log(JSON.stringify({ archivedProduct: product.id, plan: product.metadata.planId }));
+    const defaultPriceId = typeof product.default_price === 'string'
+      ? product.default_price : product.default_price?.id;
     for (const price of prices) {
+      if (price.id === defaultPriceId) {
+        console.log(JSON.stringify({ retainedDefaultPrice: price.id, archivedProduct: product.id }));
+        continue;
+      }
       await stripe.prices.update(price.id, { active: false });
       console.log(JSON.stringify({ archivedPrice: price.id, plan: price.metadata.planId }));
     }
-    await stripe.products.update(product.id, { active: false });
-    console.log(JSON.stringify({ archivedProduct: product.id, plan: product.metadata.planId }));
   }
 }
 

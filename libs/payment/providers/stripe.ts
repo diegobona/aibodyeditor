@@ -94,7 +94,7 @@ export class StripeProvider implements PaymentProvider {
       mode: 'payment',
       adaptive_pricing: { enabled: false },
       integration_identifier: 'aibodyeditor-checkout-kmrfqvaz',
-      expires_at: Math.floor(Date.now() / 1000) + 2 * 60 * 60,
+      expires_at: params.checkoutExpiresAt ?? Math.floor(Date.now() / 1000) + 2 * 60 * 60,
       payment_intent_data: { metadata: { orderId: params.orderId, userId: params.userId, planId: params.planId } },
       success_url: `${config.app.payment.successUrl}?session_id={CHECKOUT_SESSION_ID}&provider=stripe`,
       cancel_url: config.app.payment.cancelUrl,
