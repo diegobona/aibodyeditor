@@ -23,7 +23,7 @@ import { SubscriptionCard } from './subscription-card'
 import { CreditsCard } from './credits-card'
 import { OrdersCard } from './orders-card'
 import { LinkedAccountsCard } from './linked-accounts-card'
-import { ChangePasswordDialog } from './change-password-dialog'
+// import { ChangePasswordDialog } from './change-password-dialog'
 import { DeleteAccountDialog } from './delete-account-dialog'
 import { AffiliateCard } from '@libs/react-shared/components/affiliate-card'
 import { WithdrawalCard } from '@libs/react-shared/components/withdrawal-card'
@@ -61,7 +61,7 @@ export function DashboardTabs({
 }: DashboardTabsProps) {
   const { t } = useTranslation()
   const [activeTab, setActiveTab] = useState<TabType>('profile')
-  const [showChangePasswordDialog, setShowChangePasswordDialog] = useState(false)
+  // const [showChangePasswordDialog, setShowChangePasswordDialog] = useState(false)
   const [showDeleteAccountDialog, setShowDeleteAccountDialog] = useState(false)
   const affiliateEnabled = useAffiliateEnabled()
 
@@ -173,6 +173,7 @@ export function DashboardTabs({
               <CardContent className="p-6">
                 <h3 className="mb-4 text-lg font-medium">{t.dashboard.accountManagement.title}</h3>
                 <div className="space-y-4">
+                  {/* Email password controls disabled.
                   <div className="flex items-center justify-between rounded-lg border p-4">
                     <div>
                       <p className="font-medium">{t.dashboard.accountManagement.changePassword.title}</p>
@@ -182,6 +183,7 @@ export function DashboardTabs({
                       {t.dashboard.accountManagement.changePassword.button}
                     </Button>
                   </div>
+                  */}
                   <div className="flex items-center justify-between rounded-lg border border-red-200 p-4">
                     <div>
                       <p className="font-medium text-red-600">{t.dashboard.accountManagement.deleteAccount.title}</p>
@@ -194,7 +196,7 @@ export function DashboardTabs({
                 </div>
               </CardContent>
             </Card>
-            <ChangePasswordDialog open={showChangePasswordDialog} onOpenChange={setShowChangePasswordDialog} />
+            {/* <ChangePasswordDialog open={showChangePasswordDialog} onOpenChange={setShowChangePasswordDialog} /> */}
             <DeleteAccountDialog open={showDeleteAccountDialog} onOpenChange={setShowDeleteAccountDialog} />
           </div>
         )

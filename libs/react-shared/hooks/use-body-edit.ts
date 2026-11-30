@@ -45,6 +45,8 @@ const uuid =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 // Deduplicate initializers across React StrictMode and simultaneously mounted editors.
+// Anonymous trials disabled; retain the former initializer without issuing cookies.
+/*
 let guestInitialization: Promise<{ ownerId: string; remaining: number }> | undefined;
 function initializeGuest() {
   if (!guestInitialization) {
@@ -57,6 +59,7 @@ function initializeGuest() {
   }
   return guestInitialization;
 }
+*/
 
 /** Browser orchestration; provider settings, prompts and billing stay on the server. */
 export function useBodyEdit(accountId?: string, authPending = false) {
@@ -146,12 +149,15 @@ export function useBodyEdit(accountId?: string, authPending = false) {
     };
   }, []);
 
+  // Anonymous trial initialization disabled. Historical task recovery stays enabled.
+  /*
   useEffect(() => {
     let active = true;
     setGuestRemaining(null);
     if (!accountId && !authPending) void initializeGuest().then(value => { if (active) setGuestRemaining(value.remaining); }).catch(() => undefined);
     return () => { active = false; };
   }, [accountId, authPending]);
+  */
 
   async function read(response: Response, expectedRequest: string, expectedOwner: string, lookupByRequestId = false): Promise<void> {
     const body = await response.json();
@@ -284,6 +290,7 @@ export function useBodyEdit(accountId?: string, authPending = false) {
     focus?: BodyEditFocus,
   ) {
     if (busy.current || authPending) return;
+    if (!accountId) { setError({ code: 'UNAUTHORIZED' }); return; }
     try { focus = normalizeBodyEditFocus(focus, mode); }
     catch { setError({ code: 'INVALID_INPUT' }); return; }
     let normalizedInstructions: string;
@@ -293,6 +300,8 @@ export function useBodyEdit(accountId?: string, authPending = false) {
       setError({ code: "INVALID_INSTRUCTIONS" });
       return;
     }
+    // Retained guest reservation path; new submissions require an account above.
+    /*
     if (!accountId) {
       busy.current = true; setActivity('editing'); setError(null);
       try {
@@ -305,6 +314,7 @@ export function useBodyEdit(accountId?: string, authPending = false) {
         finish(); return;
       }
     }
+    */
     const requestId = crypto.randomUUID();
     lastInstructions.current = { requestId, text: normalizedInstructions };
     recovery.current = { ownerId, requestId, startedAt: Date.now(), ...(focus ? { focus } : {}), ...(normalizedInstructions ? {} : { presetOnly: true as const }) };

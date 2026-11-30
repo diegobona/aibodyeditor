@@ -20,7 +20,8 @@ type Item = { title: string; description: string };
 
 const guideScreenshots = ["intensity", "target", "reuse"] as const;
 const editorBenefits = [
-  { key: "guestTrial", icon: Sparkles, style: "bg-violet-100 text-violet-950" },
+  // Anonymous trial benefit disabled; retain the entry for reference.
+  // { key: "guestTrial", icon: Sparkles, style: "bg-violet-100 text-violet-950" },
   { key: "signupCredits", icon: Gift, style: "bg-amber-100 text-amber-950" },
   { key: "batch", icon: Images, style: "bg-indigo-100 text-indigo-950" },
   { key: "localPreview", icon: Image, style: "bg-teal-100 text-teal-950" },

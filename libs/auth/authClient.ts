@@ -5,7 +5,7 @@ import { genericOAuthClient, adminClient, phoneNumberClient  } from "better-auth
 const plugins = [
   genericOAuthClient(),
   adminClient(),
-  phoneNumberClient()
+  // phoneNumberClient() // Google-only authentication; legacy client retained.
 ]
 
 export const authClientVue = createAuthClientVue({

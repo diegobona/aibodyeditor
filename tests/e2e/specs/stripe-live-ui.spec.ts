@@ -87,7 +87,7 @@ test('mini purchase preserves sign-in returnTo and submits only the mocked bodyM
       session: { id: 'mini-session', userId: 'mini-fixture', expiresAt: '2099-01-01T00:00:00Z' },
       user: { id: 'mini-fixture', name: 'Mini fixture', email: 'mini@example.invalid', emailVerified: true },
     } : null })
-    if (path === '/api/body-edit/account') return route.fulfill({ json: { ownerId: 'mini-fixture', balance: 30, welcomeCredits: 20, bonusGranted: false } })
+    if (path === '/api/body-edit/account') return route.fulfill({ json: { ownerId: 'mini-fixture', balance: 30, welcomeCredits: 15, bonusGranted: false } })
     if (path === '/api/payment/initiate') {
       if (request.method() === 'GET') return route.fulfill({ json: { miniPurchased: false } })
       payloads.push(request.postDataJSON())
@@ -127,7 +127,7 @@ test('mini purchased accounts see the used offer while main packs remain availab
       session: { id: 'used-mini-session', userId: 'used-mini', expiresAt: '2099-01-01T00:00:00Z' },
       user: { id: 'used-mini', name: 'Mini fixture', email: 'mini@example.invalid', emailVerified: true },
     } })
-    if (path === '/api/body-edit/account') return route.fulfill({ json: { ownerId: 'used-mini', balance: 50, welcomeCredits: 20, bonusGranted: false } })
+    if (path === '/api/body-edit/account') return route.fulfill({ json: { ownerId: 'used-mini', balance: 50, welcomeCredits: 15, bonusGranted: false } })
     if (path === '/api/payment/initiate') {
       if (request.method() === 'GET') return route.fulfill({ json: { miniPurchased: state } })
       posts++; state = true

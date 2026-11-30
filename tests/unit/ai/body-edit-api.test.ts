@@ -222,18 +222,18 @@ describe('welcome account initialization boundary', () => {
   const request = (origin = ORIGIN) => new Request(`${API_URL}/account`, { method: 'POST', headers: { Origin: origin } });
   test('initializes the authenticated account only and returns private balance data', async () => {
     const { getUser, service, getConfig, readImage } = setup();
-    const initializeAccount = vi.fn(async () => ({ balance: 20, bonusGranted: true, welcomeCredits: 20 }));
+    const initializeAccount = vi.fn(async () => ({ balance: 15, bonusGranted: true, welcomeCredits: 15 }));
     const handlers = createBodyEditHandlers({ getUser, service, getConfig, readImage, initializeAccount });
     const response = await handlers.account(request());
     expect(response.status).toBe(200);
     expect(response.headers.get('Cache-Control')).toContain('no-store');
-    expect(await response.json()).toEqual({ ownerId: 'user-owner', balance: 20, bonusGranted: true, welcomeCredits: 20 });
+    expect(await response.json()).toEqual({ ownerId: 'user-owner', balance: 15, bonusGranted: true, welcomeCredits: 15 });
     expect(initializeAccount).toHaveBeenCalledExactlyOnceWith('user-owner', expect.any(Date));
     expect(service.submit).not.toHaveBeenCalled();
   });
   test('denies foreign origins, guests and bans before issuing a grant', async () => {
     const { getUser, service, getConfig, readImage } = setup();
-    const initializeAccount = vi.fn(async () => ({ balance: 20, bonusGranted: true, welcomeCredits: 20 }));
+    const initializeAccount = vi.fn(async () => ({ balance: 15, bonusGranted: true, welcomeCredits: 15 }));
     const handlers = createBodyEditHandlers({ getUser, service, getConfig, readImage, initializeAccount });
     await expectError(await handlers.account(request('https://other.example')), 403, 'INVALID_ORIGIN');
     getUser.mockResolvedValue(null);

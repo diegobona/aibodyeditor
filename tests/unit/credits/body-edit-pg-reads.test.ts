@@ -109,8 +109,8 @@ describe('PostgreSQL account and image read shortcuts', () => {
 
   test('a previously claimed bonus reads the latest balance without a lock or new connection context', async () => {
     const f = fixture([[{ ...account, welcome_claimed: true }], [{ ...account, credit_balance: '10', welcome_claimed: true }]]);
-    expect(await f.paid.initializeAccount('owner', now)).toEqual({ balance: 20, bonusGranted: false, welcomeCredits: 20 });
-    expect(await f.paid.initializeAccount('owner', now)).toEqual({ balance: 10, bonusGranted: false, welcomeCredits: 20 });
+    expect(await f.paid.initializeAccount('owner', now)).toEqual({ balance: 20, bonusGranted: false, welcomeCredits: 15 });
+    expect(await f.paid.initializeAccount('owner', now)).toEqual({ balance: 10, bonusGranted: false, welcomeCredits: 15 });
     expectReadOnly(f, 2);
     expect(f.query.mock.calls[0][1]).toEqual(['owner', 'body_edit_trial:owner']);
   });
@@ -128,24 +128,24 @@ describe('PostgreSQL account and image read shortcuts', () => {
 
   test('first welcome credits keep the atomic grant and ledger transaction', async () => {
     const before = { ...account, credit_balance: '0' };
-    const after = { ...account, credit_balance: '20' };
+    const after = { ...account, credit_balance: '15' };
     const f = fixture([[{ ...before, welcome_claimed: false }], [], [before], [], [], [after], [], [after], [], [{ ...after, welcome_claimed: true }]]);
-    expect(await f.paid.initializeAccount('owner', now)).toEqual({ balance: 20, bonusGranted: true, welcomeCredits: 20 });
-    expect(await f.paid.initializeAccount('owner', now)).toEqual({ balance: 20, bonusGranted: false, welcomeCredits: 20 });
+    expect(await f.paid.initializeAccount('owner', now)).toEqual({ balance: 15, bonusGranted: true, welcomeCredits: 15 });
+    expect(await f.paid.initializeAccount('owner', now)).toEqual({ balance: 15, bonusGranted: false, welcomeCredits: 15 });
     expect(f.withFresh).toHaveBeenCalledTimes(1);
     const sql = f.query.mock.calls.map(([text]) => text);
     expect(sql.filter(text => text.startsWith('UPDATE "user"'))).toHaveLength(1);
     expect(sql.filter(text => text.startsWith('INSERT INTO credit_transaction'))).toHaveLength(1);
     expect(sql.at(-2)).toBe('COMMIT');
-    expect(f.query.mock.calls.find(([text]) => text.startsWith('UPDATE "user"'))?.[1]).toEqual([20, now, 'owner']);
+    expect(f.query.mock.calls.find(([text]) => text.startsWith('UPDATE "user"'))?.[1]).toEqual([15, now, 'owner']);
     expect(f.query.mock.calls.find(([text]) => text.startsWith('INSERT INTO credit_transaction'))?.[1]).toEqual([
-      'body_edit_trial:owner', 'owner', 'bonus', '20', '20', 'body_edit_trial', expect.any(String), now,
+      'body_edit_trial:owner', 'owner', 'bonus', '15', '15', 'body_edit_trial', expect.any(String), now,
     ]);
   });
 
   test('a legacy ten-credit grant remains claimed without a retroactive top-up', async () => {
     const f = fixture([[{ ...account, credit_balance: '10', welcome_claimed: true }]]);
-    expect(await f.paid.initializeAccount('owner', now)).toEqual({ balance: 10, bonusGranted: false, welcomeCredits: 20 });
+    expect(await f.paid.initializeAccount('owner', now)).toEqual({ balance: 10, bonusGranted: false, welcomeCredits: 15 });
     expectReadOnly(f);
     expect(f.query.mock.calls[0][0]).toContain('EXISTS (SELECT 1 FROM credit_transaction WHERE id = $2)');
     expect(f.query.mock.calls[0][1]).toEqual(['owner', 'body_edit_trial:owner']);
@@ -153,7 +153,7 @@ describe('PostgreSQL account and image read shortcuts', () => {
 
   test('a competing welcome grant is rechecked after acquiring the user lock', async () => {
     const f = fixture([[{ ...account, welcome_claimed: false }], [], [account], [{ id: 'body_edit_trial:owner' }], [account], []]);
-    expect(await f.paid.initializeAccount('owner', now)).toEqual({ balance: 20, bonusGranted: false, welcomeCredits: 20 });
+    expect(await f.paid.initializeAccount('owner', now)).toEqual({ balance: 20, bonusGranted: false, welcomeCredits: 15 });
     expect(f.withFresh).toHaveBeenCalledTimes(1);
     expect(f.query.mock.calls.some(([sql]) => /^(UPDATE|INSERT)/.test(sql))).toBe(false);
   });

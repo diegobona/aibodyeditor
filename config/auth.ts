@@ -5,7 +5,7 @@ import { getEnvForService } from './utils';
 
 export const authConfig = {
   requireEmailVerification: false,
-  // Social providers are enabled individually; email/password remains available.
+  // Google is the only login method; email/password code is commented out.
   socialLoginEnabled: true,
   passwordResetEnabled: false,
 

@@ -1,3 +1,5 @@
+import { SocialAuth, useSocialSignIn } from "@/components/social-auth";
+import GoogleIcon from "@libs/ui/icons/google.svg";
 import { useEffect, useId, useMemo, useRef, useState, type DragEvent, type RefObject } from "react";
 import { ChevronDown, Download, Images, ImageUp, LoaderCircle, PencilLine, RefreshCw, Sparkles, X } from "lucide-react";
 import { authClientReact } from "@libs/auth/authClient";
@@ -31,8 +33,8 @@ import {
 import { BODY_EDIT_CREDIT_COST } from "../../../../../config/credits";
 import { BODY_EDIT_FOCUS_MODES, MUSCLE_EDIT_FOCI, type BodyEditFocus } from "../../../../../config/body-editor-focus";
 import { useTranslation } from "@/hooks/use-translation";
-import { LoginForm } from "@/components/login-form";
-import { SignupForm } from "@/components/signup-form";
+// import { LoginForm } from "@/components/login-form";
+// import { SignupForm } from "@/components/signup-form";
 import { localizedPath } from "@/lib/i18n-path";
 import { BodyEditBatchPanel } from "./body-edit-batch-panel";
 import { PreparedPhotoList } from "./prepared-photo-list";
@@ -146,8 +148,13 @@ export function UploadDropzone({
     [dragging, setDragging] = useState(false);
   const [signinOpen, setSigninOpen] = useState(false),
     [preparing, setPreparing] = useState(false);
-  const [signup, setSignup] = useState(false);
+  // const [signup, setSignup] = useState(false);
   const [creditsOpen, setCreditsOpen] = useState(false);
+  const googleLogin = useSocialSignIn(async () => {
+    await session.refetch();
+    setSigninOpen(false);
+    setError('');
+  });
   const [loadingSample, setLoadingSample] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [continuing, setContinuing] = useState(false);
@@ -395,22 +402,29 @@ export function UploadDropzone({
     else selectPhotos(event.dataTransfer.files);
   };
   const handleSubmit = async () => {
-    if (locked || loadingSample || startLock.current) return;
+    if (locked || loadingSample || startLock.current || session.isPending || googleLogin.loadingProvider) return;
+    if (!session.data?.user) { await googleLogin.signIn('google'); return; }
     if (session.data?.user && wallet.error) { await wallet.refresh(); return; }
+    // Former batch-only sign-in path: single and batch edits now share the dialog.
+    /*
     if (prepared && !session.data?.user) {
       window.open(localizedPath('/signin', locale), '_blank', 'noopener,noreferrer');
       return;
     }
+    */
     if (needsCredits) { setCreditsOpen(true); return; }
     if (historyError) { setHistoryAttempt(value => value + 1); return; }
     if (!file) {
       inputRef.current?.click();
       return;
     }
+    // Former exhausted-guest prompt; every new edit now requires sign-in above.
+    /*
     if (!session.data?.user && editing.guestRemaining === 0) {
       setSigninOpen(true);
       return;
     }
+    */
     if (available === false) {
       setError(editCopy.errors.NOT_CONFIGURED);
       return;
@@ -731,11 +745,14 @@ export function UploadDropzone({
     else submitLabel = (focusedCopy ? (count === 1 ? focusedCopy.submitOne : focusedCopy.submitBatch) : count === 1 ? batchCopy.startBatchOne : batchCopy.startBatch)
       .replace("{count}", String(count)).replace("{total}", String(total));
   }
-  const action = !needsPhoto && <Button type="button" data-editor-primary-action size="lg" className={cn("h-12 rounded-full px-6 text-base", workbench && "w-full")}
-    disabled={pending || loadingSample || continuing || batch.running || historyLoading || session.isPending || wallet.loading}
+  const signedOut = !session.data?.user;
+  const purchaseNeeded = !locked && !wallet.loading && !wallet.error && (needsCredits || shortOnBatch);
+  const action = (!needsPhoto || signedOut || purchaseNeeded) && <Button type="button" data-editor-primary-action size="lg" className={cn("h-12 rounded-full px-6 text-base", workbench && "w-full", signedOut && "gap-2 whitespace-normal bg-orange-500 px-3 text-sm leading-tight text-white hover:bg-orange-600")}
+    aria-busy={Boolean(googleLogin.loadingProvider) || pending}
+    disabled={pending || loadingSample || continuing || batch.running || historyLoading || session.isPending || wallet.loading || Boolean(googleLogin.loadingProvider)}
     onClick={batchUncertain ? batch.checkStatus : unresolved ? () => { void editing.recover(); } : () => { void handleSubmit(); }}>
-    {((pending && !editing.checkingPrevious) || historyLoading) && <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />}
-    {editing.checkingPrevious || batchChecking ? editCopy.checkingPrevious : unresolved || batchUncertain ? editCopy.checkEdit : wallet.error ? editCopy.retryBalance : prepared ? submitLabel : needsCredits ? editCopy.getCredits : historyLoading ? editCopy.preparingNextEdit : historyError ? editCopy.retry : editing.isGuest && editing.guestRemaining === 0 ? editCopy.signinRequired : submitLabel}
+    {((pending && !editing.checkingPrevious) || historyLoading || googleLogin.loadingProvider) ? <LoaderCircle className="size-4 shrink-0 animate-spin" aria-hidden="true" /> : signedOut && <GoogleIcon className="size-4 shrink-0" aria-hidden="true" />}
+    {editing.checkingPrevious || batchChecking ? editCopy.checkingPrevious : unresolved || batchUncertain ? editCopy.checkEdit : signedOut ? editCopy.signinRequired : pending ? pendingLabel : wallet.error ? editCopy.retryBalance : purchaseNeeded ? editCopy.getCredits : prepared ? submitLabel : historyLoading ? editCopy.preparingNextEdit : historyError ? editCopy.retry : submitLabel}
   </Button>;
   const notices = <>
     {((error && !showBatchEntry) || (editError && !['INSUFFICIENT_CREDITS', 'TRIAL_EXHAUSTED'].includes(code))) && <p role="alert" id={inputId + "-error"} className="mt-3 text-sm font-medium text-destructive">
@@ -747,10 +764,11 @@ export function UploadDropzone({
       {shortOnBatch
         ? <p className="font-semibold text-destructive">{batchCopy.shortage.replace("{missing}", String(-balanceAfterBatch))}</p>
         : <p className="font-semibold">{batchCopy.projectedBalance.replace("{balance}", String(balanceAfterBatch))}</p>}
-    </div> : !prepared && <p className="mt-3 text-xs leading-relaxed text-muted-foreground" role="status">{editing.isGuest ? editing.guestRemaining === 0 ? editCopy.guestUsedNote : editCopy.trialNote
+    </div> : !prepared && <p className="mt-3 text-xs leading-relaxed text-muted-foreground" role="status">{editing.isGuest ? editCopy.trialNote
       : wallet.loading ? editCopy.loadingBalance : wallet.error ? editCopy.balanceError
       : editCopy.balanceNote.replace('{balance}', String(wallet.account?.balance ?? 0)).replace('{credits}', String(cost))}</p>}
     {wallet.account?.bonusGranted && <p className="mt-1 text-xs text-primary" role="status">{editCopy.welcomeNote.replace('{credits}', String(wallet.account.welcomeCredits))}</p>}
+    {purchaseNeeded && <p data-editor-purchase-prompt className="mt-2 text-sm font-medium text-primary" role="status">{editCopy.buyCreditsHint}</p>}
   </>;
   const download = editing.result && <Button asChild variant="outline" size="sm" className="rounded-full">
     <a href={editing.result.result.downloadUrl} download title={t.imageDetails.downloadOriginal} aria-label={editCopy.download} aria-disabled={downloading} onClick={event => { event.preventDefault(); void downloadResult(); }}>
@@ -868,17 +886,22 @@ export function UploadDropzone({
       </>}
       <Dialog open={signinOpen} onOpenChange={setSigninOpen}>
         <DialogContent className="max-h-[90vh] overflow-y-auto">
-          <DialogHeader><DialogTitle>{signup ? t.auth.signup.title : editCopy.signinTitle}</DialogTitle><DialogDescription>{editCopy.signinDescription}</DialogDescription></DialogHeader>
+          <DialogHeader><DialogTitle>{editCopy.signinTitle}</DialogTitle><DialogDescription>{editCopy.signinDescription}</DialogDescription></DialogHeader>
+          {/* Email signup/login disabled; retained for reference.
           {signup ? <SignupForm onSignin={() => setSignup(false)} onSuccess={async () => { await session.refetch(); setSigninOpen(false); setError(''); }} />
             : <LoginForm onSignup={() => setSignup(true)} onSuccess={async () => { await session.refetch(); setSigninOpen(false); setError(''); }} />}
+          */}
+          <SocialAuth onSuccess={async () => { await session.refetch(); setSigninOpen(false); setError(''); }} />
         </DialogContent>
       </Dialog>
       <Dialog open={creditsOpen} onOpenChange={setCreditsOpen}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto">
-          <DialogHeader><DialogTitle>{editCopy.creditsTitle}</DialogTitle><DialogDescription>{editCopy.creditsDescription.replace('{credits}', String(cost))}</DialogDescription></DialogHeader>
+        <DialogContent data-credit-purchase-dialog className="max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-[calc(100%-1rem)] gap-3 overflow-y-auto rounded-2xl p-3 sm:max-w-[900px] sm:gap-4 sm:p-5">
+          <DialogHeader className="gap-1 pr-7 text-left"><DialogTitle className="text-base sm:text-xl">{editCopy.creditsTitle}</DialogTitle><DialogDescription className="text-xs">{t.home.pricing.quality}</DialogDescription></DialogHeader>
           <CreditPackOptions />
-          <p className="text-xs text-muted-foreground">{editCopy.packTerms}</p>
-          <Button type="button" onClick={() => setCreditsOpen(false)}>{editCopy.backToEditor}</Button>
+          <div className="flex items-center justify-between gap-3 border-t pt-3">
+            <p className="text-xs leading-snug text-muted-foreground">{editCopy.packTerms}</p>
+            <Button type="button" variant="outline" className="h-9 shrink-0 rounded-xl px-3 text-xs" onClick={() => setCreditsOpen(false)}>{editCopy.backToEditor}</Button>
+          </div>
         </DialogContent>
       </Dialog>
     </div>

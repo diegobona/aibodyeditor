@@ -2,9 +2,11 @@
 export const enEditingTopics = {
   muscleGenerator: {
     keyword: 'AI muscle generator',
-    metadata: { title: 'AI Muscle Generator – Add Muscle to Your Photo Free Online', description: 'Try the AI muscle generator free online with no sign up for your first edit. Add shoulder, arm or chest definition to a clothed photo, then download.' },
+    // Disabled anonymous-trial copy: metadata: { title: 'AI Muscle Generator – Add Muscle to Your Photo Free Online', description: 'Try the AI muscle generator free online with no sign up for your first edit. Add shoulder, arm or chest definition to a clothed photo, then download.' },
+    metadata: { title: 'AI Muscle Generator – Add Muscle to Your Photo Free Online', description: 'Sign up for 15 free credits to try the AI muscle generator online. Add shoulder, arm or chest definition to a clothed photo, then download.' },
     breadcrumb: 'AI Muscle Generator',
-    hero: { title: 'AI Muscle Generator', subtitle: 'Choose an athletic build or focus on your arms, shoulders or abs.', note: 'Clothed adult photos · Adjustable intensity · One free guest edit' },
+    // Disabled anonymous-trial copy: hero: { title: 'AI Muscle Generator', subtitle: 'Choose an athletic build or focus on your arms, shoulders or abs.', note: 'Clothed adult photos · Adjustable intensity · One free guest edit' },
+    hero: { title: 'AI Muscle Generator', subtitle: 'Choose an athletic build or focus on your arms, shoulders or abs.', note: 'Clothed adult photos · Adjustable intensity · 15 credits at sign-up' },
     beforeAfter: {
       title: 'AI muscle generator before and after',
       beforeLabel: 'Before: original portrait',
@@ -42,7 +44,8 @@ export const enEditingTopics = {
       ]
     },
     faq: { title: 'AI muscle generator questions', items: [
-      { question: 'Is the AI muscle generator free? Do I need to sign up?', answer: 'Your first successful guest edit is free without sign-up. Register to receive 20 welcome credits. Batch editing requires an account and enough credits for the selected photos.' },
+      // Disabled anonymous-trial copy: { question: 'Is the AI muscle generator free? Do I need to sign up?', answer: 'Your first successful guest edit is free without sign-up. Register to receive 20 welcome credits. Batch editing requires an account and enough credits for the selected photos.' },
+      { question: 'Is the AI muscle generator free? Do I need to sign up?', answer: 'Register to receive 15 welcome credits. Each photo edit costs 10 credits and requires sign-in. Batch editing requires an account and enough credits for the selected photos.' },
       { question: 'Can I edit only my arms, shoulders or abs?', answer: 'Yes. Select Arms, Shoulders or Abs directly. Extra instructions can refine the selected area but are not needed to choose it. Abs only defines abdominal skin already visible in the original.' },
       { question: 'What does strength control?', answer: 'The 1–100 slider sets the requested amount of change. It is not a body measurement or a percentage of muscle gain. Compare the generated result with your original; the purple outline is only a guide.' },
       { question: 'Are my photos saved?', answer: 'The original is sent for processing only when you generate and is not persistently stored by this site. Results are stored privately for a limited time. Signed-in users can delete them in My works; see the Privacy Policy for processing and retention details.' }
@@ -53,7 +56,8 @@ export const enEditingTopics = {
     keyword: 'leg lengthener',
     metadata: { title: 'Leg Lengthener | Edit Leg Proportions in Your Photos', description: 'Lengthen legs in full-body photos with a focused AI editor. Adjust the strength, preserve body width, compare results and edit one photo or a batch.' },
     breadcrumb: 'Leg Lengthener',
-    hero: { title: 'Leg Lengthener', subtitle: 'Lengthen leg proportions without slimming your waist. Choose a full-body photo to start.', note: 'Full-body clothed photos · Leg-focused editing · One free guest edit' },
+    // Disabled anonymous-trial copy: hero: { title: 'Leg Lengthener', subtitle: 'Lengthen leg proportions without slimming your waist. Choose a full-body photo to start.', note: 'Full-body clothed photos · Leg-focused editing · One free guest edit' },
+    hero: { title: 'Leg Lengthener', subtitle: 'Lengthen leg proportions without slimming your waist. Choose a full-body photo to start.', note: 'Full-body clothed photos · Leg-focused editing · 15 credits at sign-up' },
     examples: { title: 'Real longer-legs edit', description: 'Compare the original photo with its longer-legs edit. Try the photo and exact settings, then adapt them to your own photo.' },
     what: {
       title: 'Edit leg proportions in context',
@@ -86,7 +90,8 @@ export const enEditingTopics = {
       { question: 'Will the tool also slim my waist?', answer: 'No waist-slimming goal is included. Every request targets leg proportions and asks to preserve waist, hip, chest and arm widths, even with extra instructions left blank. Review the generated image for unintended changes.' },
       { question: 'Does intensity set a specific number of centimetres?', answer: 'No. Intensity is a strength from 1 to 100. It is not a measurement, a height calculator or an exact percentage of leg extension. The final appearance depends on the source photo and the generated edit.' },
       { question: 'Can I use a seated or cropped photo?', answer: 'You can submit a supported photo, but a clear standing full-body image makes this particular goal easier to assess. If the feet or most of the legs are missing, choose another original to judge the result more usefully.' },
-      { question: 'Will selecting a case use my free edit?', answer: 'No. Loading a case and changing settings do not generate an image. Only selecting Lengthen legs starts a new generation under the existing guest or account credit rules.' }
+      // Disabled anonymous-trial copy: { question: 'Will selecting a case use my free edit?', answer: 'No. Loading a case and changing settings do not generate an image. Only selecting Lengthen legs starts a new generation under the existing guest or account credit rules.' }
+      { question: 'Will selecting a case use my free edit?', answer: 'No. Loading a case and changing settings do not generate an image. Only selecting Lengthen legs starts a new generation after signing in, using account credits.' }
     ] },
     related: { description: 'Longer-looking legs, full-body framing and leg-to-torso balance.' }
   },
@@ -94,7 +99,8 @@ export const enEditingTopics = {
     keyword: 'waist slimmer',
     metadata: { title: 'Waist Slimmer | Focused Waist Photo Edits & Examples', description: 'Slim your waist with a focused AI photo editor. Adjust waist slimming, preserve other body areas, compare results and edit one photo or a batch.' },
     breadcrumb: 'Waist Slimmer',
-    hero: { title: 'Waist Slimmer', subtitle: 'Slim your waist only. Keep arms, legs, hips and chest out of the edit.', note: 'Clothed adult portraits · Waist-only editing · One free guest edit' },
+    // Disabled anonymous-trial copy: hero: { title: 'Waist Slimmer', subtitle: 'Slim your waist only. Keep arms, legs, hips and chest out of the edit.', note: 'Clothed adult portraits · Waist-only editing · One free guest edit' },
+    hero: { title: 'Waist Slimmer', subtitle: 'Slim your waist only. Keep arms, legs, hips and chest out of the edit.', note: 'Clothed adult portraits · Waist-only editing · 15 credits at sign-up' },
     examples: { title: 'Real waist-only edit', description: 'Compare the waist before and after. Try the example photo or use its settings on your own.' },
     what: {
       title: 'Make a waist-only request',

@@ -13,7 +13,7 @@ export type FixedConsumptionConfig = number | {
 };
 
 export const BODY_EDIT_CREDIT_COST = 10;
-export const BODY_EDIT_WELCOME_CREDITS = 20;
+export const BODY_EDIT_WELCOME_CREDITS = 15;
 
 export const creditsConfig = {
   /**
@@ -28,8 +28,8 @@ export const creditsConfig = {
    * paid Offer is emitted.
    */
   publicOffer: {
-    /** One account welcome grant, usable for any body edit; guest quota is separate. */
-    freeTrialEdits: BODY_EDIT_WELCOME_CREDITS / BODY_EDIT_CREDIT_COST,
+    /** One account welcome grant, usable for any body edit. Sign-in is required. */
+    freeTrialEdits: Math.floor(BODY_EDIT_WELCOME_CREDITS / BODY_EDIT_CREDIT_COST),
     /** Credits deducted per photo edit. null = not decided yet. */
     creditsPerEdit: BODY_EDIT_CREDIT_COST as number | null,
     packs: [

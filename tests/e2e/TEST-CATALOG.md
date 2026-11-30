@@ -1,5 +1,65 @@
 # E2E 测试流程目录
 
+## 导航及全部本地改动统一发布 — 2026-11-30（已上线）
+
+- 用户明确授权发布本次导航与此前全部本地改动；本记录更新下方各条历史“未上线”状态。Worker `390452cf-347a-4c68-bc53-d033e84885fe` 已 100% 部署到 `https://aibodyeditor.net`。
+- 包含 More tools 位于 Pricing 前、关闭匿名试用、新账号一次赠送 15 积分、仅 Google 登录、编辑器登录/余额/购买状态和紧凑套餐弹窗。旧邮箱/游客代码保留为注释，已有用户余额和流水不变。
+- typecheck/build 对当前产品代码缓存命中通过；222 项相关单元测试通过；24 项相关 Edge E2E 最终全部通过。首次运行本地 Wrangler 代理退出导致后续检查连接失败，重启后受影响用例通过；弹窗几何测试补充等待字体与开场动画结束，保留严格布局断言。
+- Wrangler dry-run、上传和正式部署均成功。正式站 10 个公共页面返回 200；真实 API 配置 available=true、costCredits=10、guestTrialEdits=0；游客会话返回 401、邮箱登录返回 AUTH_METHOD_DISABLED，Google 初始化返回正确生产 callback。
+- 正式站 4 个套餐弹窗用例及 Google 登录页用例通过，账号/余额/结账使用浏览器隔离模拟。余下重复测试主动停止，改为快速真实未登录 Edge 验证：桌面/手机导航、15 积分文案、登录 CTA、Google-only 页面均通过。快速检查排除图片下载；手机断言使用可见导航以排除隐藏桌面 DOM。
+- 未完成外部 Google 授权、真实注册、付款或图片生成；未运行会清理数据库的旧完整套件。只存在 TanStack 应用，不运行已删除的 Next/Nuxt。测试 Edge 与临时预览均关闭，保留用户本地开发服务。
+- 证据：`test-results/all-local-release-{typecheck,build,unit,e2e,e2e-recheck,dry-run,deploy,production-e2e,production-smoke,ui-smoke}.log`，以及 production-smoke/ui-smoke JSON 与发布前后版本清单。
+
+## More tools before Pricing — 2026-11-29 (locally verified, not deployed)
+
+- Desktop and expanded mobile navigation order: Home, AI Muscle Generator, Waist Slimmer, More tools, Pricing. Preserve dropdown contents, links, active state and keyboard behavior. Verify with the existing Edge navigation tests, typecheck and build; do not deploy.
+- Verification: typecheck passed (27.482s), build passed (52.948s), all six existing Edge navigation cases passed (five initially; signed-out layout passed after waiting for hydration before clicking). Desktop/mobile screenshots checked; SSR order, dropdown navigation, current-page highlighting and keyboard dismissal passed. Existing bundle-size warnings only. Local business API fixtures; no payment, generation or deployment. Evidence: `test-results/nav-order-{typecheck,build,e2e,e2e-recheck}.log` and `test-results/editor-entrypoints/primary-nav-*.png`.
+
+## Compact credit purchase dialog — 2026-11-29 (locally verified, not deployed)
+
+- Wide compact modal: Starter/Pro/Ultimate side by side, Pro marked Popular, Ultimate marked Best Value, and a separate $0.99/5-edit first-purchase strip below.
+- All packs, terms and close/Back to editor fit without vertical scrolling at ordinary desktop sizes. Phones use pack-selection buttons with one main card and the mini strip visible together.
+- Preserve prices, credits, first-purchase restriction and explicit per-pack checkout. Opening/switching packs never initiates payment; closing keeps the editor. Verify local Edge layout and mocked purchase requests, typecheck/build. Do not deploy.
+- Verification: typecheck passed (25.423s), build passed (1m1.975s); all six related Edge cases passed (five in the initial run, the photo/settings case passed after correcting its test selector). Measured zero dialog overflow at 1440×900, 1280×720, 1024×600, 768×650, 390×844 and 320×568. Verified horizontal desktop offers, mobile selection, explicit checkout payloads for all four plans, already-used Mini offer, photo/mode retention, batch shortages and 15→5 credit purchase entry. Existing build chunk warnings remain. Business requests were local fixtures; no live payment, model, production account mutation or deployment. Evidence: `test-results/compact-credit-dialog-{typecheck,build,e2e,e2e-recheck}.log`, `compact-credit-dialog-layout.jsonl` and matching viewport PNGs.
+
+## Editor sign-in / balance / purchase CTA — 2026-11-29 (locally verified, not deployed)
+
+- Signed-out visitors see one `Sign in to try free now` button in the settings action area, including before photo selection. Clicking starts Google authorization directly, with no intermediate login dialog and no automatic generation.
+- Successful login retains photos/settings and displays the real balance. A new account receives 15 credits once; a successful 10-credit edit leaves 5 and changes this same button to Buy credits with a purchase prompt. Failures refund normally; canceling authorization allows retry without losing the photo.
+- Existing accounts with enough credits continue to use the editor normally. Empty/low balances and batch shortages use the existing purchase panel; results stay downloadable and no payment starts automatically. Verify desktop/mobile and a topic page locally in Edge, typecheck and build. Do not deploy.
+- Verification: typecheck passed (11.631s), build passed (26.128s), 12 Edge regressions passed (12.6s). Covered homepage and waist page at 1280/390/320px, direct Google initiation/cancellation, single/multiple selected photos, 15-credit initialization, failed-edit refund, successful-edit balance 5, Buy credits panel with four packs, result download availability and no automatic generation/checkout. Existing build chunk warnings remain. OAuth completion and image/payment calls are local fixtures; no real user accounts, production balances, paid generation or deployment. Evidence: `test-results/editor-trial-cta-{typecheck,build,e2e}.log` and `editor-trial-cta-*.png`.
+
+## Primary tool navigation — 2026-11-29 (locally verified, not deployed)
+
+- Primary order: Home, AI Muscle Generator, Waist Slimmer, Pricing, More tools. Remove How it works from the header.
+- More tools contains only Skinny Filter, AI Breast Expansion and Leg Lengthener, with no duplicate muscle/waist links.
+- Desktop and mobile menus use the same destinations; links remain SSR-visible, keyboard accessible, and close the menu on navigation. Verify current-page highlighting and narrow/signed-in header layout in Edge, then typecheck/build. Do not deploy.
+- Verification: typecheck passed (25.617s), build passed (1m9.17s), six Edge regression cases passed (8.1s). Checked 1440/1280/1024/390/320 widths, signed-in and signed-out header bounds, all destinations, SSR links, current-page state, keyboard dismissal and mobile menu closure. Desktop switches to the compact menu below 1280px to keep account controls clear. Existing build chunk warnings remain; no production/provider/database calls or deployment. Evidence: `test-results/primary-nav-{typecheck,build,e2e}.log` and `test-results/editor-entrypoints/primary-nav-*.png`.
+
+## Google-only authentication — 2026-11-29 (locally verified, not deployed)
+
+- Sign-in, sign-up and editor dialogs expose only Google. Email forms, dividers and password-recovery/change controls are commented out, retained in source.
+- Direct email signup/signin, password reset/verification, password creation/change and phone login requests are rejected before database/provider work. Google OAuth, sessions, sign-out and existing account linking remain available.
+- Google login from the editor preserves the selected photo and settings; full-page login retains safe returnTo behavior. New accounts still receive 15 credits once; existing balances remain unchanged.
+- Validate local auth-boundary tests, Edge UI/OAuth initiation with mocked external auth, typecheck/build and local Cloudflare preview. Do not deploy.
+- Verification: 37 unit checks passed (real Better Auth handler with in-memory adapter, credit grant/refund). Typecheck passed (10.715s), build passed (25.6s), existing chunk warnings remain. All 12 related regression cases passed across runs: 11 Edge UI/session cases plus one real local Worker case covering nine disabled endpoints.
+- Local verification fixes: anonymous auth-page SSR now skips database initialization when no credentials exist; the popup-cancellation assertion checks the photo after closing the modal, because the modal hides background elements from accessibility queries. The local Wrangler proxy intermittently resets early-rejected POSTs; the endpoint check retries only that explicit proxy error once, not application errors.
+- Google authorization initialization is verified with dummy credentials; completion/cancellation is simulated locally. No external Google consent, real account creation, production database change, paid generation or deployment. Task Edge windows and preview were closed. Evidence: `test-results/google-only-{unit,typecheck,build,e2e,e2e-recheck,e2e-worker}.log`, `google-only-{signin,signup,editor}.png`.
+
+## Account-only editing and 15-credit welcome grant — 2026-11-29
+
+Status: locally verified; not deployed.
+
+- Signed-out visitors can choose photos and compare examples, but generating one or many photos opens sign-in without uploading or calling the provider.
+- No guest session is created on page load. Direct guest-session and generation requests (including an existing guest cookie) are rejected before generation or billing.
+- Registered accounts receive 15 ordinary credits once. Repeated initialization does not regrant; existing 10/20/30-credit grants and balances are preserved.
+- Homepage, pricing, topic pages, SEO and sign-in prompts advertise registration and 15 credits; no anonymous free-edit offer remains visible.
+- Retain disabled guest creation/submission code as comments. Existing private guest results remain accessible only to their original cookie owner until normal expiry.
+- Verify unit billing/auth checks, Edge E2E, typecheck, build and local Cloudflare preview.
+
+- Verification: 242 unit checks passed across billing/auth, provider-contract and historical guest code; 3 optional PostgreSQL integration checks skipped (no isolated test database). Typecheck passed (26.429s), build passed (1m14.565s), existing chunk warnings remain. All 8 related Edge cases passed across two runs; an HTML title assertion was corrected for `&amp;`, with no product change.
+- Local Worker: homepage, pricing and all five tool pages return 200, show 15 credits and contain no anonymous-trial offer. Config: cost 10, account grant affords 1 whole edit, guest allowance 0. Real registration/provider calls, production data and deployment were not used. Evidence: `test-results/account-only-15-{unit,instructions-unit,typecheck,build,e2e,copy-e2e}.log`, `account-only-15-cf-evidence.json`, `account-only-15-signup.png`.
+
 ## 登录后首次赠送改为 20 积分（2026-11-29，本地验证通过，未上线）
 
 - 首次领取的注册/登录用户获得 20 普通积分，每账号一次；重复和并发初始化不重复赠送。已领取 10 或 30 积分的旧账号保持原有余额与流水，不补发或扣回。

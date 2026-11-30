@@ -14,10 +14,25 @@ const TOOLS = [
   { path: '/leg-lengthener', name: 'Leg Lengthener' },
 ] as const;
 const INDEXABLE_PAGES = [{ path: '/', name: 'AI Body Editor' }, ...TOOLS];
+const MORE_TOOLS = TOOLS.filter(tool => !['/waist-slimmer', '/ai-muscle-generator'].includes(tool.path));
+const PRIMARY = [
+  { path: '/', name: 'Home' },
+  { path: '/ai-muscle-generator', name: 'AI Muscle Generator' },
+  { path: '/waist-slimmer', name: 'Waist Slimmer' },
+  { path: '/pricing', name: 'Pricing' },
+];
 const UPLOAD_PROMPT = 'Drop photos here';
 const SHARED_EDITOR_INTRO = 'Every guide uses the same AI Body Editor with Slim, Muscle, Proportions and Breast modes, plus a continuous intensity slider.';
 const PREVIEW_NOTICE = 'Sign in to continue with account credits. Your selected photo will stay here.';
 const PREVIEW_PNG = readFileSync(resolve(__dirname, '../../../apps/tanstack-app/public/favicon-32x32.png'));
+
+test.use({ channel: 'msedge', extraHTTPHeaders: { 'X-Forwarded-Proto': 'https' } });
+test.beforeEach(async ({ page, baseURL }) => {
+  const origin = new URL(baseURL!).origin;
+  await page.route('**/*', route => new URL(route.request().url()).origin === origin ? route.fallback() : route.abort());
+  await page.route('**/api/auth/**', route => route.fulfill({ json: null }));
+  await page.route('**/api/body-edit', route => route.fulfill({ json: { available: true, costCredits: 10, freeTrialEdits: 1, guestTrialEdits: 0 } }));
+});
 
 async function visit(page: Page, path: string) {
   // English URLs have no prefix; the older shared PAGES constants still use /en.
@@ -27,25 +42,69 @@ async function visit(page: Page, path: string) {
 }
 
 test.describe('One editor, homepage and topic entry points', () => {
-  test('desktop Tools lists the five editors beside How it works and Pricing', async ({ page }) => {
-    for (const width of [1280, 1024]) {
+  for (const signedIn of [false, true]) test(`primary navigation fits ${signedIn ? 'signed-in' : 'signed-out'} desktop and mobile headers`, async ({ page }) => {
+    if (signedIn) {
+      await page.route('**/api/auth/**', route => route.fulfill({ json: { session: { id: 'nav-session', userId: 'nav-user', expiresAt: '2099-01-01T00:00:00Z' }, user: { id: 'nav-user', name: 'Navigation fixture', email: 'nav@example.invalid' } } }));
+      await page.route('**/api/body-edit/account', route => route.fulfill({ json: { ownerId: 'nav-user', balance: 2000, welcomeCredits: 15, bonusGranted: false } }));
+    }
+    await page.goto('/');
+    if (signedIn) await expect(page.getByTestId('header-credit-balance').filter({ visible: true })).toContainText('2,000');
+    else await expect(page.locator('header a[href="/signin"]')).toHaveCount(1);
+    for (const width of [1440, 1280, 1024, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      const header = page.getByRole('banner');
+      if (width >= 1280) {
+        await expect(header.getByRole('navigation')).toBeVisible();
+        const boxes = await header.locator('div.flex.h-14').evaluate(el => Array.from(el.children)
+          .filter(child => (child as HTMLElement).offsetWidth > 0)
+          .map(child => { const r = child.getBoundingClientRect(); return { left: r.left, right: r.right }; }));
+        for (let i = 1; i < boxes.length; i++) expect(boxes[i].left).toBeGreaterThanOrEqual(boxes[i - 1].right);
+      } else {
+        const toggle = header.getByRole('button', { name: 'Open main menu' });
+        await toggle.click();
+        const nav = header.getByRole('navigation');
+        await expect(nav.getByRole('link')).toHaveText(PRIMARY.map(item => item.name));
+        await nav.locator('summary').click();
+        await expect(nav.locator('details').getByRole('link')).toHaveText(MORE_TOOLS.map(item => item.name));
+        if (width === 390) await page.screenshot({ path: `test-results/editor-entrypoints/primary-nav-mobile-${signedIn}.png` });
+        await toggle.click();
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      if (width === 1280) await page.screenshot({ path: `test-results/editor-entrypoints/primary-nav-desktop-${signedIn}.png` });
+    }
+  });
+
+  test('primary navigation links are present in server HTML', async ({ request, page }) => {
+    const response = await request.get('/');
+    expect(response.status()).toBe(200);
+    const links = await page.evaluate(html => {
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      return Array.from(doc.querySelectorAll('header nav a'), a => ({ path: a.getAttribute('href'), name: a.textContent?.trim() }));
+    }, await response.text());
+    expect(links).toEqual([...PRIMARY.slice(0, 3), ...MORE_TOOLS, PRIMARY[3]]);
+  });
+
+  test('desktop primary navigation promotes muscle and waist with remaining More tools', async ({ page }) => {
+    for (const width of [1440, 1280]) {
       await test.step(`${width}px desktop navigation`, async () => {
         await page.setViewportSize({ width, height: 900 });
         await visit(page, '/');
         const nav = page.getByRole('banner').getByRole('navigation');
         const details = nav.locator('details');
         const summary = details.locator('summary');
-        await expect(summary).toHaveText('Tools');
+        await expect(summary).toHaveText('More tools');
         await expect(summary).toBeVisible();
+        await expect(nav.locator(':scope > a, :scope > details > summary')).toHaveText(['Home', 'AI Muscle Generator', 'Waist Slimmer', 'More tools', 'Pricing']);
         await expect(page.getByRole('button', { name: 'Open main menu' })).toBeHidden();
         await expect(details).toHaveJSProperty('open', false);
-        await expect(nav.getByRole('link', { name: 'How it works' })).toHaveAttribute('href', '#how-it-works');
-        await expect(nav.getByRole('link', { name: 'Pricing' })).toHaveAttribute('href', '/pricing');
+        await expect(nav.getByRole('link')).toHaveText(PRIMARY.map(item => item.name));
+        await expect(nav.getByRole('link', { name: 'How it works' })).toHaveCount(0);
+        for (const item of PRIMARY) await expect(nav.getByRole('link', { name: item.name, exact: true })).toHaveAttribute('href', item.path);
 
         await summary.click();
         await expect(details).toHaveJSProperty('open', true);
-        await expect(details.getByRole('link')).toHaveCount(TOOLS.length);
-        for (const tool of TOOLS) {
+        await expect(details.getByRole('link')).toHaveCount(MORE_TOOLS.length);
+        for (const tool of MORE_TOOLS) {
           const link = details.getByRole('link', { name: tool.name, exact: true });
           await expect(link).toBeVisible();
           await expect(link).toHaveAttribute('href', tool.path);
@@ -58,21 +117,24 @@ test.describe('One editor, homepage and topic entry points', () => {
         await page.locator('#home-hero').click({ position: { x: 16, y: 16 } });
         await expect(details).toHaveJSProperty('open', false);
 
-        for (const tool of TOOLS) {
+        for (const tool of MORE_TOOLS) {
           await summary.click();
           await details.getByRole('link', { name: tool.name, exact: true }).click();
           await expect(page).toHaveURL(new RegExp(`${tool.path}$`));
           await expect(page.getByRole('heading', { level: 1 })).toHaveText(tool.name);
           await expect(details).toHaveJSProperty('open', false);
         }
-        await nav.getByRole('link', { name: 'How it works' }).click();
-        await expect(page).toHaveURL(/\/#how-it-works$/);
-        await expect(page.locator('#how-it-works h2')).toBeInViewport();
+        for (const item of PRIMARY) {
+          await nav.getByRole('link', { name: item.name, exact: true }).click();
+          await expect.poll(() => new URL(page.url()).pathname).toBe(item.path);
+          await expect(nav.getByRole('link', { name: item.name, exact: true })).toHaveAttribute('aria-current', 'page');
+        }
       });
     }
   });
 
-  test('Tools can be opened, dismissed and followed with the keyboard', async ({ page }) => {
+  test('More tools can be opened, dismissed and followed with the keyboard', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
     await visit(page, '/');
     const details = page.getByRole('banner').getByRole('navigation').locator('details');
     const summary = details.locator('summary');
@@ -107,9 +169,11 @@ test.describe('One editor, homepage and topic entry points', () => {
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     const navigation = header.getByRole('navigation');
+    await expect(navigation.locator(':scope > a, :scope > details > summary')).toHaveText(['Home', 'AI Muscle Generator', 'Waist Slimmer', 'More tools', 'Pricing']);
     const details = navigation.locator('details');
     await expect(details).toHaveJSProperty('open', false);
-    await expect(navigation.getByRole('link', { name: 'How it works' })).toHaveAttribute('href', '#how-it-works');
+    await expect(navigation.getByRole('link')).toHaveText(PRIMARY.map(item => item.name));
+    await expect(details.locator('summary')).toHaveText('More tools');
     await details.locator('summary').click();
     for (const tool of TOOLS) {
       const link = navigation.getByRole('link', { name: tool.name, exact: true });
@@ -236,7 +300,7 @@ test.describe('One editor, homepage and topic entry points', () => {
         expect(rendered.robots).toMatch(/^index, follow/);
         expect(rendered.keywordsCount).toBe(0);
         expect(rendered.toolsOpen).toBe(false);
-        expect(rendered.headerLinks).toEqual(TOOLS.map((tool) => ({ href: tool.path, text: tool.name })));
+        expect(rendered.headerLinks).toEqual(MORE_TOOLS.map((tool) => ({ href: tool.path, text: tool.name })));
         expect(rendered.intro).toContain(UPLOAD_PROMPT);
 
         const applications = rendered.jsonLd.filter((item) => item['@type'] === 'SoftwareApplication');

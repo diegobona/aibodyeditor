@@ -13,8 +13,8 @@ describe('body credit pack configuration', () => {
     expect(Object.values(bodyCreditPlans).filter(plan => 'recommended' in plan && plan.recommended).map(plan => plan.id)).toEqual(['bodyPro']);
     expect(bodyCreditPlans.bodyMini).toMatchObject({ provider: 'stripe', currency: 'USD', duration: { type: 'credits' } });
     expect(BODY_EDIT_CREDIT_COST).toBe(10);
-    expect(BODY_EDIT_WELCOME_CREDITS).toBe(20);
-    expect(creditsConfig.publicOffer.freeTrialEdits).toBe(2);
+    expect(BODY_EDIT_WELCOME_CREDITS).toBe(15);
+    expect(creditsConfig.publicOffer.freeTrialEdits).toBe(1);
     expect(bodyCreditPlans.bodyMini.credits / BODY_EDIT_CREDIT_COST).toBe(5);
     expect(resolveFixedConsumption(creditsConfig.fixedConsumption.aiImage, 'gpt-image-2.5')).toBe(10);
     expect(resolveFixedConsumption(creditsConfig.fixedConsumption.aiImage, 'nano-banana-2-4k')).toBe(10);

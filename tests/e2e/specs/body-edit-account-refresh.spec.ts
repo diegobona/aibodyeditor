@@ -28,10 +28,10 @@ async function mockAccount(page: Page, baseURL: string, read: (number: number) =
     } });
     if (url.pathname === '/api/body-edit/account') {
       const credits = await read(++reads);
-      return route.fulfill({ json: { ownerId, balance: credits, welcomeCredits: 20, bonusGranted: options.bonusGranted ?? false } });
+      return route.fulfill({ json: { ownerId, balance: credits, welcomeCredits: 15, bonusGranted: options.bonusGranted ?? false } });
     }
     if (url.pathname === '/api/body-edit' && request.method() === 'GET') {
-      return route.fulfill({ json: { available: true, costCredits: 10, freeTrialEdits: 2, guestTrialEdits: 1 } });
+      return route.fulfill({ json: { available: true, costCredits: 10, freeTrialEdits: 1, guestTrialEdits: 0 } });
     }
     if (url.pathname === '/api/body-edit' && request.method() === 'POST') {
       edits++;
@@ -114,12 +114,12 @@ test('a confirmed mocked refund refreshes credits immediately despite the freshn
   expect(requests.edits).toBe(1);
 });
 
-test('20-credit welcome account displays its API balance and welcome note without editing', async ({ page, baseURL }) => {
-  const requests = await mockAccount(page, baseURL!, async () => 20, { bonusGranted: true });
-  await expect(balance(page)).toContainText('20');
+test('15-credit welcome account displays its API balance and welcome note without editing', async ({ page, baseURL }) => {
+  const requests = await mockAccount(page, baseURL!, async () => 15, { bonusGranted: true });
+  await expect(balance(page)).toContainText('15');
   await choosePhoto(page);
-  await expect(page.getByText('20 free credits added.', { exact: true })).toBeVisible();
-  await expect(page.getByText('Balance: 20 credits · 10 credits per edit.', { exact: true })).toBeVisible();
+  await expect(page.getByText('15 free credits added.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Balance: 15 credits · 10 credits per edit.', { exact: true })).toBeVisible();
   await expect(primary(page)).toBeEnabled();
   expect(requests.reads).toBe(1);
   expect(requests.edits).toBe(0);

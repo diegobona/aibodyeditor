@@ -9,7 +9,7 @@
  */
 
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Menu, X, Check, Globe, ChevronDown } from "lucide-react";
 import { Button } from "@libs/react-shared/ui/button";
 import { authClientReact } from "@libs/auth/authClient";
@@ -33,7 +33,26 @@ interface HeaderProps {
   className?: string;
 }
 
-const headerToolKeys = ["skinnyFilter", "waistSlimmer", "muscleGenerator", "breastExpansion", "legLengthener"] as const;
+const headerToolKeys = ["skinnyFilter", "breastExpansion", "legLengthener"] as const;
+
+function PrimaryLinks({ className, onNavigate, children }: { className: string; onNavigate: () => void; children: ReactNode }) {
+  const { t, locale, langParam } = useTranslation();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const home = localizedPath("/", locale);
+  return <>
+    <a href={home} aria-current={pathname === home ? 'page' : undefined} onClick={onNavigate} className={className}>{t.home.nav.home}</a>
+    {(["muscleGenerator", "waistSlimmer"] as const).map(key => {
+      const to = toolRoute(key)!;
+      return <Link key={key} to={to} params={{ lang: langParam }}
+        aria-current={pathname === localizedPath(to.replace('/{-$lang}', ''), locale) ? 'page' : undefined}
+        onClick={onNavigate} className={className}>{t.home.nav.toolItems[key].name}</Link>;
+    })}
+    {children}
+    <Link to="/{-$lang}/pricing" params={{ lang: langParam }}
+      aria-current={pathname === localizedPath('/pricing', locale) ? 'page' : undefined}
+      onClick={onNavigate} className={className}>{t.home.nav.pricing}</Link>
+  </>;
+}
 
 function ToolLinks({ onNavigate }: { onNavigate: () => void }) {
   const { t, langParam } = useTranslation();
@@ -146,9 +165,8 @@ export default function Header({ className }: HeaderProps) {
   };
 
   const navLinkClass =
-    "text-[15px] font-medium text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:text-foreground";
+    "whitespace-nowrap text-sm font-medium text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:text-foreground";
   const homepage = localizedPath("/", currentLocale);
-  const howItWorksHref = pathname === homepage ? "#how-it-works" : homepage + "#how-it-works";
   const closeMenus = () => {
     setIsMenuOpen(false);
     if (toolsMenuRef.current) toolsMenuRef.current.open = false;
@@ -168,7 +186,8 @@ export default function Header({ className }: HeaderProps) {
           </a>
 
           {/* Native disclosure keeps every keyword link in the server HTML. */}
-          <nav aria-label={t.home.footer.siteNavLabel} className="hidden items-center gap-1 lg:flex">
+          <nav aria-label={t.home.footer.siteNavLabel} className="hidden shrink-0 items-center gap-1 xl:flex">
+            <PrimaryLinks onNavigate={closeMenus} className={`${navLinkClass} rounded-full px-3 py-3 hover:bg-muted aria-[current=page]:bg-primary/10`}>
             <details
               ref={toolsMenuRef}
               className="group relative"
@@ -179,29 +198,18 @@ export default function Header({ className }: HeaderProps) {
                 }
               }}
             >
-              <summary className={`${navLinkClass} flex cursor-pointer list-none items-center gap-2 rounded-full px-4 py-3 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden`}>
-                {t.home.nav.tools}
+              <summary className={`${navLinkClass} flex cursor-pointer list-none items-center gap-2 rounded-full px-3 py-3 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden`}>
+                {t.home.nav.moreTools}
                 <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden="true" />
               </summary>
-              <div className="absolute left-0 top-full z-50 mt-2 w-72 rounded-2xl border border-border bg-card p-2 shadow-lg">
+              <div className="absolute right-0 top-full z-50 mt-2 w-72 rounded-2xl border border-border bg-card p-2 shadow-lg">
                 <ToolLinks onNavigate={closeMenus} />
               </div>
             </details>
-            <a href={howItWorksHref} onClick={closeMenus} className={`${navLinkClass} rounded-full px-4 py-3 hover:bg-muted`}>
-              {t.home.nav.howItWorks}
-            </a>
-            <Link
-              to="/{-$lang}/pricing"
-              params={{ lang: langParam }}
-              aria-current={pathname === localizedPath('/pricing', currentLocale) ? 'page' : undefined}
-              onClick={() => { if (toolsMenuRef.current) toolsMenuRef.current.open = false; }}
-              className={`${navLinkClass} rounded-full px-4 py-3 hover:bg-muted aria-[current=page]:bg-primary/10`}
-            >
-              {t.home.nav.pricing}
-            </Link>
+            </PrimaryLinks>
           </nav>
 
-          <div className="hidden items-center gap-2 lg:flex">
+          <div className="hidden shrink-0 items-center gap-2 xl:flex">
             <LanguageMenu />
             {user && <a href={localizedPath('/my-works', currentLocale)} className="rounded-full px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground">{t.myWorks.title}</a>}
             {user && <HeaderCreditBalance wallet={wallet} onNavigate={() => { if (toolsMenuRef.current) toolsMenuRef.current.open = false; }} />}
@@ -251,7 +259,7 @@ export default function Header({ className }: HeaderProps) {
             <TryFreeCta className="h-11 rounded-full bg-foreground px-5 text-[15px] text-background hover:bg-foreground/90" />
           </div>
 
-          <div className="flex shrink-0 items-center gap-1 lg:hidden">
+          <div className="flex shrink-0 items-center gap-1 xl:hidden">
             {user && <HeaderCreditBalance wallet={wallet} compact onNavigate={() => setIsMenuOpen(false)} />}
             <Link
               to="/{-$lang}/pricing"
@@ -276,18 +284,17 @@ export default function Header({ className }: HeaderProps) {
       </div>
 
       {isMenuOpen && (
-        <div className="max-h-[calc(100dvh-3.5rem)] overflow-y-auto overscroll-contain border-t border-border bg-background lg:hidden">
+        <div className="max-h-[calc(100dvh-3.5rem)] overflow-y-auto overscroll-contain border-t border-border bg-background xl:hidden">
           <nav aria-label={t.home.footer.siteNavLabel} className="container flex flex-col gap-1 px-4 py-3">
+            <PrimaryLinks onNavigate={closeMenus} className="rounded-xl px-3 py-3 text-base font-medium hover:bg-muted aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary">
             <details className="group">
               <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-xl px-3 text-base font-semibold hover:bg-muted [&::-webkit-details-marker]:hidden">
-                {t.home.nav.tools}
+                {t.home.nav.moreTools}
                 <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden="true" />
               </summary>
               <ToolLinks onNavigate={closeMenus} />
             </details>
-            <a href={howItWorksHref} onClick={closeMenus} className="rounded-xl px-3 py-3 text-base font-medium hover:bg-muted">
-              {t.home.nav.howItWorks}
-            </a>
+            </PrimaryLinks>
           </nav>
           <div className="container flex flex-col gap-2 border-t border-border px-4 py-4">
             {user ? (

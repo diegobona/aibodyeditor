@@ -92,9 +92,14 @@ export function createBodyEditHandlers(deps: {
   const principal = async (request: Request) => {
     const current = await user(request);
     if (current?.id) return { id: current.id, service: deps.service };
+    // Anonymous generation disabled. Keep the former trial path for reference;
+    // readOwned below still authorizes historical results using their cookie.
+    /*
     const guest = await deps.guest?.getIdentity(request, false);
     if (!guest) throw new BodyEditError('UNAUTHORIZED', 401);
     return { id: guest.id, service: deps.guest!.service };
+    */
+    throw new BodyEditError('UNAUTHORIZED', 401);
   };
   const readOwned = async (request: Request, read: (service: BodyEditorService, id: string) => Promise<BodyEditOutcome>, resolvedUser?: Awaited<ReturnType<typeof user>>) => {
     const current = resolvedUser === undefined ? await user(request) : resolvedUser;
@@ -165,11 +170,15 @@ export function createBodyEditHandlers(deps: {
       try {
         if (request.method !== 'POST' || request.headers.get('Origin') !== new URL(request.url).origin) throw new BodyEditError('INVALID_ORIGIN', 403);
         await user(request); // Auth failures and bans must not silently fall back to a guest.
+        // Guest session issuance is disabled, including for older clients.
+        throw new BodyEditError('UNAUTHORIZED', 401);
+        /*
         if (!deps.guest || !(await deps.getConfig()).available) throw new BodyEditError('NOT_CONFIGURED', 503);
         const identity = await deps.guest.getIdentity(request, true);
         if (!identity) throw new BodyEditError('NOT_CONFIGURED', 503);
         const remaining = await deps.guest.allowance(identity.id, new Date());
         return json({ ownerId: identity.id, remaining }, 200, identity.cookie ? { 'Set-Cookie': identity.cookie } : {});
+        */
       } catch (error) {
         if (!(error instanceof BodyEditError)) console.warn('[body-guest] session failed', {
           name: (error as Error)?.name, code: (error as { code?: string })?.code,

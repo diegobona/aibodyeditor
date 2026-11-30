@@ -140,10 +140,10 @@ describe('body editor domain', () => {
   test('reserves billing once, stores only the output, and reuses a completed request', async () => {
     const { service, repo, edit, store, input } = setup();
     const first = await service.submit(input);
-    expect(first).toMatchObject({ job: { status: 'succeeded', costCredits: 10 }, balance: 10, reused: false });
-    expect(repo.reserve).toHaveBeenCalledWith(expect.objectContaining({ trialCredits: 20, costCredits: 10, inputHash: expect.stringMatching(/^[a-f0-9]{64}$/) }));
+    expect(first).toMatchObject({ job: { status: 'succeeded', costCredits: 10 }, balance: 5, reused: false });
+    expect(repo.reserve).toHaveBeenCalledWith(expect.objectContaining({ trialCredits: 15, costCredits: 10, inputHash: expect.stringMatching(/^[a-f0-9]{64}$/) }));
     expect(store.put).toHaveBeenCalledWith(id, PNG, 'image/png');
-    expect(await service.submit(input)).toMatchObject({ job: { status: 'succeeded' }, balance: 10, reused: true });
+    expect(await service.submit(input)).toMatchObject({ job: { status: 'succeeded' }, balance: 5, reused: true });
     expect(edit).toHaveBeenCalledTimes(1);
     expect(store.put).toHaveBeenCalledTimes(1);
   });
@@ -164,7 +164,7 @@ describe('body editor domain', () => {
   test('refunds provider failure and reuses the failed job without retrying', async () => {
     const { service, repo, edit, input } = setup();
     edit.mockRejectedValue(Object.assign(new Error('Private upstream text'), { code: 'TIMEOUT' }));
-    expect(await service.submit(input)).toMatchObject({ job: { status: 'failed', errorCode: 'TIMEOUT', refunded: true }, balance: 20 });
+    expect(await service.submit(input)).toMatchObject({ job: { status: 'failed', errorCode: 'TIMEOUT', refunded: true }, balance: 15 });
     expect(await service.submit(input)).toMatchObject({ job: { status: 'failed' }, reused: true });
     expect(edit).toHaveBeenCalledTimes(1);
     expect(repo.fail).toHaveBeenCalledTimes(1);
@@ -173,7 +173,7 @@ describe('body editor domain', () => {
     const { service, repo, edit, input } = setup();
     edit.mockRejectedValue(new BodyImageEditError('UPSTREAM_ERROR', 'private'));
     vi.mocked(repo.fail).mockRejectedValueOnce(Object.assign(new Error('Connection terminated unexpectedly'), { code: 'ECONNRESET' }));
-    expect(await service.submit(input)).toMatchObject({ job: { status: 'failed', refunded: true }, balance: 20 });
+    expect(await service.submit(input)).toMatchObject({ job: { status: 'failed', refunded: true }, balance: 15 });
     expect(repo.fail).toHaveBeenCalledTimes(2);
     expect(repo.reserve).toHaveBeenCalledTimes(1);
     expect(edit).toHaveBeenCalledTimes(1);
@@ -186,7 +186,7 @@ describe('body editor domain', () => {
       if (vi.mocked(repo.succeed).mock.calls.length === 1) throw Object.assign(new Error('socket closed'), { code: 'ECONNRESET' });
       return result;
     });
-    expect(await service.submit(input)).toMatchObject({ job: { status: 'succeeded', refunded: false }, balance: 10 });
+    expect(await service.submit(input)).toMatchObject({ job: { status: 'succeeded', refunded: false }, balance: 5 });
     expect(repo.succeed).toHaveBeenCalledTimes(2);
     expect(repo.fail).not.toHaveBeenCalled();
     expect(store.put).toHaveBeenCalledTimes(1);
@@ -214,7 +214,7 @@ describe('body editor domain', () => {
     const error = Object.assign(new BodyImageEditError('INVALID_RESPONSE', 'private upstream message', 200, 'req-provider-unit'),
       { diagnostic: { reason: 'result_origin', resultHost: 'other.example.test' } });
     edit.mockRejectedValue(error);
-    expect(await service.submit(input)).toMatchObject({ job: { status: 'failed', refunded: true }, balance: 20 });
+    expect(await service.submit(input)).toMatchObject({ job: { status: 'failed', refunded: true }, balance: 15 });
     expect(warn).toHaveBeenCalledWith('[body-edit] failed', expect.objectContaining({ jobId: id,
       model: 'nano-banana-2', stage: 'provider', code: 'INVALID_RESPONSE', providerRequestId: 'req-provider-unit',
       diagnostic: { reason: 'result_origin', resultHost: 'other.example.test' } }));

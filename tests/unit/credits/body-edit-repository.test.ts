@@ -32,23 +32,23 @@ beforeEach(() => {
 afterEach(() => sqlite?.close());
 
 describe('persistent body edit billing', () => {
-  test('initialization grants twenty ordinary credits once, including simultaneous requests and another account', async () => {
+  test('initialization grants fifteen ordinary credits once, including simultaneous requests and another account', async () => {
     const results = await Promise.all([repo.initializeAccount('u1', start), repo.initializeAccount('u1', start)]);
-    expect(results).toEqual([{ balance: 20, bonusGranted: true, welcomeCredits: 20 }, { balance: 20, bonusGranted: false, welcomeCredits: 20 }]);
+    expect(results).toEqual([{ balance: 15, bonusGranted: true, welcomeCredits: 15 }, { balance: 15, bonusGranted: false, welcomeCredits: 15 }]);
     expect(rows()).toHaveLength(1);
-    expect(rows()[0]).toMatchObject({ id: 'body_edit_trial:u1', type: 'bonus', amount: '20', description: 'body_edit_trial' });
-    expect(await repo.initializeAccount('u2', start)).toMatchObject({ balance: 20, bonusGranted: true });
-    await repo.reserve(input({ costCredits: 10, trialCredits: 20 }));
-    expect(balance()).toBe(10);
-    expect(await repo.initializeAccount('u1', start)).toMatchObject({ balance: 10, bonusGranted: false });
+    expect(rows()[0]).toMatchObject({ id: 'body_edit_trial:u1', type: 'bonus', amount: '15', description: 'body_edit_trial' });
+    expect(await repo.initializeAccount('u2', start)).toMatchObject({ balance: 15, bonusGranted: true });
+    await repo.reserve(input({ costCredits: 10, trialCredits: 15 }));
+    expect(balance()).toBe(5);
+    expect(await repo.initializeAccount('u1', start)).toMatchObject({ balance: 5, bonusGranted: false });
   });
-  test.each([10, 30])('an existing %i-credit welcome ledger preserves the balance without another grant', async (oldGrant) => {
+  test.each([10, 20, 30])('an existing %i-credit welcome ledger preserves the balance without another grant', async (oldGrant) => {
     sqlite.prepare('UPDATE user SET credit_balance = ? WHERE id = ?').run(String(oldGrant), 'u1');
     sqlite.prepare('INSERT INTO credit_transaction (id,user_id,type,amount,balance,description,created_at) VALUES (?,?,?,?,?,?,?)')
       .run('body_edit_trial:u1', 'u1', 'bonus', String(oldGrant), String(oldGrant), 'body_edit_trial', 0);
-    expect(await repo.initializeAccount('u1', start)).toEqual({ balance: oldGrant, bonusGranted: false, welcomeCredits: 20 });
-    await repo.reserve(input({ costCredits: 10, trialCredits: 20 }));
-    expect(await repo.initializeAccount('u1', start)).toEqual({ balance: oldGrant - 10, bonusGranted: false, welcomeCredits: 20 });
+    expect(await repo.initializeAccount('u1', start)).toEqual({ balance: oldGrant, bonusGranted: false, welcomeCredits: 15 });
+    await repo.reserve(input({ costCredits: 10, trialCredits: 15 }));
+    expect(await repo.initializeAccount('u1', start)).toEqual({ balance: oldGrant - 10, bonusGranted: false, welcomeCredits: 15 });
     expect(rows().filter((row: any) => row.type === 'bonus')).toEqual([
       expect.objectContaining({ id: 'body_edit_trial:u1', amount: String(oldGrant) }),
     ]);

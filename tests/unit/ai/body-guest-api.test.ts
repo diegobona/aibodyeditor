@@ -28,13 +28,14 @@ function submit() {
   body.set('mode', 'slim'); body.set('intensity', '70'); body.set('requestId', requestId);
   return new Request(origin + '/api/body-edit', { method: 'POST', headers: { Origin: origin }, body });
 }
-test('guest can submit without authentication using the free service', async () => {
-  const { handlers, service, guestService } = setup();
-  const response = await handlers.submit(submit());
-  expect(response.status).toBe(200); expect(await response.json()).toMatchObject({ credits: { charged: 0 }, jobId });
-  expect(guestService.submit).toHaveBeenCalledWith(expect.objectContaining({ userId: 'guest:owner' }));
-  expect(service.submit).not.toHaveBeenCalled();
-});
+// Former anonymous-trial behavior retained; disabled with the product flow.
+// test('guest can submit without authentication using the free service', async () => {
+//   const { handlers, service, guestService } = setup();
+//   const response = await handlers.submit(submit());
+//   expect(response.status).toBe(200); expect(await response.json()).toMatchObject({ credits: { charged: 0 }, jobId });
+//   expect(guestService.submit).toHaveBeenCalledWith(expect.objectContaining({ userId: 'guest:owner' }));
+//   expect(service.submit).not.toHaveBeenCalled();
+// });
 
 test('session database failure never falls back to guest generation or exposes connection details', async () => {
   const { handlers, getUser, getIdentity, guestService, service } = setup();
@@ -48,29 +49,32 @@ test('session database failure never falls back to guest generation or exposes c
   expect(service.submit).not.toHaveBeenCalled();
 });
 
-test('the same optional instruction contract reaches the guest service', async () => {
-  const { handlers, guestService, service } = setup();
-  const body = await submit().formData(); body.set('instructions', '  Only change my waist.  ');
-  expect((await handlers.submit(new Request(origin + '/api/body-edit', { method: 'POST', headers: { Origin: origin }, body }))).status).toBe(200);
-  expect(guestService.submit).toHaveBeenCalledWith(expect.objectContaining({ instructions: 'Only change my waist.' }));
-  expect(service.submit).not.toHaveBeenCalled();
-});
-test('guest session initialization is same-origin and does not generate', async () => {
-  const { handlers, guestService } = setup();
-  const response = await handlers.guestSession(new Request(origin + '/api/body-edit/guest-session', { method: 'POST', headers: { Origin: origin } }));
-  expect(response.status).toBe(200); expect(response.headers.get('Set-Cookie')).toContain('HttpOnly');
-  expect(await response.json()).toEqual({ ownerId: 'guest:owner', remaining: 1 });
-  expect(guestService.submit).not.toHaveBeenCalled();
-  const denied = await handlers.guestSession(new Request(origin + '/api/body-edit/guest-session', { method: 'POST', headers: { Origin: 'https://other.test' } }));
-  expect(denied.status).toBe(403);
-});
-test('an exhausted trial does not fall back to account billing or grant more credits', async () => {
-  const { handlers, guestService, service } = setup();
-  guestService.submit.mockRejectedValue(new BodyEditError('TRIAL_EXHAUSTED', 403));
-  const response = await handlers.submit(submit());
-  expect(response.status).toBe(403); expect(await response.json()).toMatchObject({ error: { code: 'TRIAL_EXHAUSTED' } });
-  expect(service.submit).not.toHaveBeenCalled();
-});
+// Former anonymous-trial behavior retained; disabled with the product flow.
+// test('the same optional instruction contract reaches the guest service', async () => {
+//   const { handlers, guestService, service } = setup();
+//   const body = await submit().formData(); body.set('instructions', '  Only change my waist.  ');
+//   expect((await handlers.submit(new Request(origin + '/api/body-edit', { method: 'POST', headers: { Origin: origin }, body }))).status).toBe(200);
+//   expect(guestService.submit).toHaveBeenCalledWith(expect.objectContaining({ instructions: 'Only change my waist.' }));
+//   expect(service.submit).not.toHaveBeenCalled();
+// });
+// Former anonymous-trial behavior retained; disabled with the product flow.
+// test('guest session initialization is same-origin and does not generate', async () => {
+//   const { handlers, guestService } = setup();
+//   const response = await handlers.guestSession(new Request(origin + '/api/body-edit/guest-session', { method: 'POST', headers: { Origin: origin } }));
+//   expect(response.status).toBe(200); expect(response.headers.get('Set-Cookie')).toContain('HttpOnly');
+//   expect(await response.json()).toEqual({ ownerId: 'guest:owner', remaining: 1 });
+//   expect(guestService.submit).not.toHaveBeenCalled();
+//   const denied = await handlers.guestSession(new Request(origin + '/api/body-edit/guest-session', { method: 'POST', headers: { Origin: 'https://other.test' } }));
+//   expect(denied.status).toBe(403);
+// });
+// Former anonymous-trial behavior retained; disabled with the product flow.
+// test('an exhausted trial does not fall back to account billing or grant more credits', async () => {
+//   const { handlers, guestService, service } = setup();
+//   guestService.submit.mockRejectedValue(new BodyEditError('TRIAL_EXHAUSTED', 403));
+//   const response = await handlers.submit(submit());
+//   expect(response.status).toBe(403); expect(await response.json()).toMatchObject({ error: { code: 'TRIAL_EXHAUSTED' } });
+//   expect(service.submit).not.toHaveBeenCalled();
+// });
 test('signed-in submissions always use paid credits and banned accounts cannot fall back to guest', async () => {
   const { handlers, getUser, guestService, service } = setup();
   getUser.mockResolvedValue({ id: 'account' });
@@ -104,4 +108,31 @@ test('guest result continuation requires account credits while preview and downl
   expect((await handlers.image(new Request(url + '?continue=1'), jobId)).status).toBe(200);
   expect(guestService.submit).not.toHaveBeenCalled();
   expect(service.submit).not.toHaveBeenCalled();
+});
+
+test('new anonymous submissions reject even a valid old guest cookie before billing or generation', async () => {
+  const { handlers, service, guestService, getIdentity, allowance } = setup();
+  const request = submit();
+  request.headers.set('Cookie', 'body_edit_guest=previously-valid-browser');
+  const response = await handlers.submit(request);
+  expect(response.status).toBe(401);
+  expect(await response.json()).toEqual({ error: { code: 'UNAUTHORIZED' } });
+  expect(getIdentity).not.toHaveBeenCalled();
+  expect(allowance).not.toHaveBeenCalled();
+  expect(guestService.submit).not.toHaveBeenCalled();
+  expect(service.submit).not.toHaveBeenCalled();
+});
+
+test('guest session endpoint issues no cookie and cannot create another allowance', async () => {
+  const { handlers, getIdentity, allowance, guestService } = setup();
+  for (const cookie of ['', 'body_edit_guest=old-cookie']) {
+    const response = await handlers.guestSession(new Request(origin + '/api/body-edit/guest-session', { method: 'POST', headers: { Origin: origin, Cookie: cookie } }));
+    expect(response.status).toBe(401);
+    expect(response.headers.get('Set-Cookie')).toBeNull();
+  }
+  expect(getIdentity).not.toHaveBeenCalled();
+  expect(allowance).not.toHaveBeenCalled();
+  expect(guestService.submit).not.toHaveBeenCalled();
+  const denied = await handlers.guestSession(new Request(origin + '/api/body-edit/guest-session', { method: 'POST', headers: { Origin: 'https://other.test' } }));
+  expect(denied.status).toBe(403);
 });

@@ -7,8 +7,9 @@ import { prepareBodyImageEdit, type BodyImageEditOptions } from '../../../../lib
 import { createBodyEditRepository } from '../../../../libs/credits/body-edit-repository';
 import { createBodyEditHistory } from '../../../../libs/credits/body-edit-history';
 import { createBodyGuestRepository } from '../../../../libs/credits/body-guest-repository';
-import { guestIdentity, guestNetworkHash } from '../../../../libs/ai/body-guest-session';
-import { bodyGuestConfig } from '../../../../config/body-guest';
+import { guestIdentity } from '../../../../libs/ai/body-guest-session';
+// import { guestNetworkHash } from '../../../../libs/ai/body-guest-session';
+// import { bodyGuestConfig } from '../../../../config/body-guest';
 import { BodyEditError, type BodyEditResultStore } from '../../../../libs/credits/body-edit-types';
 import { createNodeBodyEditStore, createR2BodyEditStore } from '../../../../libs/storage/body-edit-results';
 import { createBodyEditHandlers } from './body-edit-api';
@@ -40,7 +41,9 @@ export async function getBodyEditHandlers(request?: Request) {
   const dbOptions = dialect === 'sqlite' ? { dialect: 'sqlite' as const, sqlite: database.sqliteInstance }
     : { dialect: 'pg' as const, pool: database.pool, withFresh: database.withFreshRequestClient };
   const repository = dialect === 'd1' ? { initializeAccount: missing, reserve: missing, get: missing, getByRequest: missing, succeed: missing, fail: missing } : createBodyEditRepository(dbOptions);
-  const networkHash = request ? await guestNetworkHash(request, process.env.BETTER_AUTH_SECRET ?? '', database.isWorkersRuntime) : undefined;
+  // New guest trials are disabled; keep the repository for historical reads only.
+  // const networkHash = request ? await guestNetworkHash(request, process.env.BETTER_AUTH_SECRET ?? '', database.isWorkersRuntime) : undefined;
+  const networkHash = undefined;
   const guestRepository = dialect === 'd1' ? undefined : createBodyGuestRepository({ ...dbOptions, networkHash });
   const pipeline = { storage: storage ?? { put: missing, get: missing, delete: missing },
     checkAvailable: available,
@@ -54,12 +57,15 @@ export async function getBodyEditHandlers(request?: Request) {
     service,
     initializeAccount: (id, now) => repository.initializeAccount(id, now),
     ...(dialect !== 'd1' && storage ? { history: createBodyEditHistory(dbOptions, storage) } : {}),
-    getConfig: async () => ({ available: await available(), costCredits: BODY_EDIT_CREDIT_COST, freeTrialEdits: creditsConfig.publicOffer.freeTrialEdits, guestTrialEdits: bodyGuestConfig.freeEdits }),
+    // getConfig: async () => ({ available: await available(), costCredits: BODY_EDIT_CREDIT_COST, freeTrialEdits: creditsConfig.publicOffer.freeTrialEdits, guestTrialEdits: bodyGuestConfig.freeEdits }),
+    getConfig: async () => ({ available: await available(), costCredits: BODY_EDIT_CREDIT_COST, freeTrialEdits: creditsConfig.publicOffer.freeTrialEdits, guestTrialEdits: 0 }),
     ...(guestRepository ? { guest: {
       service: createBodyEditorService({ ...pipeline, repository: guestRepository }),
       getIdentity: async (req: Request, create: boolean) => {
-        if (create && !networkHash) throw new BodyEditError('NOT_CONFIGURED', 503);
-        return guestIdentity(req, create);
+        // if (create && !networkHash) throw new BodyEditError('NOT_CONFIGURED', 503);
+        // return guestIdentity(req, create);
+        if (create) throw new BodyEditError('UNAUTHORIZED', 401);
+        return guestIdentity(req, false);
       },
       allowance: (id: string, now: Date) => guestRepository.allowance(id, now),
     } } : {}),

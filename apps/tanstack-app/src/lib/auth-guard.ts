@@ -9,12 +9,16 @@ type LangParams = { lang?: string }
  * Works both during SSR and client-side navigation (via RPC).
  */
 const getAuthSession = createServerFn({ method: 'GET' }).handler(async () => {
+  const { getRequest } = await import('@tanstack/react-start/server')
+  const request = getRequest()
+  // No credentials can produce a session; public auth pages need no DB connection.
+  if (!request.headers.get('cookie') && !request.headers.get('authorization')) {
+    return { user: null }
+  }
   const { withDbContext } = await import('@/lib/with-request-db')
   return withDbContext(async () => {
     try {
-      const { getRequest } = await import('@tanstack/react-start/server')
       const { auth } = await import('@libs/auth')
-      const request = getRequest()
       const session = await auth.api.getSession({
         headers: new Headers(request.headers),
       })

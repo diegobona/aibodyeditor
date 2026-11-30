@@ -56,7 +56,7 @@ test('saved work becomes the left input with server settings; only explicit gene
   await editor.locator('textarea').fill('Keep my pose unchanged.');
   const original = await editor.getByRole('img', { name: 'Preview of the photo you selected', exact: true }).getAttribute('src');
   await editor.getByRole('button', { name: 'Edit Photo', exact: true }).click();
-  await expect(editor.getByRole('button', { name: 'Get credits', exact: true })).toBeVisible();
+  await expect(editor.getByRole('button', { name: 'Buy credits', exact: true })).toBeVisible();
   expect(state.posts).toHaveLength(1);
   expect(state.posts[0].get('mode')).toBe('muscle'); expect(state.posts[0].get('intensity')).toBe('100');
   expect(Buffer.from(await (state.posts[0].get('image') as File).arrayBuffer())).toEqual(png);

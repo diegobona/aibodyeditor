@@ -60,6 +60,14 @@ describe('normalized instructions with persistent idempotency and billing', () =
       return new Request('https://aibodyeditor.net/api/body-edit', { method: 'POST', headers: { Origin: 'https://aibodyeditor.net' }, body: form });
     };
     const first = await handlers.submit(request());
+    if (kind === 'guest') {
+      expect(first.status).toBe(401);
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(storage.put).not.toHaveBeenCalled();
+      expect(sqlite.prepare('SELECT * FROM body_guest_edit').all()).toHaveLength(0);
+      expect(sqlite.prepare('SELECT * FROM credit_transaction').all()).toHaveLength(0);
+      return;
+    }
     expect(first.status).toBe(200);
     expect(await first.json()).toMatchObject({ status: 'succeeded', credits: { charged: kind === 'paid' ? 10 : 0 } });
     expect(storage.put).toHaveBeenCalledWith(expect.any(String), PNG, 'image/png');
@@ -114,9 +122,9 @@ describe('normalized instructions with persistent idempotency and billing', () =
     const input = { userId: kind === 'paid' ? 'u1' : 'guest:instructions-test', requestId, mode: 'slim' as const, intensity: 73,
       image: { bytes: PNG, mimeType: 'image/png' as const }, instructions: ' \r\nOnly slim waist.\rKeep arms.\r\n ' };
     const first = await service.submit(input);
-    expect(first).toMatchObject({ balance: kind === 'paid' ? 65 : 0, reused: false, job: { status: 'succeeded' } });
+    expect(first).toMatchObject({ balance: kind === 'paid' ? 50 : 0, reused: false, job: { status: 'succeeded' } });
     expect(await service.submit({ ...input, instructions: 'Only slim waist.\nKeep arms.' }))
-      .toMatchObject({ balance: kind === 'paid' ? 65 : 0, reused: true, job: { id: first.job.id } });
+      .toMatchObject({ balance: kind === 'paid' ? 50 : 0, reused: true, job: { id: first.job.id } });
     await expect(service.submit({ ...input, instructions: 'Make hips fuller.' }))
       .rejects.toMatchObject({ code: 'IDEMPOTENCY_CONFLICT', status: 409, jobId: first.job.id });
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -127,7 +135,7 @@ describe('normalized instructions with persistent idempotency and billing', () =
     expect(ledger).toHaveLength(kind === 'paid' ? 2 : 0);
     if (kind === 'paid') expect(ledger).toEqual(expect.arrayContaining([
       expect.objectContaining({ type: 'consumption', amount: '-10', description: 'ai_body_edit' }),
-      expect.objectContaining({ type: 'bonus', amount: '30', description: 'body_edit_trial' }),
+      expect.objectContaining({ type: 'bonus', amount: '15', description: 'body_edit_trial' }),
     ]));
     const persisted = JSON.stringify({ jobs, ledger, outcome: first });
     expect(persisted).not.toContain('Only slim waist.');

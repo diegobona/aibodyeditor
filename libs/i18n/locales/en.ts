@@ -16,7 +16,8 @@ export const en: Locale = {
     faq: {
       title: "Questions?",
       items: [
-        { question: "Can I try it for free?", answer: "Yes. Try one free edit per browser without signing up. Sign up and get 20 free credits, once per account." },
+        // Disabled anonymous-trial copy: { question: "Can I try it for free?", answer: "Yes. Try one free edit per browser without signing up. Sign up and get 20 free credits, once per account." },
+        { question: "Can I try it for free?", answer: "Yes. Sign up and get 15 free credits, once per account. Each photo edit costs 10 credits and requires sign-in." },
         { question: "Do I need to sign in to buy?", answer: "Yes. Sign in before purchasing so your credits are added to your account." },
         { question: "Can I buy more credits later?", answer: "Yes. Buy any pack to add its credits to your existing balance." },
       ],
@@ -41,7 +42,8 @@ export const en: Locale = {
         { title: "Visit and referral analytics", paragraphs: ["We use PostHog for basic visit and referral-source statistics, including visits from AI assistants. Page-view and page-leave events include the page URL, referring website, campaign tags, browser and device information, and timing used to estimate visit duration. PostHog uses anonymous identifiers in browser storage to estimate visitor counts. Its US-hosted service processes analytics requests and uses IP-based information to estimate country, region and city; we do not request GPS location.", "We do not send uploaded photos, filenames, editing instructions, generated image links, account details or guest identifiers to PostHog. Session recordings and automatic click tracking are disabled. We remove unrelated query parameters and URL fragments from page URLs and keep only the origin of referring websites. Known-bot filtering is enabled. Open https://aibodyeditor.net/?analytics=off to exclude this browser from analytics, or https://aibodyeditor.net/?analytics=on to enable it again. The choice is saved in browser storage when available."] },
         { title: "Plausible Analytics", paragraphs: ["We also use Plausible Analytics, hosted in the EU, to measure page visits, referral sources, approximate location, device types, outbound link clicks, file downloads and form submissions. Plausible does not use cookies or persistent visitor identifiers in browser storage. We do not send photos, editing instructions, form field values, account details or private result links. Unrelated URL query values and fragments are removed, and referring URLs are reduced to their origin. The analytics browser exclusion described above applies to Plausible too."] },
         { title: "Photos and editing instructions", paragraphs: ["Choosing a photo creates a preview in your browser. When you select Edit Photo, the original image, selected mode, intensity and any instructions you entered are sent through our server to the image-processing service. We do not archive the original upload in our image store or in My works.", "We store the generated result and task information such as the account or guest identifier, mode, intensity, timestamps, status and a request fingerprint. The fingerprint helps identify duplicate requests; it is not an archived copy of your photo."] },
-        { title: "Account, technical and usage information", paragraphs: ["If you create an account, we process account details such as your email, display name, authentication records and credit transactions to provide sign-in, protect the account and track usage. If you use a supported external sign-in provider, we receive the information that provider supplies for authentication.", "Hosting and security services may process IP addresses, browser information, request times and diagnostic logs. To limit abuse of the guest trial, the application stores a keyed hash derived from the network address and a guest identifier."] },
+        // Disabled anonymous-trial copy: { title: "Account, technical and usage information", paragraphs: ["If you create an account, we process account details such as your email, display name, authentication records and credit transactions to provide sign-in, protect the account and track usage. If you use a supported external sign-in provider, we receive the information that provider supplies for authentication.", "Hosting and security services may process IP addresses, browser information, request times and diagnostic logs. To limit abuse of the guest trial, the application stores a keyed hash derived from the network address and a guest identifier."] },
+        { title: "Account, technical and usage information", paragraphs: ["If you create an account, we process account details such as your email, display name, authentication records and credit transactions to provide sign-in, protect the account and track usage. If you use a supported external sign-in provider, we receive the information that provider supplies for authentication.", "Hosting and security services may process IP addresses, browser information, request times and diagnostic logs. Anonymous trials are disabled. Historical trial records may include a keyed network-address hash and a guest identifier."] },
         { title: "Service providers and international processing", paragraphs: ["We use Cloudflare for hosting and private image storage, Neon/PostgreSQL for account and task records, and email delivery providers for account messages. Photo editing is currently routed through the Rabbit API gateway at api.tu-zi.com and its upstream image-processing providers. These providers receive the data needed to carry out their role.", "Our retention rules describe storage controlled by this website. They do not guarantee the gateway or its upstream providers’ retention or model-training practices. We do not promise zero retention or no training by those providers. Providers may process information in countries other than your own."] },
         { title: "How long information is kept", paragraphs: ["Generated images are available for {days} days from task creation, unless you delete them sooner. Access ends at expiry; stored files are removed by periodic cleanup. Download images you want to keep. Guest results are not automatically added to an account’s My works library.", "Deleting an image does not delete the account, credit ledger or task metadata. Those records may remain to operate the account, prevent duplicate charges, investigate misuse and meet applicable recordkeeping obligations. This notice does not promise that every data category is deleted after {days} days."] },
         { title: "Cookies and browser storage", paragraphs: ["We use authentication cookies for sign-in and an HttpOnly guest-trial cookie to recognize the browser and authorize access to its guest result. The guest cookie can last up to {guestDays} days. Browser storage also remembers the display theme and, within a tab’s session, information needed to recover an interrupted editing request.", "Clearing cookies may sign you out or remove access to a guest result. It does not delete the generated image from server storage. Where an anti-bot check is enabled, its provider also processes the information needed to perform that check."] },
@@ -55,7 +57,8 @@ export const en: Locale = {
         { title: "Who may use the service", paragraphs: ["You must be at least 18 years old. Keep your account credentials secure and use accurate account details. Do not use another person’s account without authorization or attempt to bypass access controls or guest-trial limits."] },
         { title: "Photos you may submit", paragraphs: ["Submit only clothed-adult photos you own or have permission to edit and share with our processing providers. Obtain the depicted person’s permission where required. Do not submit children’s images, non-consensual intimate content, unlawful material, or content that infringes privacy or intellectual-property rights.", "Do not use the service for harassment, deceptive impersonation or other unlawful conduct. We may refuse a request or restrict access where needed to address abuse, security risks or prohibited use."] },
         { title: "AI results and your content", paragraphs: ["You retain any rights you hold in the material you submit. You authorize us and the service providers involved to process it to perform the edit you requested and deliver the result.", "AI edits are not guaranteed to match a requested body shape or preserve every facial, clothing or background detail. Review the entire image before using or sharing it. An edit is a visual alteration, not a medical assessment or a prediction of a real-world physical change. Your use of a result must respect other people’s rights; we do not guarantee that every output is unique or eligible for copyright protection."] },
-        { title: "Trials, credits and failed requests", paragraphs: ["The editor shows the applicable credit cost before submission. A guest trial is subject to browser and network limits. Reviewing examples, opening saved works and downloading an existing result do not create a new paid generation request.", "A completed edit consumes the displayed credits. Deleting its image does not refund those credits. Failed or expired generation tasks use the service’s failure/refund handling; if a connection drops, check the task status before starting a new request. Available offers and any purchase terms are shown separately when purchase functionality is available."] },
+        // Disabled anonymous-trial copy: { title: "Trials, credits and failed requests", paragraphs: ["The editor shows the applicable credit cost before submission. A guest trial is subject to browser and network limits. Reviewing examples, opening saved works and downloading an existing result do not create a new paid generation request.", "A completed edit consumes the displayed credits. Deleting its image does not refund those credits. Failed or expired generation tasks use the service’s failure/refund handling; if a connection drops, check the task status before starting a new request. Available offers and any purchase terms are shown separately when purchase functionality is available."] },
+        { title: "Trials, credits and failed requests", paragraphs: ["The editor shows the applicable credit cost before submission. Sign-in is required to generate images. New accounts receive 15 welcome credits once. Reviewing examples, opening saved works and downloading an existing result do not create a new paid generation request.", "A completed edit consumes the displayed credits. Deleting its image does not refund those credits. Failed or expired generation tasks use the service’s failure/refund handling; if a connection drops, check the task status before starting a new request. Available offers and any purchase terms are shown separately when purchase functionality is available."] },
         { title: "Storage and deletion", paragraphs: ["Generated images are available for {days} days unless deleted sooner. Download any result you want to retain. Clearing the editor does not delete server storage; use My works to delete a saved image. The Privacy Policy and Image deletion page explain the scope and limits of deletion."] },
         { title: "Availability, changes and applicable rights", paragraphs: ["The service may experience downtime, processing errors or changes in supported features. We do not guarantee uninterrupted availability or a particular editing result. Nothing in these terms excludes rights or remedies that applicable law does not allow us to exclude.", "We may update these terms as the service changes. The date on this page identifies the latest version. Changes are not intended to remove rights you already have under applicable law."] },
       ],
@@ -194,7 +197,7 @@ export const en: Locale = {
       },
       signup: {
         title: "AI Body Editor - Create Account",
-        description: "Create your AI Body Editor account and start building amazing SaaS applications with our comprehensive starter kit.",
+        description: "Create your AI Body Editor account with Google and receive 15 free credits to edit your photos.",
         keywords: "sign up, register, create account, new user, get started"
       },
       forgotPassword: {
@@ -221,7 +224,7 @@ export const en: Locale = {
     signin: {
       title: "Sign in to your account",
       welcomeBack: "Welcome back",
-      socialLogin: "Use Google or your email to sign in",
+      socialLogin: "Continue with your Google account",
       continueWith: "Or continue with email",
       email: "Email",
       emailPlaceholder: "Enter your email",
@@ -265,7 +268,7 @@ export const en: Locale = {
     signup: {
       title: "Sign up for AI Body Editor",
       createAccount: "Create an account",
-      socialSignup: "Use Google or your email to create an account",
+      socialSignup: "Create your account with Google",
       continueWith: "Or continue with email",
       name: "Name",
       namePlaceholder: "Enter your name",
@@ -1613,8 +1616,9 @@ export const en: Locale = {
   home: {
     productGuide: {
       benefits: {
-        guestTrial: "Free edit, no sign-up",
-        signupCredits: "20 free credits at sign-up",
+        // Disabled anonymous-trial copy: guestTrial: "Free edit, no sign-up",
+        guestTrial: "Sign in to edit",
+        signupCredits: "15 free credits at sign-up",
         localPreview: "Local photo preview",
         batch: "Batch photo editing",
         creditExpiry: "Credits never expire",
@@ -1640,11 +1644,14 @@ export const en: Locale = {
       },
     },
     metadata: {
-      title: "AI Body Editor – Free Online Body Retouch, No Sign Up",
+      title: "AI Body Editor – Online Body Retouch & Photo Editing",
       imageAlt: "AI Body Editor before and after: a man in a green T-shirt with broader shoulders and fuller arms after a muscle edit",
-      description: "Free AI body editor online — slim your waist, add muscle, change body proportions in one photo. No app, no sign up."
+      // Disabled anonymous-trial copy: description: "Free AI body editor online — slim your waist, add muscle, change body proportions in one photo. No app, no sign up."
+      description: "Edit body photos online: slim your waist, add muscle and adjust proportions. Sign up for 15 free credits, then compare and download your result."
     },
     nav: {
+      home: "Home",
+      moreTools: "More tools",
       tryFree: "Edit a photo",
       pricing: "Pricing",
       howItWorks: "How it works",
@@ -1662,9 +1669,11 @@ export const en: Locale = {
     hero: {
       badge: "AI photo editing",
       title: "AI Body Editor",
-      seoIntro: "Slim your waist, define muscles, and adjust proportions. First edit free, no sign-up. Sign up and get 20 free credits.",
+      // Disabled anonymous-trial copy: seoIntro: "Slim your waist, define muscles, and adjust proportions. First edit free, no sign-up. Sign up and get 20 free credits.",
+      seoIntro: "Slim your waist, define muscles, and adjust proportions. Sign up and get 15 free credits.",
       subtitle: "Choose a photo, an editing mode and an intensity. Generate your edit, compare it with the original and download the result.",
-      note: "Clothed adult photos only · One free guest edit · Private results"
+      // Disabled anonymous-trial copy: note: "Clothed adult photos only · One free guest edit · Private results"
+      note: "Clothed adult photos only · 15 credits at sign-up · Private results"
     },
     muscleTargets: { label: "Muscle area", muscle: "Athletic build", arms: "Arms", shoulders: "Shoulders", abs: "Abs" },
     focusedEditing: {
@@ -1882,7 +1891,8 @@ export const en: Locale = {
       examplesTitle: "More editing concepts",
       examplesSubtitle: "More portraits to help you picture each editing direction.",
       previewTitle: "Edit your photo",
-      previewSubtitle: "Choose a photo, mode and intensity. Generate your first edit free without signing in, then compare and download the result.",
+      // Disabled anonymous-trial copy: previewSubtitle: "Choose a photo, mode and intensity. Generate your first edit free without signing in, then compare and download the result.",
+      previewSubtitle: "Choose a photo, mode and intensity. Sign in to generate, then compare and download the result.",
       detailTitle: "Check your result before downloading",
       detailSubtitle: "Compare the face, clothing and background with the original.",
       detailFace: "Face and expression",
@@ -1893,7 +1903,7 @@ export const en: Locale = {
       detailBackgroundHint: "Look for bends in walls, doorframes and other straight lines.",
       detailNotice: "AI edits can also change details you did not ask to edit. Review the whole image before saving.",
       closingTitle: "Start with a photo you like",
-      closingDescription: "Choose a photo and an editing direction. Generate your first edit free, compare and download your result.",
+      closingDescription: "Choose a photo and an editing direction. Sign in to generate, compare and download your result.",
       pricingNote: "One-time credit packs. Credits never expire.",
       modes: {
         slim: {
@@ -1936,7 +1946,8 @@ export const en: Locale = {
       },
       privacy: {
         title: "Photo processing and private results",
-        description: "Selecting a photo creates a local preview. When you submit an edit, your photo is sent to Rabbit API for processing. Results are stored privately and accessed using your guest browser or signed-in account."
+        // Disabled anonymous-trial copy: description: "Selecting a photo creates a local preview. When you submit an edit, your photo is sent to Rabbit API for processing. Results are stored privately and accessed using your guest browser or signed-in account."
+        description: "Selecting a photo creates a local preview. When you submit an edit, your photo is sent to Rabbit API for processing. Results are stored privately and accessed using your signed-in account."
       }
     },
     upload: {
@@ -1959,8 +1970,10 @@ export const en: Locale = {
         type: "Please upload a JPG, PNG or WebP image.",
         size: "This photo is larger than 10 MB."
       },
-      availability: "Choose a mode and intensity. Your first guest edit is free without signing in.",
-      comingSoon: "Choose a mode and intensity, then generate your free guest edit."
+      // Disabled anonymous-trial copy: availability: "Choose a mode and intensity. Your first guest edit is free without signing in.",
+      availability: "Choose a mode and intensity. Sign in to generate your edit.",
+      // Disabled anonymous-trial copy: comingSoon: "Choose a mode and intensity, then generate your free guest edit."
+      comingSoon: "Choose a mode and intensity, then sign in to generate your edit."
     },
     batchEditing: {
       entryHint: "Select multiple photos to start a batch (up to {max}).",
@@ -2082,19 +2095,25 @@ export const en: Locale = {
       balanceError: "Your balance couldn’t be loaded. Please try again.",
       retryBalance: "Check credit balance",
       welcomeNote: "{credits} free credits added.",
-      getCredits: "Get credits",
+      getCredits: "Buy credits",
+      buyCreditsHint: "Buy credits to keep editing.",
+      chooseCreditPack: "Choose a credit pack",
+      offerUsedCompact: "Offer already used",
       creditsTitle: "Get credits to keep editing",
       creditsDescription: "Each new generation uses {credits} credits, including when you continue editing a result.",
       packsUnavailable: "Credit packs aren’t available yet. You can still download your result and keep your photo and settings here.",
       packTerms: "One-time purchase. Credits never expire. No subscription.",
       backToEditor: "Back to editor",
       signinTitle: "Sign in to continue",
-      signinDescription: "Sign in or create an account to get 20 free credits, once per account. Your selected photo will stay here.",
-      signinRequired: "Sign in to get credits",
-      trialNote: "Try free, no sign-up · Sign up for 20 free credits.",
+      signinDescription: "Continue with Google to edit. New accounts get 15 free credits, once per account. Your selected photo will stay here.",
+      signinRequired: "Sign in to try free now",
+      // Disabled anonymous-trial copy: trialNote: "Try free, no sign-up · Sign up for 20 free credits.",
+      trialNote: "Sign in to edit. New accounts get 15 free credits.",
       costNote: "{credits} credits per edit.",
-      guestUsedNote: "Your free guest edit has been used. Sign in for 20 free credits, once per account.",
-      guestRetryNote: "Your free edit is still available. You can try again within the retry limits.",
+      // Disabled anonymous-trial copy: guestUsedNote: "Your free guest edit has been used. Sign in for 20 free credits, once per account.",
+      guestUsedNote: "Sign in to edit. New accounts get 15 free credits, once per account.",
+      // Disabled anonymous-trial copy: guestRetryNote: "Your free edit is still available. You can try again within the retry limits.",
+      guestRetryNote: "Sign in to start another edit.",
       refunded: "The credits for this edit were returned.",
       checkEdit: "Check edit status",
       checkingPrevious: "Checking previous edit…",
@@ -2241,16 +2260,18 @@ export const en: Locale = {
         },
         {
           title: "Preview before sending",
-          description: "Selecting a photo stays local. Submitting an edit sends it for AI processing; guest results are accessible from this browser, and account results require sign-in."
+          // Disabled anonymous-trial copy: description: "Selecting a photo stays local. Submitting an edit sends it for AI processing; guest results are accessible from this browser, and account results require sign-in."
+          description: "Selecting a photo stays local. Submitting an edit sends it for AI processing; results require sign-in."
         }
       ]
     },
     pricing: {
       title: "Pricing",
-      subtitle: "Try one guest edit free. Sign in and use credits for further edits.",
+      // Disabled anonymous-trial copy: subtitle: "Try one guest edit free. Sign in and use credits for further edits.",
+      subtitle: "Sign up for 15 free credits. Use credits for each photo edit.",
       free: {
-        name: "Guest trial",
-        detail: "One free edit per browser · No sign-in required"
+        name: "Welcome credits",
+        detail: "15 credits per new account · Sign-in required"
       },
       packs: {
         mini: "Mini",
@@ -2275,7 +2296,8 @@ export const en: Locale = {
       items: [
         {
           question: "Is this AI body editor free? Do I need to sign up?",
-          answer: "Try one free edit per browser without signing up. Sign up and get 20 free credits, once per account."
+          // Disabled anonymous-trial copy: answer: "Try one free edit per browser without signing up. Sign up and get 20 free credits, once per account."
+          answer: "Sign up and get 15 free credits, once per account. Each photo edit costs 10 credits and requires sign-in."
         },
         {
           question: "How much does an edit cost?",
@@ -2347,7 +2369,8 @@ export const en: Locale = {
       hero: {
         title: "Body Editor",
         subtitle: "Choose the right portrait, set a clear body reshaping goal and learn which details to check when reviewing a change.",
-        note: "Clothed adult photos only · Four modes · 1–100 intensity · One free guest edit"
+        // Disabled anonymous-trial copy: note: "Clothed adult photos only · Four modes · 1–100 intensity · One free guest edit"
+        note: "Clothed adult photos only · Four modes · 1–100 intensity · 15 credits at sign-up"
       },
       what: {
         title: "What is a body editor?",
@@ -2437,7 +2460,8 @@ export const en: Locale = {
           },
           {
             question: "Where does my selected photo go?",
-            answer: "Selecting a photo creates a local preview. When you submit an edit, the app sends the original to Rabbit API for processing. The result is stored privately for your guest browser or signed-in account; the app does not persistently store the original upload."
+            // Disabled anonymous-trial copy: answer: "Selecting a photo creates a local preview. When you submit an edit, the app sends the original to Rabbit API for processing. The result is stored privately for your guest browser or signed-in account; the app does not persistently store the original upload."
+            answer: "Selecting a photo creates a local preview. When you submit an edit, the app sends the original to Rabbit API for processing. The result is stored privately for your signed-in account; the app does not persistently store the original upload."
           }
         ]
       },
@@ -2459,7 +2483,8 @@ export const en: Locale = {
       hero: {
         title: "Skinny Filter",
         subtitle: "Upload a photo, adjust slimming strength and compare your slimmer silhouette.",
-        note: "One free guest edit · Sign up for 20 credits · Batch editing"
+        // Disabled anonymous-trial copy: note: "One free guest edit · Sign up for 20 credits · Batch editing"
+        note: "Sign up for 15 credits · Batch editing"
       },
       what: {
         title: "What is a skinny filter?",
@@ -2562,7 +2587,8 @@ export const en: Locale = {
       hero: {
         title: "AI Breast Expansion",
         subtitle: "Upload a clothed portrait, adjust bust fullness and compare the result.",
-        note: "One free guest edit · Sign up for 20 credits · Batch editing"
+        // Disabled anonymous-trial copy: note: "One free guest edit · Sign up for 20 credits · Batch editing"
+        note: "Sign up for 15 credits · Batch editing"
       },
       what: {
         title: "What is AI breast expansion?",

@@ -13,7 +13,9 @@ import { signUpViaAPI, signInViaAPI, signOutViaAPI } from '../helpers/auth';
  * - Sign In / Sign Out / Redirect tests share a single account
  */
 
-test.describe('Authentication Flow', () => {
+// Email authentication is retired. Retain its regression scenarios for restoration;
+// the active Google-only contract is covered by google-only-auth.spec.ts.
+test.describe.skip('Legacy email authentication (disabled)', () => {
   const password = 'TestPassword123!';
 
   test.describe('Sign Up', () => {

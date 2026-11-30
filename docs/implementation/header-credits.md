@@ -1,6 +1,16 @@
 # Header credit balance
 
-## Welcome credit revision — 2026-11-29, local only
+## Account-only editing and 15 welcome credits — released 2026-11-30
+
+Published with navigation, Google-only authentication and the compact purchase dialog as Worker `390452cf-347a-4c68-bc53-d033e84885fe`. Existing user balances are unchanged. Production public configuration and disabled guest-session issuance were verified. See `all-local-changes-release-2026-11-30.md` for release evidence.
+
+Supersedes the local 20-credit revision below. New accounts receive 15 ordinary credits once; each edit costs 10. `freeTrialEdits` is the whole number of edits affordable from that grant (1), not a separate guest allowance. Existing ledger IDs and balances are preserved.
+
+Anonymous guest-session issuance and generation fallback are commented out in the HTTP boundary, server wiring and browser hook. The signed-out editor action opens Google authorization directly. The old guest repository, cookie parser and private-result read/recovery paths remain for historical results until expiry; they cannot authorize new generation. Public config reports `guestTrialEdits: 0`. EN/ZH public copy and SEO require sign-in and advertise 15 welcome credits. No balance migration is included.
+
+Local checks passed: 242 unit checks (3 optional PostgreSQL integrations skipped), typecheck/build, 8 focused Edge cases, and 7 local Worker pages plus public config. No production accounts, provider requests or deployment were used. See `test-results/account-only-15-*` receipts.
+
+## Welcome credit revision — 2026-11-29, superseded local proposal
 
 `BODY_EDIT_WELCOME_CREDITS` is now 20, usable for two edits at 10 credits each. Account initialization and first-edit reservation share this configuration; the public account offer derives two edits from it. EN/ZH homepage, topic, pricing FAQ and sign-in copy use 20 credits. Existing once-only grant identifiers remain unchanged: historical 10/30-credit grants and current balances are preserved, with no top-up, clawback or production migration. The separate no-sign-in guest trial still allows one successful edit. This revision is not deployed.
 

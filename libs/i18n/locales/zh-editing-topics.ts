@@ -1,9 +1,11 @@
 export const zhEditingTopics = {
   muscleGenerator: {
     keyword: 'AI 增肌',
-    metadata: { title: 'AI 增肌工具｜在线免费为照片增加肌肉感', description: '在线体验 AI 增肌工具，首次编辑免费且无需注册。为穿衣人像调整肩部、手臂或胸部线条，生成后直接下载。' },
+    // Disabled anonymous-trial copy: metadata: { title: 'AI 增肌工具｜在线免费为照片增加肌肉感', description: '在线体验 AI 增肌工具，首次编辑免费且无需注册。为穿衣人像调整肩部、手臂或胸部线条，生成后直接下载。' },
+    metadata: { title: 'AI 增肌工具｜在线免费为照片增加肌肉感', description: '注册领取 15 积分，在线体验 AI 增肌工具。为穿衣人像调整肩部、手臂或胸部线条，生成后直接下载。' },
     breadcrumb: 'AI 增肌',
-    hero: { title: 'AI 增肌', subtitle: '选择整体健美，或只调整手臂、肩部和腹肌。', note: '成年人的穿衣照片 · 可调强度 · 游客免费编辑一次' },
+    // Disabled anonymous-trial copy: hero: { title: 'AI 增肌', subtitle: '选择整体健美，或只调整手臂、肩部和腹肌。', note: '成年人的穿衣照片 · 可调强度 · 游客免费编辑一次' },
+    hero: { title: 'AI 增肌', subtitle: '选择整体健美，或只调整手臂、肩部和腹肌。', note: '成年人的穿衣照片 · 可调强度 · 注册赠送 15 积分' },
     beforeAfter: {
       title: 'AI 增肌前后对比', beforeLabel: '编辑前：原始人像', afterLabel: '编辑后：AI 增肌结果',
       beforeAlt: 'AI 增肌编辑前：穿绿色 T 恤和灰色短裤的成年男子站在跑道上',
@@ -33,7 +35,8 @@ export const zhEditingTopics = {
       { title: '检查完整照片', description: '除了目标部位，也要查看脸部、袖口、衣服褶皱和背景。' }
     ] },
     faq: { title: 'AI 增肌常见问题', items: [
-      { question: 'AI 增肌工具免费吗？需要注册吗？', answer: '首次成功的游客编辑免费，无需注册。注册后赠送 20 积分。批量编辑需要登录，并有足够积分处理所选照片。' },
+      // Disabled anonymous-trial copy: { question: 'AI 增肌工具免费吗？需要注册吗？', answer: '首次成功的游客编辑免费，无需注册。注册后赠送 20 积分。批量编辑需要登录，并有足够积分处理所选照片。' },
+      { question: 'AI 增肌工具免费吗？需要注册吗？', answer: '注册后赠送 15 积分。每张照片消耗 10 积分，生成图片需要登录。批量编辑需要登录，并有足够积分处理所选照片。' },
       { question: '可以只调整手臂、肩部或腹肌吗？', answer: '可以，直接选择手臂、肩部或腹肌即可。额外说明只能细化所选部位，不是选择部位的必填步骤。腹肌只处理原图已经露出的腹部。' },
       { question: '强度控制什么？', answer: '1–100 的滑杆控制请求的变化程度，不代表身体尺寸或肌肉增长百分比。紫色轮廓只是示意，请将生成结果与原图比较。' },
       { question: '照片会被保存吗？', answer: '点击生成后才会发送原图处理，本站不持久保存原始上传照片。结果在私有存储中保留有限时间，登录后可在我的作品中删除。处理与保留详情请查看隐私政策。' }
@@ -44,7 +47,8 @@ export const zhEditingTopics = {
     keyword: '长腿比例编辑',
     metadata: { title: '长腿比例编辑｜照片腿长调整与真实案例', description: '专门调整全身照片的腿身比例，自由设置拉长程度，请求保持腰臀和身体宽度。支持单张、批量编辑及前后对比。' },
     breadcrumb: '长腿比例编辑',
-    hero: { title: '长腿比例编辑', subtitle: '只调整腿身比例，不附带瘦腰。选择完整全身照即可开始。', note: '全身穿衣照片 · 专注腿身比例 · 游客免费编辑一次' },
+    // Disabled anonymous-trial copy: hero: { title: '长腿比例编辑', subtitle: '只调整腿身比例，不附带瘦腰。选择完整全身照即可开始。', note: '全身穿衣照片 · 专注腿身比例 · 游客免费编辑一次' },
+    hero: { title: '长腿比例编辑', subtitle: '只调整腿身比例，不附带瘦腰。选择完整全身照即可开始。', note: '全身穿衣照片 · 专注腿身比例 · 注册赠送 15 积分' },
     examples: { title: '真实长腿编辑案例', description: '对比原图与长腿编辑结果。选择案例带入原图和精确设置，再按自己的照片调整。' },
     what: {
       title: '结合全身效果调整腿部比例',
@@ -71,7 +75,8 @@ export const zhEditingTopics = {
       { question: '长腿会附带瘦腰吗？', answer: '生成目标不包含瘦腰。即使附加说明为空，每次也只请求调整腿身比例，并保留腰、臀、胸和手臂宽度。请检查生成图是否有意外变化。' },
       { question: '强度代表多少厘米吗？', answer: '不是。强度为 1 到 100，不是尺寸、身高计算或精确的拉长百分比。最终视觉效果取决于原图和生成结果。' },
       { question: '可以用坐姿或裁剪照片吗？', answer: '可以提交支持的照片，但清晰的站立全身照更方便判断这个目标。脚部或大部分腿缺失时，建议另选原图。' },
-      { question: '选择案例会使用免费次数吗？', answer: '不会。加载案例和修改设置不生成图片，只有点击“拉长腿部”才会按现有游客或账户积分规则开始生成。' }
+      // Disabled anonymous-trial copy: { question: '选择案例会使用免费次数吗？', answer: '不会。加载案例和修改设置不生成图片，只有点击“拉长腿部”才会按现有游客或账户积分规则开始生成。' }
+      { question: '选择案例会使用免费次数吗？', answer: '不会。加载案例和修改设置不生成图片，只有点击“拉长腿部”才会登录并使用账户积分开始生成。' }
     ] },
     related: { description: '腿部修长效果、全身构图与腿身比例。' }
   },
@@ -79,7 +84,8 @@ export const zhEditingTopics = {
     keyword: '瘦腰编辑',
     metadata: { title: '瘦腰编辑｜只修改腰部的照片编辑与案例', description: '使用专门的 AI 瘦腰工具，自由设置收腰程度，请求保持手臂、腿和其他部位。支持单张、批量编辑及前后对比。' },
     breadcrumb: '瘦腰编辑',
-    hero: { title: '瘦腰编辑', subtitle: '只调整腰部，保留手臂、腿、臀部和胸部。', note: '成年穿衣人像 · 专注腰部 · 游客免费编辑一次' },
+    // Disabled anonymous-trial copy: hero: { title: '瘦腰编辑', subtitle: '只调整腰部，保留手臂、腿、臀部和胸部。', note: '成年穿衣人像 · 专注腰部 · 游客免费编辑一次' },
+    hero: { title: '瘦腰编辑', subtitle: '只调整腰部，保留手臂、腿、臀部和胸部。', note: '成年穿衣人像 · 专注腰部 · 注册赠送 15 积分' },
     examples: { title: '真实瘦腰案例', description: '查看腰部前后对比，直接试用示例照片，或把设置用于自己的照片。' },
     what: {
       title: '明确只修改腰部',

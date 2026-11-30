@@ -16,7 +16,8 @@ export const zhCN: Locale = {
     faq: {
       title: "常见问题",
       items: [
-        { question: "可以免费试用吗？", answer: "可以。每个浏览器可免注册免费试用一次。注册即送 20 积分，每个账户限领一次。" },
+        // Disabled anonymous-trial copy: { question: "可以免费试用吗？", answer: "可以。每个浏览器可免注册免费试用一次。注册即送 20 积分，每个账户限领一次。" },
+        { question: "可以免费试用吗？", answer: "可以。注册即送 15 积分，每个账户限领一次。每张照片消耗 10 积分，生成图片需要登录。" },
         { question: "购买前需要登录吗？", answer: "需要。请先登录，购买后积分会存入你的账户。" },
         { question: "以后还能加购积分吗？", answer: "可以。购买任意套餐，积分都会叠加到现有余额。" },
       ],
@@ -41,10 +42,12 @@ export const zhCN: Locale = {
         { title: "访问与来源统计", paragraphs: ["我们使用 PostHog 统计基本访问量与来源，包括来自 AI 助手的访问。页面浏览与离开事件包含页面网址、来源网站、推广标签、浏览器和设备信息，以及估算访问时长所需的时间信息。PostHog 使用浏览器存储中的匿名标识估算访客数；其美国区域服务会处理统计请求，并通过 IP 信息估算国家、地区和城市。我们不会请求 GPS 定位。", "我们不会向 PostHog 发送上传照片、文件名、编辑说明、生成图片链接、账户资料或游客标识。会话录屏与自动点击采集均已关闭。页面网址会移除无关查询参数和片段，来源网址只保留协议与域名。已启用已知机器人过滤。打开 https://aibodyeditor.net/?analytics=off 可将此浏览器排除在访问统计之外，打开 https://aibodyeditor.net/?analytics=on 可重新启用。浏览器存储可用时会保存此选择。"] },
         { title: "Plausible 访问统计", paragraphs: ["我们同时使用托管在欧盟的 Plausible Analytics 统计页面访问、来源网站、大致地区、设备类型、外链点击、文件下载与表单提交。Plausible 不使用 Cookie，也不在浏览器存储中保存持久访客标识。我们不会发送照片、编辑说明、表单填写内容、账户资料或私人结果链接。无关的网址参数与片段会被移除，来源网址仅保留来源站点。上文的浏览器统计排除设置同样适用于 Plausible。"] },
         { title: "照片与编辑说明", paragraphs: ["选择照片后，浏览器会创建本地预览。点击“编辑照片”时，原图、所选模式、强度及你实际输入的说明，会经由我们的服务器发送给图像处理服务。我们不会将原图归档到图片存储或“我的作品”。", "我们保存生成结果及任务信息，包括账户或游客标识、模式、强度、时间、状态和请求指纹。请求指纹用于识别重复提交，并不是原图的归档副本。"] },
-        { title: "账户、技术和使用信息", paragraphs: ["注册账户后，我们会处理邮箱、显示名称、认证记录和积分交易等信息，以提供登录、保护账户及记录使用情况。使用已支持的外部登录方式时，我们会接收相应提供商为完成认证而提供的信息。", "托管和安全服务可能处理 IP 地址、浏览器信息、请求时间及诊断日志。为限制游客试用滥用，应用会保存根据网络地址计算的带密钥哈希及游客标识。"] },
+        // Disabled anonymous-trial copy: { title: "账户、技术和使用信息", paragraphs: ["注册账户后，我们会处理邮箱、显示名称、认证记录和积分交易等信息，以提供登录、保护账户及记录使用情况。使用已支持的外部登录方式时，我们会接收相应提供商为完成认证而提供的信息。", "托管和安全服务可能处理 IP 地址、浏览器信息、请求时间及诊断日志。为限制游客试用滥用，应用会保存根据网络地址计算的带密钥哈希及游客标识。"] },
+        { title: "账户、技术和使用信息", paragraphs: ["注册账户后，我们会处理邮箱、显示名称、认证记录和积分交易等信息，以提供登录、保护账户及记录使用情况。使用已支持的外部登录方式时，我们会接收相应提供商为完成认证而提供的信息。", "托管和安全服务可能处理 IP 地址、浏览器信息、请求时间及诊断日志。免登录试用已停用。历史试用记录可能包含根据网络地址计算的带密钥哈希及游客标识。"] },
         { title: "服务提供商与跨境处理", paragraphs: ["我们使用 Cloudflare 提供托管和私有图片存储，使用 Neon/PostgreSQL 保存账户和任务记录，并使用邮件提供商发送账户邮件。图像编辑目前经由 Rabbit API 网关（api.tu-zi.com）及其上游图像处理提供商完成。各提供商会收到履行其职责所需的数据。", "本站的保存期限仅描述由本站控制的存储，不代表网关及其上游提供商的保存期限或模型训练政策。我们不承诺这些提供商零保存或不用于训练。提供商可能在你所在国家之外处理信息。"] },
         { title: "保存期限", paragraphs: ["生成图片自任务创建起可访问 {days} 天，除非你提前删除。到期后停止提供图片访问，并由定期清理任务删除存储文件。请提前下载需要保留的图片。游客结果不会自动归入注册账户的“我的作品”。", "删除图片不会删除账户、积分流水或任务元数据。这些记录可能因账户运行、防止重复扣费、调查滥用及适用的记录保存义务而保留。我们不承诺所有数据都在 {days} 天后删除。"] },
-        { title: "Cookie 与浏览器存储", paragraphs: ["我们使用认证 Cookie 完成登录，并使用 HttpOnly 游客 Cookie 识别浏览器及授权访问相应游客结果。游客 Cookie 最长可保存 {guestDays} 天。浏览器存储还用于记住显示主题，以及在当前标签页会话中恢复中断的编辑任务。", "清除 Cookie 可能使你退出登录或失去游客结果的访问能力，但不会删除服务器上的生成图片。如启用了防机器人验证，相应提供商也会处理完成验证所需的信息。"] },
+        // Disabled anonymous-trial copy: { title: "Cookie 与浏览器存储", paragraphs: ["我们使用认证 Cookie 完成登录，并使用 HttpOnly 游客 Cookie 识别浏览器及授权访问相应游客结果。游客 Cookie 最长可保存 {guestDays} 天。浏览器存储还用于记住显示主题，以及在当前标签页会话中恢复中断的编辑任务。", "清除 Cookie 可能使你退出登录或失去游客结果的访问能力，但不会删除服务器上的生成图片。如启用了防机器人验证，相应提供商也会处理完成验证所需的信息。"] },
+        { title: "Cookie 与浏览器存储", paragraphs: ["我们使用认证 Cookie 完成登录，历史 HttpOnly 游客 Cookie 仍用于授权访问已有游客结果，不再创建新的游客试用。游客 Cookie 最长可保存 {guestDays} 天。浏览器存储还用于记住显示主题，以及在当前标签页会话中恢复中断的编辑任务。", "清除 Cookie 可能使你退出登录或失去游客结果的访问能力，但不会删除服务器上的生成图片。如启用了防机器人验证，相应提供商也会处理完成验证所需的信息。"] },
         { title: "你的选择与请求", paragraphs: ["你可以不提交照片、清空额外说明，或在“我的作品”中删除生成结果。根据适用法律，你也可能享有访问、更正、删除或获取个人资料副本，以及反对或限制特定处理的权利。这些权利可能受必要记录保存、他人数据保护等条件限制。", "网站目前没有自助注销账户界面。删除图片与申请处理账户数据是不同操作。本服务面向成年人及穿着衣物的成年人肖像，请勿上传儿童照片或你无权分享的信息。"] },
       ],
     },
@@ -55,7 +58,8 @@ export const zhCN: Locale = {
         { title: "使用资格", paragraphs: ["你必须年满 18 周岁。请保护账户凭据并使用准确的账户信息。不得未经授权使用他人账户，或尝试绕过访问控制和游客试用限制。"] },
         { title: "可提交的照片", paragraphs: ["仅可提交你拥有权利或已获授权编辑并分享给处理提供商的、穿着衣物的成年人照片。依法需要时，应取得被拍摄者的许可。不得提交儿童图片、未经同意的私密内容、违法材料，或侵犯隐私及知识产权的内容。", "不得将服务用于骚扰、欺骗性冒充或其他违法行为。为处理滥用、安全风险或禁止用途，我们可能拒绝请求或限制访问。"] },
         { title: "AI 结果与你的内容", paragraphs: ["你保留对所提交内容拥有的权利。你授权我们及参与服务的提供商处理内容，以完成你请求的编辑并交付结果。", "AI 编辑不保证实现指定体型，也不保证保留每一处脸部、衣服或背景细节。使用或分享前请检查整张图片。编辑属于视觉修改，不是医学评估或对真实身体变化的预测。使用结果时必须尊重他人权利；我们不保证每个结果都具有独创性或可获得著作权保护。"] },
-        { title: "试用、积分与失败请求", paragraphs: ["编辑器会在提交前显示适用的积分成本。游客试用受浏览器和网络限制。查看案例、打开已保存作品或下载已有结果，不会新建收费生成请求。", "完成的编辑消耗所显示的积分，删除结果图片不会退还积分。生成失败或超时会按服务的失败和退还流程处理；如连接中断，请先检查任务状态再新建请求。购买功能开放时，可用套餐及购买条款会另行展示。"] },
+        // Disabled anonymous-trial copy: { title: "试用、积分与失败请求", paragraphs: ["编辑器会在提交前显示适用的积分成本。游客试用受浏览器和网络限制。查看案例、打开已保存作品或下载已有结果，不会新建收费生成请求。", "完成的编辑消耗所显示的积分，删除结果图片不会退还积分。生成失败或超时会按服务的失败和退还流程处理；如连接中断，请先检查任务状态再新建请求。购买功能开放时，可用套餐及购买条款会另行展示。"] },
+        { title: "试用、积分与失败请求", paragraphs: ["编辑器会在提交前显示适用的积分成本。生成图片需要登录。新注册账户赠送 15 积分，仅一次。查看案例、打开已保存作品或下载已有结果，不会新建收费生成请求。", "完成的编辑消耗所显示的积分，删除结果图片不会退还积分。生成失败或超时会按服务的失败和退还流程处理；如连接中断，请先检查任务状态再新建请求。购买功能开放时，可用套餐及购买条款会另行展示。"] },
         { title: "保存与删除", paragraphs: ["生成图片可访问 {days} 天，除非提前删除。请下载需要保留的结果。清空编辑器不会删除服务器存储；请使用“我的作品”删除已保存图片。隐私政策及图片删除说明介绍删除的范围和限制。"] },
         { title: "可用性、变更与法定权利", paragraphs: ["服务可能出现中断、处理错误或功能变更。我们不保证持续可用或特定编辑结果。这些条款不排除适用法律规定不得排除的权利或救济。", "我们可能随服务变化更新条款，页面日期标明最新版本。变更不旨在剥夺你根据适用法律已经享有的权利。"] },
       ],
@@ -221,7 +225,7 @@ export const zhCN: Locale = {
     signin: {
       title: "登录您的账户",
       welcomeBack: "欢迎回来",
-      socialLogin: "使用 Google 或邮箱登录",
+      socialLogin: "使用 Google 账号登录",
       continueWith: "或使用邮箱继续",
       email: "邮箱",
       emailPlaceholder: "请输入邮箱地址",
@@ -265,7 +269,7 @@ export const zhCN: Locale = {
     signup: {
       title: "注册 TinyShip",
       createAccount: "创建账户",
-      socialSignup: "使用 Google 或邮箱创建账号",
+      socialSignup: "使用 Google 创建账号",
       continueWith: "或使用邮箱继续",
       name: "姓名",
       namePlaceholder: "请输入您的姓名",
@@ -1894,8 +1898,9 @@ export const zhCN: Locale = {
   home: {
     productGuide: {
       benefits: {
-        guestTrial: "免注册免费试用",
-        signupCredits: "注册即送 20 积分",
+        // Disabled anonymous-trial copy: guestTrial: "免注册免费试用",
+        guestTrial: "登录后编辑",
+        signupCredits: "注册即送 15 积分",
         localPreview: "照片本地预览",
         batch: "支持批量编辑",
         creditExpiry: "积分永不过期",
@@ -1926,6 +1931,8 @@ export const zhCN: Locale = {
       description: "使用瘦身、增肌、比例调整或胸部调整编辑穿着衣物的人像。选择强度，生成 AI 编辑结果，比较并下载照片。"
     },
     nav: {
+      home: "首页",
+      moreTools: "更多工具",
       tryFree: "编辑照片",
       pricing: "定价",
       howItWorks: "使用步骤",
@@ -1943,9 +1950,11 @@ export const zhCN: Locale = {
     hero: {
       badge: "AI 照片编辑",
       title: "AI Body Editor",
-      seoIntro: "瘦腰、增强肌肉线条、调整身材比例。免注册免费试用，注册即送 20 积分。",
+      // Disabled anonymous-trial copy: seoIntro: "瘦腰、增强肌肉线条、调整身材比例。免注册免费试用，注册即送 20 积分。",
+      seoIntro: "瘦腰、增强肌肉线条、调整身材比例。注册即送 15 积分，登录后即可生成。",
       subtitle: "选择照片、编辑模式与强度。生成结果，与原图比较，再下载照片。",
-      note: "仅限穿着衣物的成年人照片 · 首次游客编辑免费 · 结果私有存储"
+      // Disabled anonymous-trial copy: note: "仅限穿着衣物的成年人照片 · 首次游客编辑免费 · 结果私有存储"
+      note: "仅限穿着衣物的成年人照片 · 注册赠送 15 积分 · 结果私有存储"
     },
     muscleTargets: { label: "增肌部位", muscle: "整体健美", arms: "手臂", shoulders: "肩部", abs: "腹肌" },
     focusedEditing: {
@@ -2163,7 +2172,8 @@ export const zhCN: Locale = {
       examplesTitle: "更多编辑概念",
       examplesSubtitle: "通过更多人像，了解各个编辑方向。",
       previewTitle: "编辑你的照片",
-      previewSubtitle: "选择照片、模式与强度。首次免登录免费生成编辑结果，再比较并下载。",
+      // Disabled anonymous-trial copy: previewSubtitle: "选择照片、模式与强度。首次免登录免费生成编辑结果，再比较并下载。",
+      previewSubtitle: "选择照片、模式与强度。登录后生成编辑结果，再比较并下载。",
       detailTitle: "下载前检查编辑结果",
       detailSubtitle: "对照原图，检查面部、衣物和背景。",
       detailFace: "面部与表情",
@@ -2174,7 +2184,7 @@ export const zhCN: Locale = {
       detailBackgroundHint: "检查墙面、门框等直线是否弯曲。",
       detailNotice: "AI 编辑也可能改变未要求修改的细节，保存前请检查整张图片。",
       closingTitle: "从一张喜欢的照片开始",
-      closingDescription: "选择照片和编辑方向。首次免费生成、比较并下载结果。",
+      closingDescription: "选择照片和编辑方向。登录后生成、比较并下载结果。",
       pricingNote: "积分包一次性购买，永不过期。",
       modes: {
         slim: {
@@ -2217,7 +2227,8 @@ export const zhCN: Locale = {
       },
       privacy: {
         title: "照片处理与私有结果",
-        description: "选择照片只会创建本地预览。提交编辑后，照片会发送至兔子 API 进行处理，结果仅当前游客浏览器或已登录账户可访问。"
+        // Disabled anonymous-trial copy: description: "选择照片只会创建本地预览。提交编辑后，照片会发送至兔子 API 进行处理，结果仅当前游客浏览器或已登录账户可访问。"
+        description: "选择照片只会创建本地预览。提交编辑后，照片会发送至兔子 API 进行处理，结果仅已登录的所属账户可访问。"
       }
     },
     upload: {
@@ -2240,8 +2251,10 @@ export const zhCN: Locale = {
         type: "请选择 JPG、PNG 或 WebP 图片。",
         size: "这张照片超过了 10 MB。"
       },
-      availability: "选择模式与强度，首次免登录免费生成编辑结果。",
-      comingSoon: "选择模式与强度，然后免费生成首张游客编辑照片。"
+      // Disabled anonymous-trial copy: availability: "选择模式与强度，首次免登录免费生成编辑结果。",
+      availability: "选择模式与强度，登录后生成编辑结果。",
+      // Disabled anonymous-trial copy: comingSoon: "选择模式与强度，然后免费生成首张游客编辑照片。"
+      comingSoon: "选择模式与强度，然后登录生成编辑照片。"
     },
     batchEditing: {
       entryHint: "选多张即可批量编辑，最多 {max} 张。",
@@ -2363,18 +2376,23 @@ export const zhCN: Locale = {
       balanceError: "暂时无法查询积分余额，请重试。",
       retryBalance: "查询积分余额",
       welcomeNote: "已赠送 {credits} 积分。",
-      getCredits: "获取积分",
+      getCredits: "购买积分",
+      buyCreditsHint: "购买积分，继续编辑照片。",
+      chooseCreditPack: "选择积分套餐",
+      offerUsedCompact: "已使用首购优惠",
       creditsTitle: "获取积分，继续编辑",
       creditsDescription: "每次重新生成使用 {credits} 积分，继续编辑已有结果也适用。",
       packsUnavailable: "积分包暂未开放购买。你仍可下载结果，当前照片和设置也会保留。",
       packTerms: "一次性购买，积分永不过期，无需订阅。",
       backToEditor: "返回编辑器",
       signinTitle: "登录以继续编辑",
-      signinDescription: "登录或注册即可领取 20 积分，每个账户限领一次。登录时会保留你选择的照片。",
-      signinRequired: "登录领取积分",
-      trialNote: "免注册免费试用 · 注册即送 20 积分。",
+      signinDescription: "使用 Google 登录后即可编辑。新注册账户赠送 15 积分，每个账户限领一次。登录时会保留你选择的照片。",
+      signinRequired: "登录，立即免费试用",
+      // Disabled anonymous-trial copy: trialNote: "免注册免费试用 · 注册即送 20 积分。",
+      trialNote: "登录后即可编辑。新注册账户赠送 15 积分。",
       costNote: "每次编辑消耗 {credits} 积分。",
-      guestUsedNote: "游客免费编辑已使用。登录后可获赠 20 积分，每个账户仅一次。",
+      // Disabled anonymous-trial copy: guestUsedNote: "游客免费编辑已使用。登录后可获赠 20 积分，每个账户仅一次。",
+      guestUsedNote: "登录后即可编辑。新注册账户赠送 15 积分，每个账户仅一次。",
       guestRetryNote: "免费编辑机会仍然可用，可在重试限额内再次尝试。",
       refunded: "本次编辑消耗的积分已退回。",
       checkEdit: "查看编辑状态",
@@ -2522,16 +2540,20 @@ export const zhCN: Locale = {
         },
         {
           title: "提交前先预览",
-          description: "选择照片时只在本地预览。提交编辑后才发送照片进行 AI 处理，结果通过当前游客浏览器或已登录账户访问。"
+          // Disabled anonymous-trial copy: description: "选择照片时只在本地预览。提交编辑后才发送照片进行 AI 处理，结果通过当前游客浏览器或已登录账户访问。"
+          description: "选择照片时只在本地预览。提交编辑后才发送照片进行 AI 处理，结果通过已登录的所属账户访问。"
         }
       ]
     },
     pricing: {
       title: "价格",
-      subtitle: "游客可免登录免费编辑一次，后续编辑需登录并使用账户积分。",
+      // Disabled anonymous-trial copy: subtitle: "游客可免登录免费编辑一次，后续编辑需登录并使用账户积分。",
+      subtitle: "注册赠送 15 积分。登录后使用账户积分编辑照片。",
       free: {
-        name: "游客试用",
-        detail: "每个浏览器免费编辑一次 · 无需登录"
+        // Disabled anonymous-trial copy: name: "游客试用",
+        name: "注册赠送",
+        // Disabled anonymous-trial copy: detail: "每个浏览器免费编辑一次 · 无需登录"
+        detail: "新注册账户赠送 15 积分 · 需要登录"
       },
       packs: {
         mini: "小额包",
@@ -2556,7 +2578,8 @@ export const zhCN: Locale = {
       items: [
         {
           question: "这个 AI 体型编辑器免费吗？需要注册吗？",
-          answer: "每个浏览器可免注册免费试用一次。注册即送 20 积分，每个账户限领一次。"
+          // Disabled anonymous-trial copy: answer: "每个浏览器可免注册免费试用一次。注册即送 20 积分，每个账户限领一次。"
+          answer: "注册即送 15 积分，每个账户限领一次。每张照片消耗 10 积分，生成图片需要登录。"
         },
         {
           question: "编辑一次需要多少积分？",
@@ -2628,7 +2651,8 @@ export const zhCN: Locale = {
       hero: {
         title: "Body Editor",
         subtitle: "选择合适的人像，明确体型调整目标，了解评估变化时需要检查的细节。",
-        note: "仅限穿着衣物的成年人照片 · 四种模式 · 连续强度滑杆 · 首次游客编辑免费"
+        // Disabled anonymous-trial copy: note: "仅限穿着衣物的成年人照片 · 四种模式 · 连续强度滑杆 · 首次游客编辑免费"
+        note: "仅限穿着衣物的成年人照片 · 四种模式 · 连续强度滑杆 · 注册赠送 15 积分"
       },
       what: {
         title: "什么是体型编辑器？",
@@ -2718,7 +2742,8 @@ export const zhCN: Locale = {
           },
           {
             question: "我选择的照片会发送到哪里？",
-            answer: "选择照片时只创建本地预览。提交编辑后，应用将原图发送至兔子 API 进行处理。结果仅当前游客浏览器或已登录账户可访问，应用不会持久保存上传的原图。"
+            // Disabled anonymous-trial copy: answer: "选择照片时只创建本地预览。提交编辑后，应用将原图发送至兔子 API 进行处理。结果仅当前游客浏览器或已登录账户可访问，应用不会持久保存上传的原图。"
+            answer: "选择照片时只创建本地预览。提交编辑后，应用将原图发送至兔子 API 进行处理。结果仅已登录的所属账户可访问，应用不会持久保存上传的原图。"
           }
         ]
       },
@@ -2740,7 +2765,8 @@ export const zhCN: Locale = {
       hero: {
         title: "Skinny Filter",
         subtitle: "上传照片，调整瘦身程度，对比更纤细的身体轮廓。",
-        note: "免注册免费试用 · 注册赠送 20 积分 · 支持批量编辑"
+        // Disabled anonymous-trial copy: note: "免注册免费试用 · 注册赠送 20 积分 · 支持批量编辑"
+        note: "注册赠送 15 积分 · 支持批量编辑"
       },
       what: {
         title: "什么是瘦身滤镜？",
@@ -2843,7 +2869,8 @@ export const zhCN: Locale = {
       hero: {
         title: "AI Breast Expansion",
         subtitle: "上传穿衣人像，调整胸部丰盈度，对比生成效果。",
-        note: "免注册免费试用 · 注册赠送 20 积分 · 支持批量编辑"
+        // Disabled anonymous-trial copy: note: "免注册免费试用 · 注册赠送 20 积分 · 支持批量编辑"
+        note: "注册赠送 15 积分 · 支持批量编辑"
       },
       what: {
         title: "什么是 AI 胸部比例调整？",
